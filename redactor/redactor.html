@@ -14,32 +14,115 @@
       body {
         font-family: Arial, sans-serif;
         display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background-color: #2b2b2b;
+        color: #fff;
+        padding: 12px 20px 20px;
+      }
+
+      .workspace {
+        display: flex;
         flex-direction: row;
         align-items: flex-start;
         justify-content: center;
         gap: 20px;
-        background-color: #2b2b2b;
+      }
+
+      /* Вибір юніта: фракція + кнопки юнітів по тірах */
+      .unit-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        background: #3a3a3a;
+        padding: 8px 12px;
+        border-radius: 10px;
+      }
+
+      .unit-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 14px;
+        flex: 1;
+      }
+
+      .unit-tier {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .unit-tier-label {
+        font-size: 12px;
+        color: #999;
+        margin-right: 2px;
+      }
+
+      .unit-btn {
+        padding: 5px 9px;
+        font-size: 13px;
+        background: #4a4a4a;
+      }
+
+      .unit-btn:hover {
+        background: #5a5a5a;
+      }
+
+      .unit-btn.upgrade {
+        background: #3f4a3f;
+        color: #cfe8cf;
+      }
+
+      .unit-btn.upgrade:hover {
+        background: #4d5c4d;
+      }
+
+      .unit-btn.active,
+      .unit-btn.active:hover {
+        background: #ff9800;
         color: #fff;
-        padding: 20px;
-        height: 100vh;
       }
 
       canvas {
         border: 2px solid #444;
         background-color: #1e1e1e;
-        max-width: 100%;
-        height: auto;
+      }
+
+      /* Розмір головного полотна підганяє redactor.js під вікно (fitToWindow) */
+      #canvas {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .previews {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex-shrink: 0;
       }
 
       .controls {
         display: flex;
         flex-direction: column;
-        gap: 15px;
+        gap: 10px;
         background: #3a3a3a;
-        padding: 15px;
+        padding: 12px;
         border-radius: 10px;
         box-shadow: 0px 0px 10px rgba(255, 255, 255, 0.1);
-        max-width: 350px;
+        width: 260px;
+        flex-shrink: 0;
+      }
+
+      .controls .row {
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .controls .row button {
+        flex: 1;
       }
 
       .frame-attr {
@@ -54,7 +137,7 @@
       }
 
       button {
-        padding: 10px;
+        padding: 7px 10px;
         border: none;
         background: #ff9800;
         color: white;
@@ -102,7 +185,7 @@
 
       input,
       select {
-        padding: 8px;
+        padding: 6px;
         border: 1px solid #555;
         background: #222;
         color: white;
@@ -137,9 +220,9 @@
       .preview-container {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 6px;
         background: #3a3a3a;
-        padding: 15px;
+        padding: 10px;
         border-radius: 10px;
         box-shadow: 0px 0px 10px rgba(255, 255, 255, 0.1);
       }
@@ -178,112 +261,100 @@
     </style>
   </head>
   <body>
-    <div>
-      <!-- Preview container -->
-      <div class="preview-container">
-        <div class="preview-title">Animation Preview</div>
-        <canvas id="previewCanvas" width="400" height="500"></canvas>
-      </div>
-      <!-- Add the mirrored preview container -->
-      <div class="preview-container">
-        <div class="preview-title">Mirrored Animation Preview</div>
-        <canvas id="mirroredPreviewCanvas" width="400" height="500"></canvas>
-      </div>
-    </div>
+    <header class="unit-bar">
+      <select id="raceSelect"></select>
+      <div id="unitList" class="unit-list"></div>
+      <span id="unitStatus" class="unit-status"></span>
+    </header>
 
-    <canvas id="canvas" width="1300" height="900"></canvas>
-
-    <div class="controls">
-      <!-- Add this after existing controls -->
-      <div>
-        <label for="zoomSlider">Zoom:</label>
-        <input
-          type="range"
-          id="zoomSlider"
-          min="0.5"
-          max="3"
-          step="0.1"
-          value="1"
-        />
-        <span id="zoomValue">100%</span>
-      </div>
-
-      
-
-    <div class="controls">
-      <div>
-        <label for="raceSelect">Фракція:</label>
-        <select id="raceSelect"></select>
-        <select id="unitList" size="14"></select>
-        <span id="unitStatus" class="unit-status"></span>
-      </div>
-
-      <div>
-        <label for="imageLoader">Upload Spritesheet:</label>
-        <input type="file" id="imageLoader" />
-      </div>
-
-      <div>
-        <label for="spritesheets">Spritesheets:</label>
-        <select id="spritesheets"></select>
-        <button id="addSpritesheet">Add</button>
-        <button id="removeSpritesheet">Remove</button>
-      </div>
-
-      <div>
-        <label for="animations">Animations:</label>
-        <select id="animations"></select>
-        <button id="newAnimation">New</button>
-        <button id="deleteAnimation">Delete</button>
-      </div>
-
-      <div>
-        <button id="newFrame">New Frame</button>
-        <button id="deleteFrame">Delete Frame</button>
-      </div>
-
-      <div>
-        <label for="frameSlider">Frame:</label>
-        <input type="range" id="frameSlider" value="0" />
-      </div>
-
-      <div class="frame-controls">
-        <!-- <div class="frame-attr">
-          <label for="frameSelectionToggle">Selection:</label>
-          <input type="checkbox" id="frameSelectionToggle" />
-        </div> -->
-        <div class="frame-attr">
-          <label for="frameX">X:</label>
-          <input type="number" id="frameX" />
-          <label for="frameY">Y:</label>
-          <input type="number" id="frameY" />
+    <main class="workspace">
+      <div class="previews">
+        <div class="preview-container">
+          <div class="preview-title">Animation Preview</div>
+          <canvas id="previewCanvas" width="240" height="280"></canvas>
         </div>
-        <div class="frame-attr">
-          <label for="frameWidth">W:</label>
-          <input type="number" id="frameWidth" />
-          <label for="frameHeight">H:</label>
-          <input type="number" id="frameHeight" />
-        </div>
-        <div class="frame-attr">
-          <label for="centerX">CX:</label>
-          <input type="number" id="centerX" />
-          <label for="centerY">CY:</label>
-          <input type="number" id="centerY" />
-        </div>
-        <div class="frame-attr">
-          <label for="bulletPointX">BX:</label>
-          <input type="number" id="bulletPointX" />
-          <label for="bulletPointY">BY:</label>
-          <input type="number" id="bulletPointY" />
+        <div class="preview-container">
+          <div class="preview-title">Mirrored Animation Preview</div>
+          <canvas id="mirroredPreviewCanvas" width="240" height="280"></canvas>
         </div>
       </div>
 
-      <div>
-        <button id="loadConfig">Load Config</button>
-        <button id="saveConfig">Save Config</button>
-        <button id="logConfig">Log Config</button>
+      <canvas id="canvas" width="1300" height="900"></canvas>
+
+      <div class="controls">
+        <div class="row">
+          <label for="zoomSlider">Zoom:</label>
+          <input type="range" id="zoomSlider" min="0.5" max="3" step="0.1" value="1" />
+          <span id="zoomValue">100%</span>
+        </div>
+
+        <div>
+          <label for="imageLoader">Upload Spritesheet:</label>
+          <input type="file" id="imageLoader" />
+        </div>
+
+        <div>
+          <label for="spritesheets">Spritesheets:</label>
+          <select id="spritesheets"></select>
+          <div class="row">
+            <button id="addSpritesheet">Add</button>
+            <button id="removeSpritesheet">Remove</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="animations">Animations:</label>
+          <select id="animations"></select>
+          <div class="row">
+            <button id="newAnimation">New</button>
+            <button id="deleteAnimation">Delete</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="newFrame">New Frame</button>
+          <button id="deleteFrame">Delete Frame</button>
+        </div>
+
+        <div>
+          <label for="frameSlider">Frame:</label>
+          <input type="range" id="frameSlider" value="0" />
+        </div>
+
+        <div class="frame-controls">
+          <div class="frame-attr">
+            <label for="frameX">X:</label>
+            <input type="number" id="frameX" />
+            <label for="frameY">Y:</label>
+            <input type="number" id="frameY" />
+          </div>
+          <div class="frame-attr">
+            <label for="frameWidth">W:</label>
+            <input type="number" id="frameWidth" />
+            <label for="frameHeight">H:</label>
+            <input type="number" id="frameHeight" />
+          </div>
+          <div class="frame-attr">
+            <label for="centerX">CX:</label>
+            <input type="number" id="centerX" />
+            <label for="centerY">CY:</label>
+            <input type="number" id="centerY" />
+          </div>
+          <div class="frame-attr">
+            <label for="bulletPointX">BX:</label>
+            <input type="number" id="bulletPointX" />
+            <label for="bulletPointY">BY:</label>
+            <input type="number" id="bulletPointY" />
+          </div>
+        </div>
+
+        <div class="row">
+          <button id="loadConfig">Load</button>
+          <button id="saveConfig">Save</button>
+          <button id="logConfig">Log</button>
+        </div>
       </div>
-    </div>
+    </main>
 
     <script type="module" src="redactor.js"></script>
   </body>

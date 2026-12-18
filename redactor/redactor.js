@@ -77,30 +77,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
     fillUnitList(race) {
       const tiers = {
-        tier_one: "Тір I",
-        tier_two: "Тір II",
-        tier_three: "Тір III",
-        tier_four: "Тір IV",
+        tier_one: "I",
+        tier_two: "II",
+        tier_three: "III",
+        tier_four: "IV",
       };
+      const unitButton = (key, text, title, upgrade) => {
+        const btn = document.createElement("button");
+        btn.className = upgrade ? "unit-btn upgrade" : "unit-btn";
+        btn.textContent = text;
+        btn.title = title;
+        btn.dataset.key = key;
+        btn.addEventListener("click", () => this.openUnit(key));
+        return btn;
+      };
+
       this.unitList.innerHTML = "";
       const units = this.races[race]?.units || {};
       Object.entries(tiers).forEach(([tier, label]) => {
         const entries = Object.entries(units[tier] || {});
         if (entries.length === 0) return;
-        const group = document.createElement("optgroup");
-        group.label = label;
+        const group = document.createElement("div");
+        group.className = "unit-tier";
+        const tierLabel = document.createElement("span");
+        tierLabel.className = "unit-tier-label";
+        tierLabel.textContent = label;
+        group.appendChild(tierLabel);
         entries.forEach(([key, cfg]) => {
-          group.appendChild(new Option(key, key));
+          group.appendChild(unitButton(key, key, `${key} (тір ${label})`, false));
           const upgradeKey = cfg.upgrade?.spriteKey;
           if (upgradeKey) {
             group.appendChild(
-              new Option(`\u00a0\u00a0▲ ${upgradeKey} (2 рівень)`, upgradeKey)
+              unitButton(upgradeKey, `▲ ${upgradeKey}`, `${upgradeKey} - 2 рівень ${key}`, true)
             );
           }
         });
         this.unitList.appendChild(group);
       });
-      if (this.currentUnitKey) this.unitList.value = this.currentUnitKey;
+      this.highlightUnit();
+      // панель могла змінити висоту (переніс кнопок) - підганяємо полотно
+      this.canvasRenderer.fitToWindow();
+    }
+
+    highlightUnit() {
+      this.unitList.querySelectorAll(".unit-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.key === this.currentUnitKey);
+      });
     }
 
     async openUnit(key) {
@@ -109,7 +131,6 @@ document.addEventListener("DOMContentLoaded", () => {
         key !== this.currentUnitKey &&
         !confirm(`Незбережені зміни в ${this.currentUnitKey}. Відкрити ${key}?`)
       ) {
-        this.unitList.value = this.currentUnitKey;
         return;
       }
       let config;
@@ -125,6 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
       this.currentUnitKey = key;
       this.dirty = false;
       this.setStatus(key);
+      this.highlightUnit();
     }
 
     markDirty() {
@@ -141,6 +163,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateUIState() {
       this.drawSelectedImage();
+      this.drawSelectedFrame();
       const hasSpritesheet = this.currentSpritesheetKey !== null;
       const hasAnimation = this.currentAnimation !== null;
       const selectedSpritesheet = this.spritesheets[
@@ -197,9 +220,6 @@ document.addEventListener("DOMContentLoaded", () => {
       this.raceSelect.addEventListener("change", () =>
         this.fillUnitList(this.raceSelect.value)
       );
-      this.unitList.addEventListener("change", () => {
-        if (this.unitList.value) this.openUnit(this.unitList.value);
-      });
       window.addEventListener("beforeunload", (e) => {
         if (this.dirty) e.preventDefault();
       });
@@ -392,7 +412,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // файл з диска: невідомо, куди його писати, тож збереження - завантаженням
             this.currentUnitKey = null;
             this.dirty = false;
-            this.unitList.value = "";
+            this.highlightUnit();
             this.setStatus(file.name);
             alert("Configuration loaded successfully!");
           } catch (error) {
@@ -583,6 +603,7 @@ document.addEventListener("DOMContentLoaded", () => {
           this.dirty = false;
           this.setStatus(`${this.currentUnitKey} — збережено`);
         } catch (e) {
+          this.setStatus(this.currentUnitKey);
           if (e.name !== "AbortError") {
             console.error("Не вдалося зберегти", e);
             alert(`Не вдалося зберегти: ${e.message}`);
@@ -610,33 +631,31 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    // Запис у /game_configs/units/<key>.json. Папку браузер просить обрати один раз за сесію;
-    // перевіряємо, що в ній уже лежить файл цього юніта, щоб не записати не туди.
+    // Запис у /game_configs/units/<key>.json. Папку браузер просить обрати один раз за сесію.
+    // showDirectoryPicker дозволений лише одразу після кліку, тому перед ним жодних alert/confirm,
+    // а якщо обрано не ту папку - просимо натиснути Save ще раз.
     async writeUnitFile(key, text) {
-      for (;;) {
-        if (!this.unitsDir) {
-          alert("Обери папку stratega/game_configs/units - туди зберігаються юніти.");
-          this.unitsDir = await window.showDirectoryPicker({
-            id: "stratega-units",
-            mode: "readwrite",
-          });
-        }
-        try {
-          const handle = await this.unitsDir.getFileHandle(`${key}.json`);
-          const writable = await handle.createWritable();
-          await writable.write(text);
-          await writable.close();
-          return;
-        } catch (e) {
-          if (e.name !== "NotFoundError") throw e;
-          this.unitsDir = null;
-          if (!confirm(`У цій папці немає ${key}.json. Обрати іншу?`)) {
-            const err = new Error("cancelled");
-            err.name = "AbortError";
-            throw err;
-          }
-        }
+      if (!this.unitsDir) {
+        this.setStatus("Обери папку stratega/game_configs/units");
+        this.unitsDir = await window.showDirectoryPicker({
+          id: "stratega-units",
+          mode: "readwrite",
+        });
       }
+      let handle;
+      try {
+        // перевіряємо, що в папці вже є файл цього юніта, щоб не записати не туди
+        handle = await this.unitsDir.getFileHandle(`${key}.json`);
+      } catch (e) {
+        if (e.name !== "NotFoundError") throw e;
+        this.unitsDir = null;
+        throw new Error(
+          `у цій папці немає ${key}.json. Натисни Save ще раз і обери stratega/game_configs/units`
+        );
+      }
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
     }
 
     buildConfigToSave() {
@@ -664,15 +683,23 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     drawSelectedFrame() {
-      if (!this.currentSpritesheetKey || !this.currentAnimation) return;
-
-      const selectedSpritesheet = this.spritesheets[this.currentSpritesheetKey];
       const selectedAnimation =
-        selectedSpritesheet.animations[this.currentAnimation];
+        this.currentSpritesheetKey && this.currentAnimation
+          ? this.spritesheets[this.currentSpritesheetKey].animations[
+              this.currentAnimation
+            ]
+          : null;
+      if (!selectedAnimation) {
+        this.canvasRenderer.setAnimationFrames([]);
+        this.canvasRenderer.setFrame(null);
+        return;
+      }
 
       const frameIndex = parseInt(this.frameSlider.value, 10);
       const selectedFrame = selectedAnimation.frames[frameIndex] || null;
 
+      // Масив анімації передаємо за посиланням: правки кадрів видно без повторного виклику
+      this.canvasRenderer.setAnimationFrames(selectedAnimation.frames);
       this.canvasRenderer.setFrame(selectedFrame);
     }
 
@@ -766,6 +793,7 @@ document.addEventListener("DOMContentLoaded", () => {
       this.imageOffsetY = 0;
       this.isDragging = false;
       this.currentFrame = null;
+      this.animationFrames = [];
       this.lastSpritesheet = null;
       this.lastOffsetX = 0;
       this.lastOffsetY = 0;
@@ -778,11 +806,29 @@ document.addEventListener("DOMContentLoaded", () => {
       this.startFrameY = 0;
 
       this.initCanvasEvents();
+      this.fitToWindow();
+      window.addEventListener("resize", () => this.fitToWindow());
+    }
+
+    // Полотно займає вільне місце між прев'ю і панеллю та до низу вікна, без скролу сторінки
+    fitToWindow() {
+      const bottomPadding = 24; // відступ body + рамка полотна
+      const top = this.canvas.getBoundingClientRect().top;
+      const height = Math.max(300, Math.floor(window.innerHeight - top - bottomPadding));
+      this.canvas.style.height = `${height}px`;
+      this.canvas.width = this.canvas.clientWidth;
+      this.canvas.height = height;
+      this.redrawCanvas();
     }
 
     setFrame(frame) {
       this.currentFrame = frame;
       this.redrawCanvas();
+    }
+
+    // Усі кадри поточної анімації: малюються блідо під вибраним
+    setAnimationFrames(frames) {
+      this.animationFrames = frames;
     }
 
     // Add the missing enableFrameSelection method
@@ -873,9 +919,30 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       this.ctx.restore();
 
+      this.animationFrames.forEach((frame, index) => {
+        if (frame !== this.currentFrame) this.drawOtherFrame(frame, index);
+      });
+
       if (this.currentFrame) {
         this.drawFrame(this.currentFrame);
       }
+    }
+
+    drawOtherFrame(frame, index) {
+      const x = this.imageOffsetX + frame.x * this.zoomLevel;
+      const y = this.imageOffsetY + frame.y * this.zoomLevel;
+      this.ctx.strokeStyle = "rgba(255, 120, 120, 0.45)";
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(
+        x,
+        y,
+        frame.width * this.zoomLevel,
+        frame.height * this.zoomLevel
+      );
+      this.ctx.fillStyle = "rgba(255, 170, 170, 0.75)";
+      this.ctx.font = "11px Arial";
+      this.ctx.textBaseline = "top";
+      this.ctx.fillText(String(index), x + 3, y + 2);
     }
 
     drawFrame(frame) {
@@ -1196,7 +1263,7 @@ document.addEventListener("DOMContentLoaded", () => {
       this.currentFrameIndex = 0;
       this.animationInterval = null;
       this.frameDelay = 150; // milliseconds between frames
-      this.scale = 2.5; // scaling factor
+      this.maxScale = 2.5; // найбільше збільшення; менше, якщо кадр не влазить (fitScale)
       this.mirrored = mirrored; // Add mirrored flag
       this.isSpacePressed = false;
       this.isAltPressed = false;
@@ -1236,6 +1303,19 @@ document.addEventListener("DOMContentLoaded", () => {
       this.frames = frames;
     }
 
+    // Масштаб, за якого найбільший кадр анімації влазить у прев'ю (не більше maxScale)
+    fitScale() {
+      const centerX = this.canvas.width / 2;
+      const centerY = this.canvas.height / 1.5;
+      let halfWidth = 1;
+      let above = 1;
+      for (const f of this.frames) {
+        halfWidth = Math.max(halfWidth, f.frameCenter.x - f.x, f.x + f.width - f.frameCenter.x);
+        above = Math.max(above, f.frameCenter.y - f.y);
+      }
+      return Math.min(this.maxScale, (centerX * 0.95) / halfWidth, (centerY * 0.95) / above);
+    }
+
     renderNextFrame() {
       if (!this.image || this.frames.length === 0) return;
 
@@ -1244,6 +1324,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Get current frame
       const frame = this.frames[this.currentFrameIndex];
+      const scale = this.fitScale();
 
       // Calculate center position in preview canvas
       const centerX = this.canvas.width / 2;
@@ -1265,8 +1346,8 @@ document.addEventListener("DOMContentLoaded", () => {
         this.ctx.translate(-centerX, 0);
 
         // Використовуємо ті ж координати, що й для звичайного відображення
-        const drawX = centerX - offsetX * this.scale;
-        const drawY = centerY - offsetY * this.scale;
+        const drawX = centerX - offsetX * scale;
+        const drawY = centerY - offsetY * scale;
 
         this.ctx.drawImage(
           this.image,
@@ -1276,15 +1357,15 @@ document.addEventListener("DOMContentLoaded", () => {
           frame.height,
           drawX,
           drawY,
-          frame.width * this.scale,
-          frame.height * this.scale
+          frame.width * scale,
+          frame.height * scale
         );
 
         this.ctx.restore();
       } else {
         // Original non-mirrored rendering
-        const drawX = centerX - offsetX * this.scale;
-        const drawY = centerY - offsetY * this.scale;
+        const drawX = centerX - offsetX * scale;
+        const drawY = centerY - offsetY * scale;
 
         this.ctx.drawImage(
           this.image,
@@ -1294,8 +1375,8 @@ document.addEventListener("DOMContentLoaded", () => {
           frame.height,
           drawX,
           drawY,
-          frame.width * this.scale,
-          frame.height * this.scale
+          frame.width * scale,
+          frame.height * scale
         );
       }
 
