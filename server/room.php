@@ -499,6 +499,12 @@ function setPlayerReady($data) {
     }
 }
 
+/** Тривалість раунду кімнати в секундах; порожнє або 0 значення = 45 */
+function roundDurationOf($room) {
+    $t = (int)($room['round_time'] ?? 0);
+    return $t > 0 ? $t : 45;
+}
+
 function checkRoundStatus($data) {
     global $conn;
     
@@ -509,8 +515,9 @@ function checkRoundStatus($data) {
     $user_id = $_SESSION['user_id'];
     $room_id = $data['room_id'] ?? 0;
     
-    // Get room status
-    $stmt = $conn->prepare("SELECT * FROM game_rooms WHERE id = ? AND (creator_id = ? OR second_player_id = ?)");
+    // Get room status. Скільки секунд минуло від старту раунду рахує сама MySQL
+    // (обидва часи з одного годинника), тож часові пояси PHP і MySQL не впливають.
+    $stmt = $conn->prepare("SELECT *, TIMESTAMPDIFF(SECOND, round_start_time, NOW()) AS round_elapsed FROM game_rooms WHERE id = ? AND (creator_id = ? OR second_player_id = ?)");
     $stmt->bind_param("iii", $room_id, $user_id, $user_id);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -521,7 +528,7 @@ function checkRoundStatus($data) {
     }
     
     $both_ready = ($room['player1_ready'] == 1 && $room['player2_ready'] == 1);
-    $round_time = $room['round_time'];
+    $round_time = roundDurationOf($room);
     
     // Рахуємо залишковий час на основі серверного часу
     $time_left = 0;
@@ -534,10 +541,8 @@ function checkRoundStatus($data) {
         $round_active = true;
         $is_paused = true;
     } elseif ($room['round_start_time']) {
-        $start_time = new DateTime($room['round_start_time']);
-        $current_time = new DateTime();
-        $elapsed = $current_time->getTimestamp() - $start_time->getTimestamp();
-        $time_left = max(0, $room['round_time'] - $elapsed);
+        $elapsed = max(0, (int)$room['round_elapsed']);
+        $time_left = max(0, $round_time - $elapsed);
         $round_active = ($time_left > 0);
         
         // Автоматичне завершення раунду якщо час вийшов
@@ -631,7 +636,7 @@ function startRoundTimer($data) {
         echo json_encode([
             'success' => true,
             'message' => 'Таймер раунду вже активний',
-            'duration' => $room['round_time'],
+            'duration' => roundDurationOf($room),
             'already_active' => true
         ]);
         return;
@@ -649,7 +654,7 @@ function startRoundTimer($data) {
         echo json_encode([
             'success' => true,
             'message' => 'Таймер раунду запущено',
-            'duration' => $room['round_time']
+            'duration' => roundDurationOf($room)
         ]);
     } else {
         throw new Exception('Помилка запуску таймера раунду');
@@ -666,7 +671,7 @@ function pauseRoundTimer($data) {
     $room_id = $data['room_id'] ?? 0;
     
     // Зберігаємо поточний залишковий час
-    $stmt = $conn->prepare("SELECT round_start_time, round_time, round_paused_time FROM game_rooms WHERE id = ?");
+    $stmt = $conn->prepare("SELECT round_start_time, round_time, round_paused_time, TIMESTAMPDIFF(SECOND, round_start_time, NOW()) AS round_elapsed FROM game_rooms WHERE id = ?");
     $stmt->bind_param("i", $room_id);
     $stmt->execute();
     $result = $stmt->get_result();
@@ -683,10 +688,8 @@ function pauseRoundTimer($data) {
     }
     
     // Рахуємо скільки часу минуло
-    $start_time = new DateTime($room['round_start_time']);
-    $current_time = new DateTime();
-    $elapsed = $current_time->getTimestamp() - $start_time->getTimestamp();
-    $time_left = max(0, $room['round_time'] - $elapsed);
+    $elapsed = max(0, (int)$room['round_elapsed']);
+    $time_left = max(0, roundDurationOf($room) - $elapsed);
     
     error_log("Pausing timer - elapsed: $elapsed, round_time: {$room['round_time']}, time_left: $time_left");
     
@@ -737,19 +740,18 @@ function resumeRoundTimer($data) {
     
     // Відновлюємо таймер зі збереженим часом
     // Встановлюємо новий round_start_time так, щоб залишок часу був як збережений
-    $time_left = $room['round_paused_time'];
-    $elapsed_before_pause = $room['round_time'] - $time_left;
-    $new_start_time = time() - $elapsed_before_pause;
-    $new_start_datetime = date('Y-m-d H:i:s', $new_start_time);
+    $time_left = (int)$room['round_paused_time'];
+    $elapsed_before_pause = max(0, roundDurationOf($room) - $time_left);
     
-    error_log("Resuming timer - time_left: $time_left, round_time: {$room['round_time']}, elapsed_before_pause: $elapsed_before_pause, new_start_time: $new_start_datetime");
+    error_log("Resuming timer - time_left: $time_left, round_time: {$room['round_time']}, elapsed_before_pause: $elapsed_before_pause");
     
+    // Новий старт = зараз мінус уже відіграний час (рахує MySQL, без часових поясів PHP)
     $stmt = $conn->prepare("
         UPDATE game_rooms 
-        SET round_start_time = ?, round_paused_time = NULL
+        SET round_start_time = DATE_SUB(NOW(), INTERVAL ? SECOND), round_paused_time = NULL
         WHERE id = ?
     ");
-    $stmt->bind_param("si", $new_start_datetime, $room_id);
+    $stmt->bind_param("ii", $elapsed_before_pause, $room_id);
     
     if ($stmt->execute()) {
         echo json_encode([
