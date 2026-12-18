@@ -42,6 +42,101 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       this.zoomSlider = document.getElementById("zoomSlider");
       this.zoomValue = document.getElementById("zoomValue");
+
+      // Юніти фракції з races.json: базові й їхні спрайти 2 рівня (upgrade.spriteKey)
+      this.raceSelect = document.getElementById("raceSelect");
+      this.unitList = document.getElementById("unitList");
+      this.unitStatus = document.getElementById("unitStatus");
+      this.races = {};
+      this.currentUnitKey = null; // відкритий /game_configs/units/<key>.json
+      this.unitsDir = null; // папка game_configs/units для запису (File System Access API)
+      this.dirty = false;
+    }
+
+    async loadRaces() {
+      try {
+        const res = await fetch("../game_configs/races.json");
+        this.races = await res.json();
+      } catch (e) {
+        console.error("Не вдалося завантажити races.json", e);
+        return;
+      }
+      this.raceSelect.innerHTML = "";
+      Object.entries(this.races).forEach(([race, data]) => {
+        const hasUnits = Object.values(data.units || {}).some(
+          (tier) => Object.keys(tier).length > 0
+        );
+        if (!hasUnits) return;
+        const option = document.createElement("option");
+        option.value = race;
+        option.textContent = race;
+        this.raceSelect.appendChild(option);
+      });
+      this.fillUnitList(this.raceSelect.value);
+    }
+
+    fillUnitList(race) {
+      const tiers = {
+        tier_one: "Тір I",
+        tier_two: "Тір II",
+        tier_three: "Тір III",
+        tier_four: "Тір IV",
+      };
+      this.unitList.innerHTML = "";
+      const units = this.races[race]?.units || {};
+      Object.entries(tiers).forEach(([tier, label]) => {
+        const entries = Object.entries(units[tier] || {});
+        if (entries.length === 0) return;
+        const group = document.createElement("optgroup");
+        group.label = label;
+        entries.forEach(([key, cfg]) => {
+          group.appendChild(new Option(key, key));
+          const upgradeKey = cfg.upgrade?.spriteKey;
+          if (upgradeKey) {
+            group.appendChild(
+              new Option(`\u00a0\u00a0▲ ${upgradeKey} (2 рівень)`, upgradeKey)
+            );
+          }
+        });
+        this.unitList.appendChild(group);
+      });
+      if (this.currentUnitKey) this.unitList.value = this.currentUnitKey;
+    }
+
+    async openUnit(key) {
+      if (
+        this.dirty &&
+        key !== this.currentUnitKey &&
+        !confirm(`Незбережені зміни в ${this.currentUnitKey}. Відкрити ${key}?`)
+      ) {
+        this.unitList.value = this.currentUnitKey;
+        return;
+      }
+      let config;
+      try {
+        const res = await fetch(`../game_configs/units/${key}.json`);
+        if (!res.ok) throw new Error(res.status);
+        config = await res.json();
+      } catch (e) {
+        this.setStatus(`${key}: немає конфігу`);
+        return;
+      }
+      this.applyConfig(config);
+      this.currentUnitKey = key;
+      this.dirty = false;
+      this.setStatus(key);
+    }
+
+    markDirty() {
+      if (this.dirty) return;
+      this.dirty = true;
+      this.setStatus(this.currentUnitKey);
+    }
+
+    setStatus(text) {
+      this.unitStatus.textContent =
+        text && this.dirty ? `${text} • незбережені зміни` : text || "";
+      this.unitStatus.classList.toggle("dirty", this.dirty);
     }
 
     updateUIState() {
@@ -99,6 +194,16 @@ document.addEventListener("DOMContentLoaded", () => {
       // this.frameSelectionToggle.addEventListener("change", (e) => {
       //   this.canvasRenderer.enableFrameSelection(e.target.checked);
       // });
+      this.raceSelect.addEventListener("change", () =>
+        this.fillUnitList(this.raceSelect.value)
+      );
+      this.unitList.addEventListener("change", () => {
+        if (this.unitList.value) this.openUnit(this.unitList.value);
+      });
+      window.addEventListener("beforeunload", (e) => {
+        if (this.dirty) e.preventDefault();
+      });
+
       this.sheetSelect.addEventListener("change", () => {
         this.currentSpritesheetKey = this.sheetSelect.value;
         this.updateAnimationSelect();
@@ -132,12 +237,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const frameIndex = parseInt(this.frameSlider.value, 10);
         const frame = selectedAnimation.frames[frameIndex];
 
-        this.frameX.value = frame.x;
-        this.frameY.value = frame.y;
-        this.frameWidth.value = frame.width;
-        this.frameHeight.value = frame.height;
-        this.centerX.value = frame.frameCenter.x;
-        this.centerY.value = frame.frameCenter.y;
+        this.updateFrameInputs(frame);
         this.drawSelectedFrame();
         this.previewRenderer.updateFrames(selectedAnimation.frames);
       });
@@ -167,6 +267,7 @@ document.addEventListener("DOMContentLoaded", () => {
           frame.frameCenter.x = parseInt(this.centerX.value) || 0;
           frame.frameCenter.y = parseInt(this.centerY.value) || 0;
 
+          this.markDirty();
           this.drawSelectedFrame(); // Оновлюємо відображення фрейму
         });
       });
@@ -199,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
             frame.bulletPoint.x = parseInt(this.bulletPointX.value) || 0;
             frame.bulletPoint.y = parseInt(this.bulletPointY.value) || 0;
 
+            this.markDirty();
             this.canvasRenderer.redrawCanvas();
           });
         });
@@ -286,68 +388,12 @@ document.addEventListener("DOMContentLoaded", () => {
         reader.onload = (event) => {
           try {
             const config = JSON.parse(event.target.result);
-
-            // Clear existing spritesheets
-            this.spritesheets = {};
-
-            // Load each spritesheet from the config
-            Object.entries(config).forEach(([key, spritesheet]) => {
-              // Create a new Spritesheet object
-              this.spritesheets[key] = new Spritesheet(
-                spritesheet.name,
-                spritesheet.sourceImage
-              );
-
-              // Load animations
-              Object.entries(spritesheet.animations).forEach(
-                ([animKey, anim]) => {
-                  this.spritesheets[key].animations[animKey] = new Animation(
-                    anim.name
-                  );
-
-                  // Load frames
-                  anim.frames.forEach((frameData) => {
-                    const bulletPointX = frameData.bulletPoint
-                      ? frameData.bulletPoint.x
-                      : null;
-                    const bulletPointY = frameData.bulletPoint
-                      ? frameData.bulletPoint.y
-                      : null;
-
-                    const frame = new Frame(
-                      frameData.x,
-                      frameData.y,
-                      frameData.width,
-                      frameData.height,
-                      frameData.frameCenter.x,
-                      frameData.frameCenter.y,
-                      bulletPointX,
-                      bulletPointY
-                    );
-                    this.spritesheets[key].animations[animKey].frames.push(
-                      frame
-                    );
-                  });
-                }
-              );
-            });
-
-            // Update UI
-            this.updateSheetSelect();
-            this.updateAnimationSelect();
-            this.updateUIState();
-            if (this.currentSpritesheetKey && this.currentAnimation) {
-              const selectedSpritesheet =
-                this.spritesheets[this.currentSpritesheetKey];
-              const selectedAnimation =
-                selectedSpritesheet.animations[this.currentAnimation];
-              if (selectedAnimation && selectedAnimation.frames.length > 0) {
-                this.frameSlider.max = selectedAnimation.frames.length - 1;
-                this.frameSlider.value = 0;
-                this.updateFrameInputs(selectedAnimation.frames[0]);
-              }
-            }
-
+            this.applyConfig(config);
+            // файл з диска: невідомо, куди його писати, тож збереження - завантаженням
+            this.currentUnitKey = null;
+            this.dirty = false;
+            this.unitList.value = "";
+            this.setStatus(file.name);
             alert("Configuration loaded successfully!");
           } catch (error) {
             console.error("Error loading config:", error);
@@ -364,6 +410,41 @@ document.addEventListener("DOMContentLoaded", () => {
       fileInput.click();
     }
 
+    applyConfig(config) {
+      this.spritesheets = {};
+
+      Object.entries(config).forEach(([key, spritesheet]) => {
+        this.spritesheets[key] = new Spritesheet(
+          spritesheet.name,
+          spritesheet.sourceImage
+        );
+
+        Object.entries(spritesheet.animations).forEach(([animKey, anim]) => {
+          this.spritesheets[key].animations[animKey] = new Animation(anim.name);
+
+          anim.frames.forEach((frameData) => {
+            const frame = new Frame(
+              frameData.x,
+              frameData.y,
+              frameData.width,
+              frameData.height,
+              frameData.frameCenter.x,
+              frameData.frameCenter.y,
+              frameData.bulletPoint ? frameData.bulletPoint.x : null,
+              frameData.bulletPoint ? frameData.bulletPoint.y : null
+            );
+            this.spritesheets[key].animations[animKey].frames.push(frame);
+          });
+        });
+      });
+
+      this.updateSheetSelect();
+      this.updateAnimationSelect();
+      this.updateFrameSelection();
+      this.updateUIState();
+      this.drawSelectedFrame();
+    }
+
     newAnimation() {
       if (!this.currentSpritesheetKey) return;
 
@@ -378,6 +459,7 @@ document.addEventListener("DOMContentLoaded", () => {
       selectedSpritesheet.animations[animationName] = new Animation(
         animationName
       );
+      this.markDirty();
       this.currentAnimation = animationName;
       this.updateUIState();
       this.updateAnimationSelect();
@@ -409,6 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const selectedAnimation = this.animationsSelect.value;
 
       delete selectedSpritesheet.animations[selectedAnimation];
+      this.markDirty();
 
       const animationKeys = Object.keys(selectedSpritesheet.animations);
       this.currentAnimation =
@@ -427,6 +510,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const frame = new Frame(0, 0, 0, 0, 0, 0);
       selectedAnimation.frames.push(frame);
+      this.markDirty();
 
       this.frameSlider.max = selectedAnimation.frames.length - 1;
       this.frameSlider.value = selectedAnimation.frames.length - 1;
@@ -446,14 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (selectedAnimation.frames.length > 0) {
         this.frameSlider.max = selectedAnimation.frames.length - 1;
         this.frameSlider.value = 0;
-        const frame = selectedAnimation.frames[0];
-
-        this.frameX.value = frame.x;
-        this.frameY.value = frame.y;
-        this.frameWidth.value = frame.width;
-        this.frameHeight.value = frame.height;
-        this.centerX.value = frame.frameCenter.x;
-        this.centerY.value = frame.frameCenter.y;
+        this.updateFrameInputs(selectedAnimation.frames[0]);
       } else {
         this.frameSlider.max = 0;
         this.frameSlider.value = 0;
@@ -463,6 +540,8 @@ document.addEventListener("DOMContentLoaded", () => {
         this.frameHeight.value = "";
         this.centerX.value = "";
         this.centerY.value = "";
+        this.bulletPointX.value = "";
+        this.bulletPointY.value = "";
       }
     }
 
@@ -482,6 +561,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
 
       selectedAnimation.frames.splice(frameIndex, 1);
+      this.markDirty();
 
       this.frameSlider.max = Math.max(selectedAnimation.frames.length - 1, 0);
       this.frameSlider.value = 0;
@@ -490,14 +570,76 @@ document.addEventListener("DOMContentLoaded", () => {
       this.updateUIState();
     }
 
-    saveConfig() {
+    async saveConfig() {
       if (!Object.keys(this.spritesheets).length)
         return alert("Немає даних для збереження");
 
-      const fileName = prompt("Введіть назву файлу:", "config");
+      const dataStr = JSON.stringify(this.buildConfigToSave(), null, 2);
+
+      // Юніт, відкритий зі списку фракції, пишемо прямо в його файл
+      if (this.currentUnitKey && window.showDirectoryPicker) {
+        try {
+          await this.writeUnitFile(this.currentUnitKey, dataStr);
+          this.dirty = false;
+          this.setStatus(`${this.currentUnitKey} — збережено`);
+        } catch (e) {
+          if (e.name !== "AbortError") {
+            console.error("Не вдалося зберегти", e);
+            alert(`Не вдалося зберегти: ${e.message}`);
+          }
+        }
+        return;
+      }
+
+      const fileName = prompt(
+        "Введіть назву файлу:",
+        this.currentUnitKey || "config"
+      );
       if (!fileName) return;
 
-      // Create a copy of the spritesheets for saving
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (this.currentUnitKey) {
+        this.dirty = false;
+        this.setStatus(`${this.currentUnitKey} — завантажено файлом`);
+      }
+    }
+
+    // Запис у /game_configs/units/<key>.json. Папку браузер просить обрати один раз за сесію;
+    // перевіряємо, що в ній уже лежить файл цього юніта, щоб не записати не туди.
+    async writeUnitFile(key, text) {
+      for (;;) {
+        if (!this.unitsDir) {
+          alert("Обери папку stratega/game_configs/units - туди зберігаються юніти.");
+          this.unitsDir = await window.showDirectoryPicker({
+            id: "stratega-units",
+            mode: "readwrite",
+          });
+        }
+        try {
+          const handle = await this.unitsDir.getFileHandle(`${key}.json`);
+          const writable = await handle.createWritable();
+          await writable.write(text);
+          await writable.close();
+          return;
+        } catch (e) {
+          if (e.name !== "NotFoundError") throw e;
+          this.unitsDir = null;
+          if (!confirm(`У цій папці немає ${key}.json. Обрати іншу?`)) {
+            const err = new Error("cancelled");
+            err.name = "AbortError";
+            throw err;
+          }
+        }
+      }
+    }
+
+    buildConfigToSave() {
       const configToSave = {};
       Object.entries(this.spritesheets).forEach(([key, spritesheet]) => {
         configToSave[key] = JSON.parse(JSON.stringify(spritesheet));
@@ -511,15 +653,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Remove temporary properties
         delete configToSave[key].sourceImage.fileName;
       });
-
-      const dataStr = JSON.stringify(configToSave, null, 2);
-      const blob = new Blob([dataStr], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = fileName + ".json";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      return configToSave;
     }
 
     drawSelectedImage() {
@@ -558,6 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
 
       selectedAnimation.frames[frameIndex] = frame;
+      this.markDirty();
 
       this.updateFrameInputs(frame);
       this.updateUIState();
@@ -1175,4 +1310,5 @@ document.addEventListener("DOMContentLoaded", () => {
   const editor = new Editor();
   editor.setupEventListeners();
   editor.updateUIState();
+  editor.loadRaces();
 });

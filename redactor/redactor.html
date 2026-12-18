@@ -160,6 +160,15 @@
     vertical-align: middle;
   }
   
+  .unit-status {
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  .unit-status.dirty {
+    color: #ffb74d;
+  }
+
   #zoomValue {
     display: inline-block;
     width: 50px;
@@ -202,6 +211,13 @@
       
 
     <div class="controls">
+      <div>
+        <label for="raceSelect">Фракція:</label>
+        <select id="raceSelect"></select>
+        <select id="unitList" size="14"></select>
+        <span id="unitStatus" class="unit-status"></span>
+      </div>
+
       <div>
         <label for="imageLoader">Upload Spritesheet:</label>
         <input type="file" id="imageLoader" />
@@ -260,10 +276,6 @@
           <label for="bulletPointY">BY:</label>
           <input type="number" id="bulletPointY" />
         </div>
-      </div>
-
-      <div>
-        <a href="auto_frames.html" style="color:#8fc9ff">Автопідбір кадрів зі спрайтлиста →</a>
       </div>
 
       <div>
