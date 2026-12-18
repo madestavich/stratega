@@ -138,16 +138,25 @@ export class SpriteLoader {
    */
   async loadRaceSprites(race) {
     try {
-      // Якщо раса "all", завантажуємо всі доступні спрайти
-      if (race === "all") {
-        const allSpriteKeys = Object.keys(this.spriteConfigMap);
-        await this.loadSprites(allSpriteKeys);
-        return;
-      }
-
       // Завантажуємо конфігурацію рас, якщо потрібно
       const response = await fetch("/game_configs/races.json");
       const racesConfig = await response.json();
+
+      // Якщо раса "all", завантажуємо спрайти всіх юнітів усіх рас (з прокачками)
+      if (race === "all") {
+        const allSpriteKeys = new Set(Object.keys(this.spriteConfigMap));
+        const addUnits = (units) =>
+          Object.entries(units).forEach(([key, unit]) => {
+            allSpriteKeys.add(key);
+            if (unit.upgrade?.spriteKey) allSpriteKeys.add(unit.upgrade.spriteKey);
+          });
+        Object.entries(racesConfig).forEach(([name, raceData]) => {
+          if (name === "war_machines") addUnits(raceData);
+          else Object.values(raceData.units || {}).forEach(addUnits);
+        });
+        await this.loadSprites([...allSpriteKeys]);
+        return;
+      }
 
       if (!racesConfig[race]) {
         console.warn(`Race "${race}" not found in races config`);
