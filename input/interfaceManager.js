@@ -1,3 +1,5 @@
+import { ProgressionPanels } from "./progressionPanels.js";
+
 export class InterfaceManager {
   constructor(spriteLoader, configLoader) {
     this.spriteLoader = spriteLoader;
@@ -22,6 +24,13 @@ export class InterfaceManager {
 
     this.initTabSwitching();
     this.initUnitInfoDisplay();
+  }
+
+  /** Панелі героя/магії і кнопки покращення юнітів (після завантаження гравця) */
+  initProgressionPanels(gameManager) {
+    this.gameManager = gameManager;
+    this.progressionPanels = new ProgressionPanels(gameManager, this);
+    this.progressionPanels.render();
   }
 
   /**
@@ -244,6 +253,7 @@ export class InterfaceManager {
   async updatePlayerInterface(player) {
     await this.populateUnitTabs(player);
     this.updatePlayerResources(player);
+    this.progressionPanels?.render();
   }
 
   /**
@@ -383,7 +393,12 @@ export class InterfaceManager {
     if (!unitKey) return;
 
     // Get unit configuration from races config
-    const unitConfig = this.getUnitConfig(unitKey);
+    let unitConfig = this.getUnitConfig(unitKey);
+    // Показуємо характеристики з урахуванням рівня і бонусів героя
+    const om = this.gameManager?.objectManager;
+    if (unitConfig && om?.resolveUnitConfig) {
+      unitConfig = om.resolveUnitConfig(unitKey, unitConfig, true);
+    }
     if (!unitConfig) {
       console.warn(`Unit config not found for: ${unitKey}`);
       return;
@@ -401,6 +416,10 @@ export class InterfaceManager {
   getUnitConfig(unitKey) {
     const racesConfig = this.configLoader.racesConfig;
     if (!racesConfig) return null;
+
+    if (racesConfig.war_machines?.[unitKey]) {
+      return racesConfig.war_machines[unitKey];
+    }
 
     // Search through all races and tiers to find the unit
     for (const [raceName, raceData] of Object.entries(racesConfig)) {

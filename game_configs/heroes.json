@@ -1,0 +1,50 @@
+{
+  "yarema": {
+    "name": "Ярема",
+    "title": "Воєвода",
+    "description": "Веде військо в бій першим. Найкраще з піхотою та вершниками.",
+    "base": { "attack": 3, "defense": 1, "power": 1, "knowledge": 1 },
+    "growth": { "attack": 1, "defense": 0.5, "power": 0.25, "knowledge": 0.25 },
+    "specialty": { "type": "meleeDamage", "value": 10, "text": "+10% шкоди юнітам ближнього бою" }
+  },
+  "myroslava": {
+    "name": "Мирослава",
+    "title": "Лучниця",
+    "description": "Знається на стрільбі. Стрільці під її началом б'ють сильніше.",
+    "base": { "attack": 2, "defense": 1, "power": 1, "knowledge": 2 },
+    "growth": { "attack": 0.75, "defense": 0.5, "power": 0.25, "knowledge": 0.5 },
+    "specialty": { "type": "rangedDamage", "value": 15, "text": "+15% шкоди стрільцям" }
+  },
+  "ostap": {
+    "name": "Остап",
+    "title": "Сторож",
+    "description": "Будує оборону так, що військо стоїть до останнього.",
+    "base": { "attack": 1, "defense": 3, "power": 1, "knowledge": 1 },
+    "growth": { "attack": 0.5, "defense": 1, "power": 0.25, "knowledge": 0.25 },
+    "specialty": { "type": "health", "value": 10, "text": "+10% здоров'я всім юнітам" }
+  },
+  "zoryana": {
+    "name": "Зоряна",
+    "title": "Чарівниця",
+    "description": "Сильна в бойовій магії. Її закляття б'ють і лікують сильніше.",
+    "base": { "attack": 1, "defense": 1, "power": 3, "knowledge": 2 },
+    "growth": { "attack": 0.25, "defense": 0.25, "power": 1, "knowledge": 0.5 },
+    "specialty": { "type": "spellPower", "value": 2, "text": "+2 до сили магії" }
+  },
+  "velymyr": {
+    "name": "Велимир",
+    "title": "Мудрець",
+    "description": "Має великий запас мани і чаклує частіше за інших.",
+    "base": { "attack": 1, "defense": 1, "power": 2, "knowledge": 3 },
+    "growth": { "attack": 0.25, "defense": 0.25, "power": 0.5, "knowledge": 1 },
+    "specialty": { "type": "mana", "value": 10, "text": "+10 мани на кожен бій" }
+  },
+  "tur": {
+    "name": "Тур",
+    "title": "Вершник",
+    "description": "Любить швидкі удари. Військо під його началом рухається швидше.",
+    "base": { "attack": 2, "defense": 2, "power": 1, "knowledge": 1 },
+    "growth": { "attack": 0.75, "defense": 0.75, "power": 0.25, "knowledge": 0.25 },
+    "specialty": { "type": "moveSpeed", "value": 10, "text": "+10% швидкості руху всім юнітам" }
+  }
+}

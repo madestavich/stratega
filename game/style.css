@@ -1028,3 +1028,162 @@ canvas {
       0 0 30px rgba(255, 215, 0, 0.4);
   }
 }
+
+/* ---------- Прокачка: покращення юнітів, герой, магія ---------- */
+.unit-upgrade-btn,
+.unit-level-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+.unit-upgrade-btn {
+  background: #3b2a12;
+  border: 2px solid #d4af37;
+  color: #ffd700;
+  cursor: pointer;
+}
+
+.unit-upgrade-btn:hover {
+  background: #6b4c1c;
+}
+
+.unit-level-badge {
+  background: #d4af37;
+  border: 2px solid #fff3c4;
+  color: #3b2a12;
+}
+
+.unit-icon.upgraded {
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.7);
+}
+
+.prog-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+}
+
+.prog-title {
+  color: #ffd700;
+  font-weight: bold;
+  font-size: 15px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.prog-level {
+  color: #f3e2b3;
+  font-weight: bold;
+}
+
+.prog-levelup {
+  color: #9cff7f;
+  font-weight: bold;
+}
+
+.prog-note {
+  color: #e8dcc0;
+  line-height: 1.35;
+}
+
+.prog-spec {
+  color: #ffd27a;
+  font-style: italic;
+}
+
+.prog-card {
+  background: url("../textures/Leather-middle-brightened.png") repeat;
+  border: 2px solid #a08060;
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.4);
+}
+
+.prog-card.locked {
+  opacity: 0.55;
+}
+
+.prog-card-title {
+  color: #ffd700;
+  font-weight: bold;
+}
+
+.prog-stats {
+  color: #cfe3ff;
+}
+
+.prog-btn {
+  align-self: flex-start;
+  background: #3b2a12;
+  color: #ffd700;
+  border: 2px solid #d4af37;
+  border-radius: 4px;
+  padding: 3px 10px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.prog-btn:hover {
+  background: #6b4c1c;
+}
+
+.prog-toggle {
+  color: #e8dcc0;
+  cursor: pointer;
+}
+
+.prog-bar {
+  height: 8px;
+  background: #2a1e14;
+  border: 1px solid #a08060;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.prog-bar-fill {
+  height: 100%;
+  background: #4f8cff;
+}
+
+.prog-bar-fill.xp {
+  background: #d4af37;
+}
+
+.prog-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.prog-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 3px;
+}
+
+.prog-label {
+  color: #d4af37;
+  font-weight: bold;
+}
+
+.prog-value {
+  color: #fff;
+  font-weight: bold;
+}

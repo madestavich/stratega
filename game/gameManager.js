@@ -9,6 +9,8 @@ import { InterfaceManager } from "../import.js";
 import { MapRenderer } from "../game_map/mapRender.js";
 import { battleLogger } from "./battleLogger.js";
 import { DebugManager } from "../debug/debugManager.js";
+import { ProgressionRules } from "./progression.js";
+import { SpellManager } from "./spellManager.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -86,6 +88,8 @@ class GameManager {
     // Додаємо зворотне посилання для доступу до isRoomCreator
     this.objectManager.gameManager = this;
     this.actionManager = new ActionManager(this.objectManager);
+    this.spellManager = new SpellManager(this);
+    this.canvas = canvas;
     this.inputManager = new InputManager(canvas, this);
 
     this.interfaceManager = new InterfaceManager(
@@ -159,6 +163,13 @@ class GameManager {
 
   async start() {
     await this.configLoader.loadRacesConfig();
+    // Правила прокачки: покращення юнітів, герої, закляття
+    this.progressionRules = await ProgressionRules.load(
+      window.location.hostname.includes("github.io")
+        ? "https://madestavich.github.io/stratega"
+        : ""
+    );
+    this.objectManager.rules = this.progressionRules;
     await this.objectManager.effectManager.loadEffectsConfig();
     await this.objectManager.initializeGame();
 
@@ -252,6 +263,9 @@ class GameManager {
     if (shouldAddIncome === "true") {
       await this.player.addRoundIncome();
 
+      // Досвід героя за минулий раунд (+бонус за перемогу)
+      await this.awardHeroExperience();
+
       // Clear the flag
       localStorage.removeItem(
         `add_income_after_reload_${this.objectManager.currentRoomId}`
@@ -259,6 +273,9 @@ class GameManager {
     }
 
     this.interfaceManager.updatePlayerInterface(this.player);
+    if (this.interfaceManager.initProgressionPanels) {
+      this.interfaceManager.initProgressionPanels(this);
+    }
 
     // Set round duration from room settings
     this.roundDuration = roomSettings.round_time || 45;
@@ -363,6 +380,11 @@ class GameManager {
         particle.draw();
       }
     }
+
+    // Магія героїв: блискавки, написи, мана (тільки візуал)
+    if (this.isBattleInProgress && this.spellManager) {
+      this.spellManager.render(ctx);
+    }
   }
 
   loop(timestamp) {
@@ -403,6 +425,11 @@ class GameManager {
         // Log tick state for determinism debugging (only in debug mode)
         if (this.debugMode) {
           battleLogger.logTick(this, isAnimationTick);
+        }
+
+        // Магія героїв - детерміновано, лише на анімаційних тіках бою
+        if (isAnimationTick && this.isBattleInProgress && this.spellManager) {
+          this.spellManager.update();
         }
 
         // Pass isAnimationTick to actionManager so attacks only process on animation frames
@@ -815,6 +842,9 @@ class GameManager {
     // Поновлюємо постріли всім ренджед юнітам на початку гри
     this.refillAllUnitsShots();
 
+    // Герої готуються кастувати (мана повна на початку кожного бою)
+    this.spellManager.startBattle();
+
     // Flag to prevent multiple battle end calls
     this.battleEndProcessing = false;
 
@@ -995,6 +1025,7 @@ class GameManager {
         `add_income_after_reload_${this.objectManager.currentRoomId}`,
         "true"
       );
+      this.rememberRoundResult(winnerId);
 
       // Reload after showing modal
       setTimeout(async () => {
@@ -1030,6 +1061,7 @@ class GameManager {
         `add_income_after_reload_${this.objectManager.currentRoomId}`,
         "true"
       );
+      this.rememberRoundResult(winnerId);
 
       // Reload after showing modal
       setTimeout(async () => {
@@ -1039,6 +1071,37 @@ class GameManager {
       }, 2000);
     } else {
       console.error("Failed to increment round");
+    }
+  }
+
+  /** Запам'ятовує результат раунду для досвіду героя після перезавантаження */
+  rememberRoundResult(winnerId) {
+    if (this.spellManager) this.spellManager.stopBattle();
+    localStorage.setItem(
+      `hero_round_result_${this.objectManager.currentRoomId}`,
+      winnerId === "current_player" ? "win" : "loss"
+    );
+  }
+
+  /** Нараховує досвід герою гравця за минулий раунд і зберігає його */
+  async awardHeroExperience() {
+    const key = `hero_round_result_${this.objectManager.currentRoomId}`;
+    const result = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    const hero = this.objectManager.playerProgress?.hero;
+    if (!result || !hero || !this.progressionRules) return;
+
+    const rules = this.progressionRules.heroRules;
+    const levelBefore = this.progressionRules.heroLevel(hero.xp);
+    hero.xp += (rules.xpPerRound ?? 1) + (result === "win" ? rules.xpPerWin ?? 1 : 0);
+    const levelAfter = this.progressionRules.heroLevel(hero.xp);
+    if (levelAfter > levelBefore) {
+      this.heroLevelUp = levelAfter; // покаже панель героя
+      // Нові бонуси героя діють на юнітів одразу
+      await this.objectManager.saveObjects();
+      await this.objectManager.loadObjects();
+    } else {
+      await this.objectManager.saveObjects();
     }
   }
 
