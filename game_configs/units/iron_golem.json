@@ -1,0 +1,378 @@
+{
+  "iron_golem": {
+    "name": "iron_golem",
+    "sourceImage": {
+      "link": "../sprites/iron_golem.png",
+      "width": 700,
+      "height": 1010
+    },
+    "animations": {
+      "idle": {
+        "name": "idle",
+        "frames": [
+          {
+            "x": 27,
+            "y": 9,
+            "width": 40,
+            "height": 84,
+            "frameCenter": {
+              "x": 44,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 111,
+            "y": 9,
+            "width": 40,
+            "height": 84,
+            "frameCenter": {
+              "x": 128,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 209,
+            "y": 9,
+            "width": 41,
+            "height": 84,
+            "frameCenter": {
+              "x": 227,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 313,
+            "y": 9,
+            "width": 41,
+            "height": 84,
+            "frameCenter": {
+              "x": 331,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 420,
+            "y": 11,
+            "width": 37,
+            "height": 82,
+            "frameCenter": {
+              "x": 434,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 502,
+            "y": 12,
+            "width": 38,
+            "height": 81,
+            "frameCenter": {
+              "x": 517,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 575,
+            "y": 13,
+            "width": 42,
+            "height": 80,
+            "frameCenter": {
+              "x": 594,
+              "y": 93
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 638,
+            "y": 11,
+            "width": 43,
+            "height": 82,
+            "frameCenter": {
+              "x": 658,
+              "y": 93
+            },
+            "bulletPoint": null
+          }
+        ]
+      },
+      "move": {
+        "name": "move",
+        "frames": [
+          {
+            "x": 21,
+            "y": 133,
+            "width": 43,
+            "height": 83,
+            "frameCenter": {
+              "x": 39,
+              "y": 216
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 103,
+            "y": 133,
+            "width": 45,
+            "height": 83,
+            "frameCenter": {
+              "x": 122,
+              "y": 216
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 202,
+            "y": 135,
+            "width": 47,
+            "height": 83,
+            "frameCenter": {
+              "x": 222,
+              "y": 218
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 307,
+            "y": 137,
+            "width": 47,
+            "height": 81,
+            "frameCenter": {
+              "x": 328,
+              "y": 218
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 408,
+            "y": 136,
+            "width": 43,
+            "height": 82,
+            "frameCenter": {
+              "x": 428,
+              "y": 218
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 494,
+            "y": 134,
+            "width": 35,
+            "height": 83,
+            "frameCenter": {
+              "x": 511,
+              "y": 217
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 579,
+            "y": 135,
+            "width": 28,
+            "height": 83,
+            "frameCenter": {
+              "x": 591,
+              "y": 218
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 635,
+            "y": 136,
+            "width": 42,
+            "height": 80,
+            "frameCenter": {
+              "x": 655,
+              "y": 216
+            },
+            "bulletPoint": null
+          }
+        ]
+      },
+      "attack": {
+        "name": "attack",
+        "frames": [
+          {
+            "x": 13,
+            "y": 592,
+            "width": 63,
+            "height": 84,
+            "frameCenter": {
+              "x": 40,
+              "y": 676
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 112,
+            "y": 597,
+            "width": 58,
+            "height": 79,
+            "frameCenter": {
+              "x": 131,
+              "y": 676
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 211,
+            "y": 597,
+            "width": 44,
+            "height": 79,
+            "frameCenter": {
+              "x": 227,
+              "y": 676
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 315,
+            "y": 598,
+            "width": 62,
+            "height": 78,
+            "frameCenter": {
+              "x": 335,
+              "y": 676
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 411,
+            "y": 596,
+            "width": 56,
+            "height": 80,
+            "frameCenter": {
+              "x": 431,
+              "y": 676
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 495,
+            "y": 594,
+            "width": 50,
+            "height": 82,
+            "frameCenter": {
+              "x": 515,
+              "y": 676
+            },
+            "bulletPoint": null
+          }
+        ]
+      },
+      "death": {
+        "name": "death",
+        "frames": [
+          {
+            "x": 18,
+            "y": 916,
+            "width": 66,
+            "height": 83,
+            "frameCenter": {
+              "x": 51,
+              "y": 999
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 111,
+            "y": 915,
+            "width": 55,
+            "height": 81,
+            "frameCenter": {
+              "x": 138,
+              "y": 996
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 213,
+            "y": 913,
+            "width": 52,
+            "height": 89,
+            "frameCenter": {
+              "x": 237,
+              "y": 1002
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 318,
+            "y": 930,
+            "width": 64,
+            "height": 69,
+            "frameCenter": {
+              "x": 341,
+              "y": 999
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 418,
+            "y": 940,
+            "width": 63,
+            "height": 57,
+            "frameCenter": {
+              "x": 446,
+              "y": 997
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 503,
+            "y": 948,
+            "width": 58,
+            "height": 47,
+            "frameCenter": {
+              "x": 528,
+              "y": 995
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 580,
+            "y": 960,
+            "width": 53,
+            "height": 35,
+            "frameCenter": {
+              "x": 605,
+              "y": 995
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 650,
+            "y": 962,
+            "width": 42,
+            "height": 33,
+            "frameCenter": {
+              "x": 670,
+              "y": 995
+            },
+            "bulletPoint": null
+          }
+        ]
+      },
+      "icon": {
+        "name": "icon",
+        "frames": [
+          {
+            "x": 321,
+            "y": 254,
+            "width": 58,
+            "height": 64,
+            "frameCenter": {
+              "x": 350,
+              "y": 286
+            },
+            "bulletPoint": null
+          }
+        ]
+      }
+    }
+  }
+}
