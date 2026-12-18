@@ -732,6 +732,8 @@ export class AttackAction {
       }
     }
 
+    if (target.health > 0 && target.onDamaged) target.onDamaged();
+
     // Check if target is defeated
     if (target.health <= 0 && !target.isDead) {
       // Set the isDead flag

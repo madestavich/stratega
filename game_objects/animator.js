@@ -65,5 +65,10 @@ export class Animator {
     }
 
     this.setFrame();
+
+    // Одноразові анімації (наприклад "hit") самі повертаються в idle
+    if (this.hasFinished && this.activeAnimation?.returnToIdle) {
+      this.setAnimation(this.defaultAnimation || "idle");
+    }
   }
 }

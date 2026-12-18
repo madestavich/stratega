@@ -21,6 +21,7 @@ export class GameObject {
     this.z = undefined;
     this.objectType = objectConfig.objectType || "default"; // Тип об'єкта
     this.name = objectConfig.name || objectConfig.objectType; // Ім'я об'єкта
+    this.level = objectConfig.level || 1; // Рівень юніта (1 або 2 після покращення)
     this.actionPriorities = objectConfig.actionPriorities || [];
     this.defaultActionPriorities = [...this.actionPriorities]; // Дефолтні пріоритети для скидання
     this.canAct = true; // Чи може об'єкт виконувати дії
@@ -67,13 +68,13 @@ export class GameObject {
     this.auraCooldownRemaining = 0; // Кулдаун аури
 
     if (this.isRanged) {
-      const lastFrame =
-        spriteConfig[objectConfig.objectType].animations.range_attack.frames[
-          spriteConfig[objectConfig.objectType].animations.range_attack.frames
-            .length - 1
-        ];
+      const sheet =
+        spriteConfig[objectConfig.objectType] ||
+        spriteConfig[Object.keys(spriteConfig)[0]];
+      const rangeFrames = sheet?.animations?.range_attack?.frames || [];
+      const lastFrame = rangeFrames[rangeFrames.length - 1];
 
-      this.bulletPoint = lastFrame.bulletPoint || { x: 0, y: 0 };
+      this.bulletPoint = lastFrame?.bulletPoint || { x: 0, y: 0 };
     }
 
     // Extract size and expansion parameters from objectConfig
@@ -86,9 +87,8 @@ export class GameObject {
     this.animator = new Animator(spriteConfig);
     this.animator.setSpritesheet(defaultSpritesheetId);
 
-    const defaultAnim = Object.keys(
-      spriteConfig[defaultSpritesheetId].animations
-    )[0];
+    const sheetAnims = spriteConfig[defaultSpritesheetId].animations;
+    const defaultAnim = sheetAnims.idle ? "idle" : Object.keys(sheetAnims)[0];
     this.animator.setAnimation(defaultAnim);
 
     this.renderer = new Renderer(ctx, this.animator);
@@ -103,7 +103,64 @@ export class GameObject {
     this.updateZCoordinate();
   }
 
+  // Чи є у спрайта справжня анімація (а не запасна з нормалізатора)
+  hasRealAnimation(name) {
+    const anim = this.animator.activeSpritesheet?.animations?.[name];
+    return !!anim && !anim.isFallback;
+  }
+
+  // Викликається після отримання шкоди (атака, снаряд, магія)
+  onDamaged() {
+    if (this.isDead) return;
+    if (
+      this.hasRealAnimation("hit") &&
+      !this.isAttacking &&
+      !this.isMoving &&
+      !this.isTeleporting
+    ) {
+      this.animator.setAnimation("hit", false);
+    }
+  }
+
   render() {
+    // Мертвий юніт без анімації смерті просто тьмяніє
+    const fadeDead = this.isDead && !this.hasRealAnimation("death");
+    if (fadeDead) {
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.35;
+    }
+    this.renderSprite();
+    if (fadeDead) this.ctx.restore();
+
+    if (!this.isDead && this.level >= 2) {
+      this.renderLevelBadge();
+    }
+  }
+
+  // Маленька золота позначка над юнітом 2 рівня
+  renderLevelBadge() {
+    const frame = this.animator.activeFrame;
+    const topY = this.y - (frame.frameCenter.y - frame.y) - 6;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.fillStyle = "#ffd54a";
+    ctx.strokeStyle = "rgba(0,0,0,0.8)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    const cx = this.x;
+    ctx.moveTo(cx - 6, topY);
+    ctx.lineTo(cx, topY - 5);
+    ctx.lineTo(cx + 6, topY);
+    ctx.lineTo(cx + 6, topY + 3);
+    ctx.lineTo(cx, topY - 2);
+    ctx.lineTo(cx - 6, topY + 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  renderSprite() {
     // Retrieve the current frame's dimensions and center offsets
     const currentFrame = this.animator.activeFrame;
     const offsetX = currentFrame.frameCenter.x - currentFrame.x;

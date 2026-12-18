@@ -1,3 +1,8 @@
+import {
+  normalizeSpriteConfig,
+  createPlaceholderConfig,
+} from "./spriteNormalizer.js";
+
 export class ConfigLoader {
   constructor() {
     this.configs = {};
@@ -22,6 +27,7 @@ export class ConfigLoader {
             `Failed to load config ${key}: ${res.status} ${res.statusText}`
           );
         }
+        // (якщо файлу немає або картинка не вантажиться - нижче буде заглушка)
 
         const config = await res.json();
         const defaultId = Object.keys(config)[0];
@@ -62,9 +68,21 @@ export class ConfigLoader {
         });
 
         config[defaultId].sourceImage.link = img;
+        normalizeSpriteConfig(config);
+        const missing = config[defaultId].missingAnimations || [];
+        if (missing.length > 0 && !path.includes("/effects/")) {
+          console.warn(
+            `Sprite "${key}": немає анімацій [${missing.join(", ")}], використано запасні`
+          );
+        }
         this.configs[key] = config;
       } catch (error) {
         console.error(`Error loading config ${key}:`, error);
+        // Для юнітів підставляємо заглушку, щоб гра не ламалась без спрайта
+        if (!path.includes("/effects/")) {
+          console.warn(`Sprite "${key}": використовую заглушку`);
+          this.configs[key] = createPlaceholderConfig(key);
+        }
       }
     }
   }

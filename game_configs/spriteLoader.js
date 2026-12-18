@@ -79,6 +79,18 @@ export class SpriteLoader {
   }
 
   /**
+   * Шлях до JSON конфігу спрайта.
+   * Явна реєстрація в spriteConfigMap більше не обов'язкова:
+   * якщо ключа немає, береться /game_configs/units/<key>.json.
+   * Ключі *_icon пропускаються: іконка береться з анімації "icon" самого юніта.
+   */
+  resolveConfigPath(key) {
+    if (this.spriteConfigMap[key]) return this.spriteConfigMap[key];
+    if (key.endsWith("_icon")) return null;
+    return `/game_configs/units/${key}.json`;
+  }
+
+  /**
    * Завантажує необхідні спрайти для гри
    * @param {Array|String} spriteKeys - Ключі спрайтів для завантаження
    * @returns {Promise} - Promise, який резолвиться після завантаження всіх спрайтів
@@ -101,11 +113,8 @@ export class SpriteLoader {
     // Створюємо об'єкт конфігурації для завантаження
     const configList = {};
     spritesToLoad.forEach((key) => {
-      if (this.spriteConfigMap[key]) {
-        configList[key] = this.spriteConfigMap[key];
-      } else {
-        console.warn(`Sprite config for "${key}" not found in spriteConfigMap`);
-      }
+      const path = this.resolveConfigPath(key);
+      if (path) configList[key] = path;
     });
 
     // Завантажуємо спрайти через configLoader

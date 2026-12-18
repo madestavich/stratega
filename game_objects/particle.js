@@ -150,6 +150,7 @@ export class Particle {
     if (!unit || unit.isDead) return;
 
     unit.health -= damage;
+    if (unit.health > 0 && unit.onDamaged) unit.onDamaged();
     if (unit.health <= 0) {
       unit.health = 0;
       unit.isDead = true;
@@ -407,6 +408,9 @@ export class Particle {
         // Apply damage to the specific target
         if (this.target.health !== undefined) {
           this.target.health -= this.damage;
+          if (this.target.health > 0 && this.target.onDamaged) {
+            this.target.onDamaged();
+          }
 
           // Check if target is defeated
           if (this.target.health <= 0 && !this.target.isDead) {
@@ -462,6 +466,7 @@ export class Particle {
           // Apply damage or effects
           if (obj.health !== undefined && !obj.isDead) {
             obj.health -= this.damage;
+            if (obj.health > 0 && obj.onDamaged) obj.onDamaged();
 
             // Check if target is defeated
             if (obj.health <= 0) {
