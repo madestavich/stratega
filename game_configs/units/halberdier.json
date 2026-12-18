@@ -224,6 +224,72 @@
         "name": "death",
         "frames": [
           {
+            "x": 618,
+            "y": 243,
+            "width": 39,
+            "height": 98,
+            "frameCenter": {
+              "x": 630,
+              "y": 341
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 678,
+            "y": 247,
+            "width": 39,
+            "height": 94,
+            "frameCenter": {
+              "x": 694,
+              "y": 341
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 732,
+            "y": 250,
+            "width": 49,
+            "height": 90,
+            "frameCenter": {
+              "x": 758,
+              "y": 340
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 791,
+            "y": 253,
+            "width": 58,
+            "height": 89,
+            "frameCenter": {
+              "x": 816,
+              "y": 342
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 857,
+            "y": 255,
+            "width": 62,
+            "height": 89,
+            "frameCenter": {
+              "x": 879,
+              "y": 344
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 929,
+            "y": 254,
+            "width": 65,
+            "height": 90,
+            "frameCenter": {
+              "x": 950,
+              "y": 344
+            },
+            "bulletPoint": null
+          },
+          {
             "x": 620,
             "y": 364,
             "width": 61,

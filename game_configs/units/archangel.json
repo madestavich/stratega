@@ -115,28 +115,6 @@
         "name": "move",
         "frames": [
           {
-            "x": 6,
-            "y": 1155,
-            "width": 125,
-            "height": 96,
-            "frameCenter": {
-              "x": 82,
-              "y": 1251
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 145,
-            "y": 1143,
-            "width": 123,
-            "height": 105,
-            "frameCenter": {
-              "x": 219,
-              "y": 1248
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 290,
             "y": 1136,
             "width": 120,
@@ -188,6 +166,28 @@
             "frameCenter": {
               "x": 804,
               "y": 1253
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 4,
+            "y": 1296,
+            "width": 105,
+            "height": 110,
+            "frameCenter": {
+              "x": 56,
+              "y": 1406
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 127,
+            "y": 1294,
+            "width": 120,
+            "height": 109,
+            "frameCenter": {
+              "x": 191,
+              "y": 1403
             },
             "bulletPoint": null
           }

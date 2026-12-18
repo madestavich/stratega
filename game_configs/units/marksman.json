@@ -71,28 +71,6 @@
         "name": "move",
         "frames": [
           {
-            "x": 42,
-            "y": 1187,
-            "width": 44,
-            "height": 77,
-            "frameCenter": {
-              "x": 61,
-              "y": 1264
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 142,
-            "y": 1187,
-            "width": 51,
-            "height": 77,
-            "frameCenter": {
-              "x": 160,
-              "y": 1264
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 267,
             "y": 1187,
             "width": 47,
@@ -177,28 +155,6 @@
             "frameCenter": {
               "x": 289,
               "y": 1372
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 379,
-            "y": 1295,
-            "width": 50,
-            "height": 76,
-            "frameCenter": {
-              "x": 398,
-              "y": 1371
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 496,
-            "y": 1295,
-            "width": 49,
-            "height": 76,
-            "frameCenter": {
-              "x": 515,
-              "y": 1371
             },
             "bulletPoint": null
           }
@@ -323,6 +279,16 @@
             "bulletPoint": {
               "x": 393,
               "y": 273
+            }
+          },
+          {
+            "x": 446.66666666666663,
+            "y": 230,
+            "width": 48,
+            "height": 89,
+            "frameCenter": {
+              "x": 470.66666666666663,
+              "y": 319
             }
           }
         ]
