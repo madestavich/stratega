@@ -895,14 +895,24 @@ export class InputManager {
 
     try {
       // Використовуємо новий метод для отримання конфігурації юніта
-      const { unitConfig } = this.getUnitConfigAndTier(this.selectedUnitKey);
+      const { unitConfig: baseUnitConfig } = this.getUnitConfigAndTier(
+        this.selectedUnitKey
+      );
 
-      if (!unitConfig) {
+      if (!baseUnitConfig) {
         console.error(
           `Unit configuration not found for ${this.selectedUnitKey}`
         );
         return;
       }
+
+      // Ціна і характеристики з урахуванням рівня юніта (покращення) і героя
+      const unitConfig =
+        this.gameManager.objectManager.resolveUnitConfig?.(
+          this.selectedUnitKey,
+          baseUnitConfig,
+          true
+        ) || baseUnitConfig;
 
       // Check if player can purchase this unit
       if (!this.gameManager.player.canPurchaseUnit(unitConfig)) {

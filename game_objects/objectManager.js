@@ -1,5 +1,6 @@
 import { GameObject, resetObjectIdCounter } from "../import.js";
 import { EffectManager } from "../import.js";
+import { ArmyProgress } from "../game/progression.js";
 
 export class ObjectManager {
   constructor(ctx, gridManager, configLoader, spriteLoader) {
@@ -15,17 +16,52 @@ export class ObjectManager {
     this.currentRoomId = null;
     this.isCreator = null; // Додаємо прапорець, чи це creator
     this.unitGroups = {}; // Групи юнітів: { groupId: { actionPriorities, moveTarget } }
+
+    // Прокачка (покращення юнітів, герой, закляття) - див. game/progression.js
+    this.rules = null; // ProgressionRules, встановлює gameManager
+    this.playerProgress = new ArmyProgress();
+    this.enemyProgress = new ArmyProgress();
+  }
+
+  /**
+   * Підсумковий конфіг юніта: рівень (покращення) + бонуси героя власника.
+   * Повертає копію, races.json не змінюється.
+   */
+  resolveUnitConfig(unitType, baseConfig, isPlayer = true) {
+    if (!baseConfig) return null;
+    const progress = isPlayer ? this.playerProgress : this.enemyProgress;
+    if (!this.rules) {
+      return { ...JSON.parse(JSON.stringify(baseConfig)), level: 1 };
+    }
+    const cfg = this.rules.levelConfig(baseConfig, progress.levelOf(unitType));
+    const heroStats = this.rules.heroStats(progress.hero);
+    return this.rules.applyHeroBonuses(cfg, heroStats);
+  }
+
+  /** Спрайт для юніта: окремий спрайт 2 рівня, якщо він є, інакше базовий */
+  async getSpriteConfigFor(unitType, resolvedConfig) {
+    const upgradedKey = resolvedConfig?.spriteKey;
+    if (upgradedKey) {
+      await this.spriteLoader.loadSprites(upgradedKey);
+      const upgraded = this.configLoader.getConfig(upgradedKey);
+      const sheet = upgraded && upgraded[Object.keys(upgraded)[0]];
+      if (sheet && !sheet.isPlaceholder) return upgraded;
+    }
+    if (!this.configLoader.getConfig(unitType)) {
+      await this.spriteLoader.loadSprites(unitType);
+    }
+    return this.configLoader.getConfig(unitType);
   }
 
   async createObject(objectType, objectConfig, team, gridCol, gridRow) {
-    // Перевіряємо, чи спрайт вже завантажений
-    if (!this.configLoader.getConfig(objectType)) {
-      // Якщо ні, завантажуємо його
-      await this.spriteLoader.loadSprites(objectType);
-    }
+    // Рівень і бонуси героя рахуються від базового конфігу з races.json
+    const baseConfig =
+      this.gameManager?.inputManager?.getUnitConfigAndTier(objectType)
+        ?.unitConfig || objectConfig;
+    objectConfig = this.resolveUnitConfig(objectType, baseConfig, true);
 
-    // Отримуємо конфігурацію спрайту
-    const spriteConfig = this.configLoader.getConfig(objectType);
+    // Отримуємо конфігурацію спрайту (завантажується за потреби)
+    const spriteConfig = await this.getSpriteConfigFor(objectType, objectConfig);
 
     if (!spriteConfig) {
       console.error(`Sprite config for "${objectType}" not found`);
@@ -33,7 +69,6 @@ export class ObjectManager {
     }
 
     objectConfig.team = team;
-    console.log(objectConfig.team);
 
     const obj = new GameObject(
       this.ctx,
@@ -364,6 +399,9 @@ export class ObjectManager {
       grouped._groups = activeGroups;
     }
 
+    // Покращення юнітів і герой гравця
+    this.playerProgress.writeTo(grouped);
+
     return grouped;
   }
 
@@ -439,6 +477,10 @@ export class ObjectManager {
         // CRITICAL: Reset ID counter for deterministic IDs
         resetObjectIdCounter();
 
+        // Прокачка обох гравців (покращення, герой, закляття)
+        this.playerProgress = ArmyProgress.fromSerialized(result.player_objects);
+        this.enemyProgress = ArmyProgress.fromSerialized(result.enemy_objects);
+
         // Extract and merge groups from both players
         const playerGroups = result.player_objects?._groups || {};
         const enemyGroups = result.enemy_objects?._groups || {};
@@ -458,8 +500,8 @@ export class ObjectManager {
           const flatArray = [];
 
           for (const unitType in groupedData) {
-            // Пропускаємо службову секцію _groups
-            if (unitType === "_groups") continue;
+            // Пропускаємо службові секції (_groups, _upgrades, _hero)
+            if (unitType.startsWith("_")) continue;
 
             const positions = groupedData[unitType];
             for (const pos of positions) {
@@ -575,11 +617,18 @@ export class ObjectManager {
         unitConfig = raceConfig.units[tier][objData.unitType];
       }
 
-      // Load sprite if needed
-      await this.spriteLoader.loadSprites(objData.unitType);
+      // Рівень юніта і бонуси героя його власника
+      unitConfig = this.resolveUnitConfig(
+        objData.unitType,
+        unitConfig,
+        targetArray === this.objects
+      );
 
-      // Get sprite configuration
-      const spriteConfig = this.configLoader.getConfig(objData.unitType);
+      // Load sprite if needed (окремий спрайт 2 рівня, якщо є)
+      const spriteConfig = await this.getSpriteConfigFor(
+        objData.unitType,
+        unitConfig
+      );
       if (!spriteConfig) {
         console.error(`Sprite config for "${objData.unitType}" not found`);
         return null;
