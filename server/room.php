@@ -6,6 +6,10 @@ require_once 'auth/config.php';
 try {
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
     $conn->set_charset("utf8");
+    // Час MySQL (NOW()) має збігатися з часом PHP (date(), new DateTime()),
+    // інакше таймер раунду рахується з різницею в години і раунд одразу закінчується.
+    // Тому виставляємо для з'єднання той самий зсув, що й у PHP (date_default_timezone_set у config.php).
+    $conn->query("SET time_zone = '" . (new DateTime())->format('P') . "'");
     
     // Drop and recreate game_rooms table to ensure correct structure
     // $conn->query("DROP TABLE IF EXISTS game_rooms");
