@@ -6,10 +6,13 @@
     "learnCost": 150,
     "type": "damage",
     "target": "weakestEnemy",
-    "base": 15,
-    "perPower": 8,
+    "base": 10,
+    "perPower": 5,
     "effect": "huge_explosion",
-    "visual": { "kind": "bolt", "color": "#7fd0ff" },
+    "visual": {
+      "kind": "bolt",
+      "color": "#7fd0ff"
+    },
     "description": "Б'є найслабшого ворога на {value} шкоди."
   },
   "heal": {
@@ -21,8 +24,8 @@
     "target": "mostWoundedAllyArea",
     "radius": 6,
     "minMissingPercent": 25,
-    "base": 20,
-    "perPower": 8,
+    "base": 15,
+    "perPower": 6,
     "effect": "healing",
     "description": "Лікує своїх юнітів довкола найпораненішого на {value} здоров'я."
   },
@@ -33,9 +36,15 @@
     "learnCost": 250,
     "type": "buff",
     "target": "allAllies",
-    "stats": { "attackSpeed": 1.25, "moveSpeed": 1.25 },
+    "stats": {
+      "attackSpeed": 1.25,
+      "moveSpeed": 1.25
+    },
     "durationSeconds": 6,
-    "visual": { "kind": "aura", "color": "#9cff7f" },
+    "visual": {
+      "kind": "aura",
+      "color": "#9cff7f"
+    },
     "description": "Усі свої юніти атакують і рухаються на 25% швидше {duration} с."
   },
   "bless": {
@@ -45,9 +54,15 @@
     "learnCost": 250,
     "type": "buff",
     "target": "allAllies",
-    "stats": { "attackDamage": 1.2, "bulletDamage": 1.2 },
+    "stats": {
+      "attackDamage": 1.2,
+      "bulletDamage": 1.2
+    },
     "durationSeconds": 8,
-    "visual": { "kind": "aura", "color": "#ffe27f" },
+    "visual": {
+      "kind": "aura",
+      "color": "#ffe27f"
+    },
     "description": "Усі свої юніти завдають на 20% більше шкоди {duration} с."
   },
   "fireball": {
@@ -59,8 +74,8 @@
     "target": "densestEnemyArea",
     "radius": 4,
     "minTargets": 2,
-    "base": 20,
-    "perPower": 10,
+    "base": 15,
+    "perPower": 6,
     "effect": "huge_explosion",
     "description": "Вибух у найщільнішій групі ворогів: {value} шкоди кожному в радіусі."
   },
@@ -73,9 +88,12 @@
     "target": "strongestEnemy",
     "jumps": 4,
     "falloff": 0.6,
-    "base": 30,
-    "perPower": 12,
-    "visual": { "kind": "bolt", "color": "#c9b8ff" },
+    "base": 25,
+    "perPower": 8,
+    "visual": {
+      "kind": "bolt",
+      "color": "#c9b8ff"
+    },
     "description": "Б'є найсильнішого ворога на {value} шкоди і перескакує ще на 3 сусідніх, щоразу слабше."
   }
 }
