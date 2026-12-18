@@ -12,7 +12,11 @@
           "attackDamage": 15,
           "attackSpeed": 1,
           "health": 40,
-          "cost": 80
+          "cost": 80,
+          "upgrade": {
+            "name": "Halberdier",
+            "spriteKey": "halberdier"
+          }
         },
         "archer": {
           "gridWidth": 1,
@@ -33,7 +37,11 @@
             "moveSpeed": 40,
             "bulletDamage": 25
           },
-          "cost": 150
+          "cost": 150,
+          "upgrade": {
+            "name": "Marksman",
+            "spriteKey": "marksman"
+          }
         }
       },
       "tier_two": {
@@ -47,7 +55,11 @@
           "attackDamage": 35,
           "attackSpeed": 0.8,
           "health": 180,
-          "cost": 250
+          "cost": 250,
+          "upgrade": {
+            "name": "Crusader",
+            "spriteKey": "crusader"
+          }
         },
         "griffin": {
           "gridWidth": 2,
@@ -59,7 +71,11 @@
           "attackDamage": 28,
           "attackSpeed": 1,
           "health": 130,
-          "cost": 200
+          "cost": 200,
+          "upgrade": {
+            "name": "Royal Griffin",
+            "spriteKey": "royal_griffin"
+          }
         }
       },
       "tier_three": {
@@ -73,12 +89,16 @@
           "attackDamage": 75,
           "attackSpeed": 0.8,
           "health": 340,
-          "cost": 500
+          "cost": 500,
+          "upgrade": {
+            "name": "Champion",
+            "spriteKey": "champion"
+          }
         },
-        "zealot": {
+        "monk": {
           "gridWidth": 2,
           "gridHeight": 2,
-          "objectType": "zealot",
+          "objectType": "monk",
           "actionPriorities": ["attack", "move"],
           "moveSpeed": 8,
           "availableActions": ["move", "attack"],
@@ -94,7 +114,11 @@
             "moveSpeed": 35,
             "bulletDamage": 40
           },
-          "cost": 450
+          "cost": 450,
+          "upgrade": {
+            "name": "Zealot",
+            "spriteKey": "zealot"
+          }
         }
       },
       "tier_four": {
@@ -108,7 +132,11 @@
           "attackDamage": 155,
           "attackSpeed": 0.8,
           "health": 440,
-          "cost": 1000
+          "cost": 1000,
+          "upgrade": {
+            "name": "Archangel",
+            "spriteKey": "archangel"
+          }
         }
       }
     }

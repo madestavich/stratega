@@ -19,6 +19,13 @@ export class SpriteLoader {
       angel: "/game_configs/units/angel.json",
       cavalier: "/game_configs/units/cavalier.json",
       griffin: "/game_configs/units/griffin.json",
+      halberdier: "/game_configs/units/halberdier.json",
+      marksman: "/game_configs/units/marksman.json",
+      crusader: "/game_configs/units/crusader.json",
+      monk: "/game_configs/units/monk.json",
+      champion: "/game_configs/units/champion.json",
+      royal_griffin: "/game_configs/units/royal_griffin.json",
+      archangel: "/game_configs/units/archangel.json",
       //! rampart
       centaur: "/game_configs/units/centaur.json",
       dwarf: "/game_configs/units/dwarf.json",
