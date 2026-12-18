@@ -111,6 +111,8 @@ npm run deploy  # Deploys to cPanel hosting via git
 
 ## Database Schema
 
+Повна схема для нової бази: `server/schema.sql` (імпорт у phpMyAdmin, вкладка «Імпорт»). Нижче короткий огляд.
+
 ```sql
 -- Основні таблиці
 users (
