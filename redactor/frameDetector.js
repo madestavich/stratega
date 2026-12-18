@@ -11,6 +11,7 @@
  *  3. findBoxes         - зв'язні області -> прямокутники, близькі зливаються
  *  4. groupRows         - прямокутники -> рядки
  *  5. splitSegments     - рядок -> послідовності кадрів (по великих проміжках)
+ *  5b. mergeWrappedSegments - анімація, перенесена на наступний рядок, знову одна
  *  6. analyzeSegment    - ознаки: рух, цикл, зміна висоти/ширини, заповненість
  *  7. proposeAnimations - кожній послідовності пропонується назва анімації
  *  8. buildConfig       - JSON у форматі game_configs/units/*.json
@@ -262,6 +263,93 @@ export function splitSegments(rows, opts = {}, mask = null, width = 0) {
   return segments;
 }
 
+// ---------- 5b. Перенос анімації на наступний рядок ----------
+
+/**
+ * Довга анімація часто не влазить у рядок і продовжується з початку наступного.
+ * Зливаємо останню послідовність рядка з першою послідовністю наступного рядка, якщо:
+ *  - кадри того ж розміру;
+ *  - наступна починається з лівого краю (там, де починається рядок вище);
+ *  - рядок вище дійшов до правого краю листа АБО наступний рядок короткий (неповний);
+ *  - перший кадр продовження схожий на останній, як звичайні сусідні кадри.
+ */
+export function mergeWrappedSegments(segments, rows, mask, width, opts = {}) {
+  if (opts.mergeWrapped === false) return segments;
+  const out = segments.slice();
+  const medianOf = (arr) => median(arr);
+  const stepDiffs = (boxes, scale) => {
+    const feet = boxes.map((b) => footCenterX(mask, width, b));
+    const sigs = boxes.map((b, i) => signature(mask, width, b, feet[i], scale));
+    const d = [];
+    for (let i = 1; i < sigs.length; i++) d.push(sigDiff(sigs[i - 1], sigs[i]));
+    return d;
+  };
+  let i = 0;
+  while (i < out.length - 1) {
+    const a = out[i];
+    const b = out[i + 1];
+    const rowA = rows[a.row];
+    const rowB = rows[b.row];
+    const aLastInRow = i === out.length - 1 || out[i + 1].row !== a.row;
+    const bFirstInRow = b.row !== a.row && (i + 1 === 0 || out[i].row !== b.row);
+    if (!rowA || !rowB || b.row !== a.row + 1 || !aLastInRow || !bFirstInRow || a.boxes.length < 2) {
+      i++;
+      continue;
+    }
+    const wA = medianOf(a.boxes.map((x) => x.w));
+    const hA = medianOf(a.boxes.map((x) => x.h));
+    const wB = medianOf(b.boxes.map((x) => x.w));
+    const hB = medianOf(b.boxes.map((x) => x.h));
+    const sameSize = Math.abs(hB / hA - 1) < 0.3 && Math.max(wA, wB) / Math.max(1, Math.min(wA, wB)) < 1.6;
+
+    const rowLeft = rowA.boxes[0].x;
+    const startsLeft = b.boxes[0].x <= rowLeft + wA;
+
+    const gaps = [];
+    for (let k = 1; k < a.boxes.length; k++) gaps.push(a.boxes[k].x - (a.boxes[k - 1].x + a.boxes[k - 1].w));
+    const gapA = Math.max(0, medianOf(gaps));
+    const lastA = a.boxes[a.boxes.length - 1];
+    const sheetRight = Math.max(width, ...rows.map((r) => { const l = r.boxes[r.boxes.length - 1]; return l.x + l.w; }));
+    // правий край: справа немає місця ще на один кадр
+    const rowsRight = Math.max(...rows.map((r) => { const l = r.boxes[r.boxes.length - 1]; return l.x + l.w; }));
+    const reachesEdge =
+      sheetRight - (lastA.x + lastA.w) < wA + gapA ||
+      rowsRight - (lastA.x + lastA.w) < wA * 0.5 + gapA;
+    const bAloneInRow = out.filter((s) => s.row === b.row).length === 1;
+    // анімація вище займає весь рядок (починається з лівого краю)
+    const aWholeRow = a.boxes[0].x <= rowLeft + 2 || (a.rows && a.rows.length > 1);
+    // продовження - неповний рядок: коротше за рядок вище
+    const shortRow = bAloneInRow && b.boxes.length < a.boxes.length / (a.rows ? a.rows.length : 1);
+
+    let continuous = false;
+    if (sameSize && startsLeft && aWholeRow && shortRow && reachesEdge) {
+      const scale = {
+        w: Math.max(...a.boxes.map((x) => x.w), ...b.boxes.map((x) => x.w)) * 1.2,
+        h: Math.max(...a.boxes.map((x) => x.h), ...b.boxes.map((x) => x.h)) * 1.05,
+      };
+      const avg = (arr) => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : null);
+      const typA = avg(stepDiffs(a.boxes, scale));
+      const typB = avg(stepDiffs(b.boxes, scale)) ?? typA;
+      // стик рядків має виглядати як звичайний крок цієї ж анімації
+      const join = stepDiffs([lastA, b.boxes[0]], scale)[0];
+      continuous = join <= Math.min(opts.visualJump ?? 0.3, Math.min(typA, typB) * 1.6 + 0.03);
+    }
+    if (continuous) {
+      out.splice(i, 2, { row: a.row, rows: [...(a.rows || [a.row]), b.row], boxes: [...a.boxes, ...b.boxes] });
+      // продовження може переноситись і далі: перевіряємо цю ж послідовність ще раз,
+      // але тепер її "кінець" - у рядку b
+      out[i].row = b.row;
+      continue;
+    }
+    i++;
+  }
+  // row залишаємо рядком початку анімації (для idle зверху)
+  out.forEach((s) => {
+    if (s.rows) s.row = s.rows[0];
+  });
+  return out;
+}
+
 // ---------- 6. Ознаки ----------
 
 const SIG_W = 16;
@@ -341,6 +429,9 @@ export function analyzeSegment(segment, mask, width, globalMedianArea) {
   const endH = avg(heights.slice(-headTail));
   return {
     frames: n,
+    top: Math.min(...boxes.map((b) => b.y)),
+    box: n === 1 ? { x: boxes[0].x, y: boxes[0].y, w: boxes[0].w, h: boxes[0].h } : null,
+    row: segment.row,
     feet,
     motion, // середня різниця сусідніх кадрів (0..1)
     loopGap, // різниця останнього і першого кадру (мало -> анімація циклічна)
@@ -353,12 +444,33 @@ export function analyzeSegment(segment, mask, width, globalMedianArea) {
 
 // ---------- 7. Пропозиції ----------
 
+// Один кадр, майже повністю заповнений прямокутник: іконка, портрет чи міні-іконка
+function isPortraitLike(f) {
+  if (f.frames !== 1 || f.fill <= 0.88 || !f.box) return false;
+  const { w, h } = f.box;
+  return Math.min(w, h) >= 20 && Math.max(w, h) / Math.min(w, h) <= 2.2;
+}
+
+// Майже квадратний дрібний спрайт (міні-іконка), а не видовжений снаряд
+function isSquareish(f) {
+  if (!f.box) return false;
+  const { w, h } = f.box;
+  return Math.min(w, h) >= 12 && Math.max(w, h) / Math.min(w, h) <= 1.5;
+}
+
+// Чи може послідовність бути анімацією персонажа (а не іконкою чи снарядом)
+function isCharacterAnim(f) {
+  return f.frames >= 3 && f.relArea >= 0.3 && f.heightDrop >= 0.75 && !isPortraitLike(f);
+}
+
 function scoreFor(type, f) {
   const loopy = f.frames > 2 ? Math.max(0, 1 - f.loopGap / Math.max(0.02, f.motion * 2)) : 0;
   switch (type) {
     case "icon":
       return f.frames === 1 && f.fill > 0.85 && f.relArea > 0.2 ? 2 : 0;
     case "bullet":
+      // маленька суцільна "картинка в рамці" (міні-іконка/портрет) - не снаряд
+      if (isPortraitLike(f)) return 0;
       return f.relArea < 0.12 && f.frames <= 4 ? 1.5 - f.relArea * 4 : 0;
     case "death":
       if (f.frames < 3 || f.relArea < 0.2) return 0;
@@ -387,17 +499,51 @@ function scoreFor(type, f) {
  * Пропонує назву анімації для кожної послідовності.
  * Кожну назву отримує не більше однієї послідовності; решта - "skip".
  */
-export function proposeAnimations(features) {
+export function proposeAnimations(features, opts = {}) {
+  const result = features.map(() => "skip");
+  const taken = new Set();
+  // idle у листах зазвичай найвища анімація персонажа: беремо найвищу послідовність
+  if (opts.idleOnTop !== false) {
+    let top = -1;
+    features.forEach((f, i) => {
+      if (!isCharacterAnim(f)) return;
+      if (top < 0 || f.top < features[top].top) top = i;
+    });
+    if (top >= 0) {
+      result[top] = "idle";
+      taken.add("idle");
+    }
+  }
+  // Іконка - найвища "картинка в рамці". Дрібні одиночні спрайти поряд з нею
+  // (міні-іконка, маленький портрет) - не снаряди: пропускаємо їх.
+  const excluded = new Set();
+  let iconIdx = -1;
+  features.forEach((f, i) => {
+    if (result[i] !== "skip" || scoreFor("icon", f) <= 0) return;
+    if (iconIdx < 0 || f.top < features[iconIdx].top) iconIdx = i;
+  });
+  if (iconIdx >= 0 && features[iconIdx].box) {
+    result[iconIdx] = "icon";
+    taken.add("icon");
+    const ib = features[iconIdx].box;
+    features.forEach((f, i) => {
+      if (i === iconIdx || f.frames > 2 || !f.box) return;
+      const b = f.box;
+      const vOverlap = Math.min(ib.y + ib.h, b.y + b.h) - Math.max(ib.y, b.y);
+      const hDist = Math.max(0, Math.max(ib.x, b.x) - Math.min(ib.x + ib.w, b.x + b.w));
+      const nearIcon = vOverlap > Math.min(ib.h, b.h) * 0.3 && hDist <= ib.w * 2;
+      if ((nearIcon && isSquareish(f)) || isPortraitLike(f)) excluded.add(i);
+    });
+  }
   const pairs = [];
   features.forEach((f, i) => {
+    if (excluded.has(i)) return;
     for (const type of ANIMATION_TYPES) {
       const s = scoreFor(type, f);
       if (s > 0.35) pairs.push({ i, type, s });
     }
   });
   pairs.sort((a, b) => b.s - a.s);
-  const result = features.map(() => "skip");
-  const taken = new Set();
   for (const p of pairs) {
     if (result[p.i] !== "skip" || taken.has(p.type)) continue;
     result[p.i] = p.type;
@@ -413,10 +559,16 @@ export function analyzeSheet(img, opts = {}) {
   const mask = buildMask(img, bg);
   const boxes = findBoxes(mask, img.width, img.height, opts);
   const rows = groupRows(boxes);
-  const segments = splitSegments(rows, opts, mask, img.width);
+  const segments = mergeWrappedSegments(
+    splitSegments(rows, opts, mask, img.width),
+    rows,
+    mask,
+    img.width,
+    opts
+  );
   const medArea = median(boxes.map((b) => b.w * b.h));
   const features = segments.map((s) => analyzeSegment(s, mask, img.width, medArea));
-  const names = proposeAnimations(features);
+  const names = proposeAnimations(features, opts);
   segments.forEach((s, i) => {
     s.features = features[i];
     s.name = names[i];
