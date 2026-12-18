@@ -358,15 +358,14 @@
         "name": "bullet",
         "frames": [
           {
-            "x": 120,
-            "y": 925,
-            "width": 50,
-            "height": 41,
+            "x": 319,
+            "y": 930,
+            "width": 36,
+            "height": 36,
             "frameCenter": {
-              "x": 145,
-              "y": 945.5
-            },
-            "bulletPoint": null
+              "x": 336.34873328074355,
+              "y": 948.799693872145
+            }
           }
         ]
       },
