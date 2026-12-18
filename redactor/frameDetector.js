@@ -10,10 +10,15 @@
  *  2. buildMask         - маска "є піксель спрайта"
  *  3. findBoxes         - зв'язні області -> прямокутники, близькі зливаються
  *  4. groupRows         - прямокутники -> рядки
- *  5. splitSegments     - рядок -> послідовності кадрів (по великих проміжках)
+ *  5. splitSegments     - рядок -> послідовності кадрів: розрив там, де пропущене
+ *                         місце в сітці (і проміжок, і крок центрів кадрів завеликі),
+ *                         різко змінився розмір/вигляд або поруч портрет; крихітні
+ *                         відірвані шматочки приєднуються до сусіднього кадру
  *  5b. mergeWrappedSegments - анімація, перенесена на наступний рядок, знову одна
  *  6. analyzeSegment    - ознаки: рух, цикл, зміна висоти/ширини, заповненість
- *  7. proposeAnimations - кожній послідовності пропонується назва анімації
+ *  7. proposeAnimations - кожній послідовності пропонується назва анімації:
+ *                         idle - найвища, move - наступна за нею, attack - середня
+ *                         з трійки однакових за довжиною (вгору/прямо/вниз), решта - за ознаками
  *  8. buildConfig       - JSON у форматі game_configs/units/*.json
  */
 
@@ -220,24 +225,107 @@ function median(values) {
   return s[Math.floor(s.length / 2)];
 }
 
+/**
+ * Приєднує крихітні шматки (менше maxPixels) до сусіднього кадру, якщо вони
+ * стоять до нього ближче, ніж до будь-чого іншого, і перекриваються з ним по
+ * вертикалі. Рамка кадру розширюється, щоб шматок не загубився.
+ */
+function absorbSpecks(boxes, maxPixels) {
+  const out = boxes.map((b) => ({ ...b }));
+  const hDist = (a, b) =>
+    Math.max(0, Math.max(a.x, b.x) - Math.min(a.x + a.w, b.x + b.w));
+  const vOverlap = (a, b) =>
+    Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y);
+  for (let i = 0; i < out.length; i++) {
+    const s = out[i];
+    if (!s || s.pixels >= maxPixels) continue;
+    let best = -1;
+    let bestDist = Infinity;
+    for (let j = 0; j < out.length; j++) {
+      const b = out[j];
+      // до портрета/іконки не чіпляємо: поруч з нею зазвичай підпис
+      if (j === i || !b || b.pixels < maxPixels || isSolid(b) || !vOverlap(s, b)) continue;
+      const d = hDist(s, b);
+      if (d < bestDist) {
+        bestDist = d;
+        best = j;
+      }
+    }
+    // шматок має бути ближче до кадру, ніж ширина самого шматка + трохи
+    if (best < 0 || bestDist > Math.max(8, s.w)) continue;
+    const b = out[best];
+    const x = Math.min(b.x, s.x);
+    const y = Math.min(b.y, s.y);
+    out[best] = {
+      ...b,
+      x,
+      y,
+      w: Math.max(b.x + b.w, s.x + s.w) - x,
+      h: Math.max(b.y + b.h, s.y + s.h) - y,
+      pixels: b.pixels + s.pixels,
+    };
+    out[i] = null;
+  }
+  return out.filter(Boolean);
+}
+
+// Майже суцільний прямокутник: портрет чи іконка, а не кадр персонажа
+function isSolid(box) {
+  return box.pixels / (box.w * box.h) > 0.85;
+}
+
 export function splitSegments(rows, opts = {}, mask = null, width = 0) {
   const gapFactor = opts.gapFactor ?? 1.55;
   const segments = [];
   rows.forEach((row, rowIndex) => {
+    // "Вага" кадру персонажа в цьому рядку: медіана пікселів високих шматків
+    const maxH = Math.max(...row.boxes.map((b) => b.h));
+    const refPixels = median(
+      row.boxes.filter((b) => b.h >= maxH * 0.5).map((b) => b.pixels)
+    );
+    // Крихітні відірвані шматочки (пір'їна, бризка) впритул до кадру -
+    // частина цього кадру, а не окрема послідовність
+    row.boxes = absorbSpecks(row.boxes, refPixels * (opts.speckShare ?? 0.03));
+
     const gaps = [];
     for (let i = 1; i < row.boxes.length; i++) {
       const a = row.boxes[i - 1];
       gaps.push(row.boxes[i].x - (a.x + a.w));
     }
-    // типовий проміжок саме в цьому рядку (у різних листах сітка різна)
-    const typicalGap = Math.max(3, median(gaps.filter((g) => g >= 0)));
+    // Статистику рядка рахуємо лише по сусідніх кадрах персонажа: дрібні
+    // шматки (текст, міні-іконки) дають крихітні проміжки й інакше кожен
+    // справжній проміжок здавався б розривом. Кадр персонажа - за кількістю
+    // пікселів, а не висотою: тіло, що лежить, низьке, але не дрібне
+    const big = (b) => b.pixels >= refPixels * (opts.bigShare ?? 0.2);
+    const centers = row.boxes.map((b) => b.x + b.w / 2);
+    const bigGaps = [];
+    const bigPitches = [];
+    for (let i = 1; i < row.boxes.length; i++) {
+      if (!big(row.boxes[i - 1]) || !big(row.boxes[i])) continue;
+      bigGaps.push(gaps[i - 1]);
+      bigPitches.push(centers[i] - centers[i - 1]);
+    }
+    // типовий проміжок саме в цьому рядку (у різних листах сітка різна):
+    // між кадрами персонажа і між будь-якими шматками
+    const typicalGapAll = Math.max(3, median(gaps.filter((g) => g >= 0)));
+    const typicalGap = bigGaps.length
+      ? Math.max(3, median(bigGaps.filter((g) => g >= 0)))
+      : typicalGapAll;
+    // типовий крок між центрами кадрів: ширина кадру змінюється (лежачий,
+    // спис убік), а крок сітки - ні
+    const typicalPitch = median(bigPitches);
     let current = [row.boxes[0]];
+    let lastPitch = 0;
     for (let i = 1; i < row.boxes.length; i++) {
       const prev = row.boxes[i - 1];
       const box = row.boxes[i];
       const gap = box.x - (prev.x + prev.w);
+      const pitch = centers[i] - centers[i - 1];
       const sizeJump =
-        Math.max(box.h, prev.h) / Math.max(1, Math.min(box.h, prev.h)) > 2.5;
+        Math.max(box.h, prev.h) / Math.max(1, Math.min(box.h, prev.h)) > 2.5 ||
+        Math.max(box.w, prev.w) / Math.max(1, Math.min(box.w, prev.w)) > 2.5 ||
+        // портрет/іконка (суцільний прямокутник) поруч із кадром персонажа
+        isSolid(box) !== isSolid(prev);
       // різка зміна вигляду між сусідніми кадрами -> інша анімація
       let visualJump = false;
       if (mask && !sizeJump) {
@@ -251,11 +339,20 @@ export function splitSegments(rows, opts = {}, mask = null, width = 0) {
         );
         visualJump = d > (opts.visualJump ?? 0.3);
       }
-      if (gap > typicalGap * gapFactor + 8 || sizeJump || visualJump) {
+      // розрив - пропущене місце в сітці: і проміжок, і крок центрів завеликі
+      // (крок порівнюємо й з попереднім: сітка буває ширшою під кінець рядка)
+      const bothBig = big(prev) && big(box);
+      const gapBreak = bothBig
+        ? gap > typicalGap * gapFactor + 8 &&
+          pitch > Math.max(typicalPitch, lastPitch) * (opts.pitchFactor ?? 1.4)
+        : gap > typicalGapAll * gapFactor + 8;
+      if (gapBreak || sizeJump || visualJump) {
         segments.push({ row: rowIndex, boxes: current });
         current = [box];
+        lastPitch = 0;
       } else {
         current.push(box);
+        lastPitch = pitch;
       }
     }
     segments.push({ row: rowIndex, boxes: current });
@@ -496,6 +593,24 @@ function scoreFor(type, f) {
 }
 
 /**
+ * Середня з першої трійки поспіль вільних анімацій персонажа (не смерть),
+ * довжини яких відрізняються не більше ніж на кадр. -1, якщо такої нема.
+ */
+function findAttackTriple(features, result) {
+  const free = [];
+  features.forEach((f, i) => {
+    if (result[i] === "skip" && isCharacterAnim(f) && scoreFor("death", f) === 0) {
+      free.push(i);
+    }
+  });
+  for (let k = 0; k + 2 < free.length; k++) {
+    const [a, b, c] = [free[k], free[k + 1], free[k + 2]].map((i) => features[i].frames);
+    if (a >= 4 && Math.abs(a - b) <= 1 && Math.abs(b - c) <= 1) return free[k + 1];
+  }
+  return -1;
+}
+
+/**
  * Пропонує назву анімації для кожної послідовності.
  * Кожну назву отримує не більше однієї послідовності; решта - "skip".
  */
@@ -512,6 +627,25 @@ export function proposeAnimations(features, opts = {}) {
     if (top >= 0) {
       result[top] = "idle";
       taken.add("idle");
+      // хода в листах іде одразу за idle: наступна анімація персонажа
+      if (opts.moveAfterIdle !== false) {
+        const next = features.findIndex(
+          (f, i) => i > top && isCharacterAnim(f) && f.frames >= 4
+        );
+        if (next >= 0) {
+          result[next] = "move";
+          taken.add("move");
+        }
+      }
+      // Атака в листах - трійка однакових за довжиною анімацій (удар вгору,
+      // прямо, вниз): беремо середню, пряму
+      if (opts.attackTriple !== false) {
+        const atk = findAttackTriple(features, result);
+        if (atk >= 0) {
+          result[atk] = "attack";
+          taken.add("attack");
+        }
+      }
     }
   }
   // Іконка - найвища "картинка в рамці". Дрібні одиночні спрайти поряд з нею
