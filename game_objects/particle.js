@@ -1,10 +1,15 @@
+import { attackDefenseMultiplier } from "./combat.js";
 import { Animator } from "../import.js";
 import { Renderer } from "../import.js";
 
 export class Particle {
-  /** Множник шкоди від пострілу для цілі: захист героя, Бронювання, Повітряний щит */
-  static rangedDefense(unit) {
-    return (unit?.damageTaken ?? 1) * (unit?.rangedDamageTaken ?? 1);
+  /** Множник шкоди від пострілу: атака стрільця проти захисту цілі, Бронювання, Повітряний щит */
+  static rangedDefense(unit, attack = 0) {
+    return (
+      attackDefenseMultiplier(attack, unit?.defense) *
+      (unit?.damageTaken ?? 1) *
+      (unit?.rangedDamageTaken ?? 1)
+    );
   }
 
   constructor(
@@ -54,6 +59,7 @@ export class Particle {
     this.initialTotalDistance = this.totalDistance;
 
     this.damage = particleConfig.damage;
+    this.attack = particleConfig.attack || 0;
     this.effectRadius = particleConfig.effectRadius || 0;
 
     // AoE parameters
@@ -154,7 +160,7 @@ export class Particle {
   applyDamageToUnit(unit, damage) {
     if (!unit || unit.isDead) return;
 
-    unit.health -= damage * Particle.rangedDefense(unit);
+    unit.health -= damage * Particle.rangedDefense(unit, this.attack);
     if (unit.health > 0 && unit.onDamaged) unit.onDamaged();
     if (unit.health <= 0) {
       unit.health = 0;
@@ -412,7 +418,7 @@ export class Particle {
 
         // Apply damage to the specific target
         if (this.target.health !== undefined) {
-          this.target.health -= this.damage * Particle.rangedDefense(this.target);
+          this.target.health -= this.damage * Particle.rangedDefense(this.target, this.attack);
           if (this.target.health > 0 && this.target.onDamaged) {
             this.target.onDamaged();
           }
@@ -470,7 +476,7 @@ export class Particle {
 
           // Apply damage or effects
           if (obj.health !== undefined && !obj.isDead) {
-            obj.health -= this.damage * Particle.rangedDefense(obj);
+            obj.health -= this.damage * Particle.rangedDefense(obj, this.attack);
             if (obj.health > 0 && obj.onDamaged) obj.onDamaged();
 
             // Check if target is defeated

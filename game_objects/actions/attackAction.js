@@ -1,3 +1,4 @@
+import { attackDefenseMultiplier } from "../combat.js";
 import { MoveAction } from "../../import.js";
 import { Particle } from "../../import.js"; // Add this import
 import { battleLogger } from "../../game/battleLogger.js";
@@ -448,6 +449,7 @@ export class AttackAction {
       gameObject.bulletConfig && gameObject.bulletConfig.bulletDamage
         ? gameObject.bulletConfig.bulletDamage
         : gameObject.attackDamage || 10;
+    bulletConfig.attack = gameObject.attack || 0; // атака стрільця проти захисту цілі
 
     // Create a particle
     const particle = new Particle(
@@ -691,7 +693,9 @@ export class AttackAction {
     // Захист цілі (герой, Бронювання, Кам'яна шкіра, Щит). Закляття рахують свою шкоду самі.
     const defense = attacker.isSpell
       ? 1
-      : (target.damageTaken ?? 1) * (target.meleeDamageTaken ?? 1);
+      : attackDefenseMultiplier(attacker.attack, target.defense) *
+        (target.damageTaken ?? 1) *
+        (target.meleeDamageTaken ?? 1);
     const damage = baseDamage * damageMultiplier * defense;
     const healthBefore = target.health;
     target.health -= damage;

@@ -130,7 +130,8 @@ export class ProgressionRules {
     }
 
     const up = baseConfig.upgrade || {};
-    const mult = up.statMultipliers || this.upgrade.fallbackStatMultipliers || {};
+    // Явні характеристики покращеної істоти (з довідника) - без загальних множників
+    const mult = up.statMultipliers || (up.stats ? {} : this.upgrade.fallbackStatMultipliers || {});
     for (const key of STAT_KEYS) {
       if (cfg[key] !== undefined && mult[key]) cfg[key] = scaleStat(key, cfg[key], mult[key]);
     }
@@ -373,30 +374,28 @@ export class ProgressionRules {
 
   /**
    * Бонуси героя до юніта (на копії конфігу), як у Heroes 3:
-   * атака +5% шкоди за очко, захист −2,5% отриманої шкоди за очко,
+   * атака й захист героя додаються до атаки й захисту юніта (див. game_objects/combat.js),
    * Напад/Стрільба/Бронювання/Опір - відсотки навичок.
    */
   applyHeroBonuses(cfg, heroStats) {
     if (!heroStats) return cfg;
-    const r = this.heroRules;
-    const atkPct = Math.min(r.maxAttackPercent ?? 300, (r.attackPercentPerPoint ?? 5) * heroStats.attack);
-    const defPct = Math.min(r.maxDefensePercent ?? 70, (r.defensePercentPerPoint ?? 2.5) * heroStats.defense);
+    cfg.attack = (cfg.attack || 0) + heroStats.attack;
+    cfg.defense = (cfg.defense || 0) + heroStats.defense;
     const offense = this.skillEffect(heroStats, "offense");
     const archery = this.skillEffect(heroStats, "archery");
     const armorer = this.skillEffect(heroStats, "armorer");
     const resistance = this.skillEffect(heroStats, "resistance");
 
     if (cfg.attackDamage !== undefined) {
-      const pct = atkPct + (cfg.isRanged ? 0 : offense);
+      const pct = cfg.isRanged ? 0 : offense;
       cfg.attackDamage = round1(cfg.attackDamage * (1 + pct / 100));
     }
     if (cfg.bulletConfig?.bulletDamage !== undefined) {
       cfg.bulletConfig.bulletDamage = round1(
-        cfg.bulletConfig.bulletDamage * (1 + (atkPct + archery) / 100)
+        cfg.bulletConfig.bulletDamage * (1 + archery / 100)
       );
     }
-    const taken = (1 - defPct / 100) * (1 - armorer / 100);
-    cfg.damageTaken = Math.round((cfg.damageTaken ?? 1) * taken * 1000) / 1000;
+    cfg.damageTaken = Math.round((cfg.damageTaken ?? 1) * (1 - armorer / 100) * 1000) / 1000;
     cfg.spellDamageTaken =
       Math.round((cfg.spellDamageTaken ?? 1) * (1 - resistance / 100) * 1000) / 1000;
     return cfg;

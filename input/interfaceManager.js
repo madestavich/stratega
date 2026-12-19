@@ -510,6 +510,8 @@ export class InterfaceManager {
     attackSpeedElement.textContent = unitConfig.attackSpeed || "-";
     hpElement.textContent = unitConfig.health || "-";
     moveSpeedElement.textContent = unitConfig.moveSpeed || "-";
+    const atkDef = document.getElementById("unit-atk-def");
+    if (atkDef) atkDef.textContent = `${unitConfig.attack ?? 0}/${unitConfig.defense ?? 0}`;
 
     // Handle ranged attack display
     if (unitConfig.isRanged && unitConfig.bulletConfig) {

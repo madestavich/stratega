@@ -158,6 +158,7 @@ export class ProgressionPanels {
       const line = (label, a, b) => (a !== b && a !== undefined ? `\n${label}: ${a} → ${b}` : "");
       const text =
         `Відкрити «${this.displayName(baseKey, 2)}» (2 рівень «${this.displayName(baseKey, 1)}») за ${cost} золота?` +
+        line("Атака/захист", `${lvl1.attack ?? 0}/${lvl1.defense ?? 0}`, `${lvl2.attack ?? 0}/${lvl2.defense ?? 0}`) +
         line("Здоров'я", lvl1.health, lvl2.health) +
         line("Атака", lvl1.attackDamage, lvl2.attackDamage) +
         line("Постріл", lvl1.bulletConfig?.bulletDamage, lvl2.bulletConfig?.bulletDamage) +
@@ -277,10 +278,8 @@ export class ProgressionPanels {
       if (hint) line.title = hint;
       grid.appendChild(line);
     };
-    const atk = Math.min(r.maxAttackPercent ?? 300, stats.attack * (r.attackPercentPerPoint ?? 5));
-    const def = Math.min(r.maxDefensePercent ?? 70, stats.defense * (r.defensePercentPerPoint ?? 2.5));
-    row(PRIMARY_NAMES.attack, stats.attack, `+${atk}% шкоди юнітам`);
-    row(PRIMARY_NAMES.defense, stats.defense, `−${def}% шкоди по ваших юнітах`);
+    row(PRIMARY_NAMES.attack, stats.attack, `+${stats.attack} до атаки кожного юніта (+5% шкоди за очко понад захист цілі)`);
+    row(PRIMARY_NAMES.defense, stats.defense, `+${stats.defense} до захисту кожного юніта (−2,5% шкоди за очко понад атаку ворога)`);
     row(PRIMARY_NAMES.power, stats.power, `Сила заклять; чари діють ${this.rules.spellDuration(stats)} с`);
     row(PRIMARY_NAMES.knowledge, stats.knowledge, "Мана = знання × 10");
     row("Мана", stats.mana, "Мана на кожен бій");

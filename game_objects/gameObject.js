@@ -51,6 +51,9 @@ export class GameObject {
     this.health = objectConfig.health || 100; // Здоров'я об'єкта
     this.maxHealth = objectConfig.health || 100; // Максимальне здоров'я об'єкта
     this.isDead = false; // Чи об'єкт мертвий
+    // Атака й захист (Heroes 3): різниця змінює шкоду, див. game_objects/combat.js
+    this.attack = objectConfig.attack ?? 0;
+    this.defense = objectConfig.defense ?? 0;
     // Множники отриманої шкоди (захист героя, Бронювання, Опір, закляття): 1 - без змін
     this.damageTaken = objectConfig.damageTaken ?? 1;
     this.meleeDamageTaken = objectConfig.meleeDamageTaken ?? 1;
