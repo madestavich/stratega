@@ -1,8 +1,8 @@
 {
-  "rider": {
-    "name": "rider",
+  "nomad": {
+    "name": "nomad",
     "sourceImage": {
-      "link": "../sprites/rider.png",
+      "link": "../sprites/nomad.png",
       "width": 1410,
       "height": 1175
     },

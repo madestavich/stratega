@@ -35,7 +35,7 @@ export class SpriteLoader {
       unicorn: "/game_configs/units/unicorn.json",
       dendroid_guard: "/game_configs/units/dendroid_guard.json",
       //! neutral
-      rider: "/game_configs/units/rider.json",
+      nomad: "/game_configs/units/nomad.json",
       //! conflux
       psychic_elemental: "/game_configs/units/psychic_elemental.json",
       fire_elemental: "/game_configs/units/fire_elemental.json",

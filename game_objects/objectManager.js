@@ -506,7 +506,8 @@ export class ObjectManager {
             // Пропускаємо службові секції (_groups, _unlocked, _hero)
             if (storedType.startsWith("_")) continue;
             // Старі збереження: покращений тип означав, що всі такі юніти 2 рівня
-            let unitType = storedType;
+            // Перейменовані юніти: rider -> nomad (Кочівник)
+            let unitType = { rider: "nomad" }[storedType] || storedType;
             if (progress.legacyUpgrades.includes(storedType)) {
               unitType = this.configLoader.getLevel2Key?.(storedType) || storedType;
             }
