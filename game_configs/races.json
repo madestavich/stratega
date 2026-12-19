@@ -672,20 +672,6 @@
           "attack": 3,
           "defense": 5
         },
-        "gnoll_marauder": {
-          "gridWidth": 1,
-          "gridHeight": 1,
-          "objectType": "gnoll_marauder",
-          "actionPriorities": ["attack", "move"],
-          "moveSpeed": 12.5,
-          "availableActions": ["move", "attack"],
-          "attackDamage": 12,
-          "attackSpeed": 1.1,
-          "health": 27,
-          "cost": 60,
-          "attack": 4,
-          "defense": 6
-        },
         "lizardman": {
           "gridWidth": 1,
           "gridHeight": 1,
