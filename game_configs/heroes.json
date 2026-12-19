@@ -1,50 +1,995 @@
 {
-  "yarema": {
-    "name": "Ярема",
-    "title": "Воєвода",
-    "description": "Веде військо в бій першим. Найкраще з піхотою та вершниками.",
-    "base": { "attack": 3, "defense": 1, "power": 1, "knowledge": 1 },
-    "growth": { "attack": 1, "defense": 0.5, "power": 0.25, "knowledge": 0.25 },
-    "specialty": { "type": "meleeDamage", "value": 10, "text": "+10% шкоди юнітам ближнього бою" }
+  "description": "Класи героїв (стартові первинні навички, шанс росту на рівнях 2-9 і 10+, вага вторинних навичок) взято з docs/heroes3. Герої - власні персонажі гри, по одному на клас.",
+  "classes": {
+    "knight": {
+      "name": "Knight",
+      "faction": "castle",
+      "kind": "might",
+      "start": {
+        "attack": 2,
+        "defense": 2,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 35,
+        "defense": 45,
+        "power": 10,
+        "knowledge": 10
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 5,
+        "armorer": 5,
+        "offense": 7,
+        "resistance": 5,
+        "air_magic": 3,
+        "earth_magic": 2,
+        "fire_magic": 1,
+        "water_magic": 4,
+        "intelligence": 1,
+        "sorcery": 1,
+        "wisdom": 3,
+        "estates": 6,
+        "learning": 4
+      },
+      "title": "Лицар"
+    },
+    "cleric": {
+      "name": "Cleric",
+      "faction": "castle",
+      "kind": "magic",
+      "start": {
+        "attack": 1,
+        "defense": 0,
+        "power": 2,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 20,
+        "defense": 15,
+        "power": 30,
+        "knowledge": 35
+      },
+      "growthHigh": {
+        "attack": 20,
+        "defense": 20,
+        "power": 30,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 3,
+        "armorer": 3,
+        "offense": 4,
+        "resistance": 2,
+        "air_magic": 4,
+        "earth_magic": 3,
+        "fire_magic": 2,
+        "water_magic": 4,
+        "intelligence": 6,
+        "sorcery": 5,
+        "wisdom": 7,
+        "estates": 3,
+        "learning": 4
+      },
+      "title": "Клірик"
+    },
+    "planeswalker": {
+      "name": "Planeswalker",
+      "faction": "conflux",
+      "kind": "might",
+      "start": {
+        "attack": 3,
+        "defense": 1,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 45,
+        "defense": 25,
+        "power": 15,
+        "knowledge": 15
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 8,
+        "armorer": 5,
+        "offense": 9,
+        "resistance": 2,
+        "air_magic": 2,
+        "earth_magic": 3,
+        "fire_magic": 3,
+        "water_magic": 2,
+        "intelligence": 1,
+        "sorcery": 1,
+        "wisdom": 2,
+        "estates": 3,
+        "learning": 8
+      },
+      "title": "Мандрівник світів"
+    },
+    "elementalist": {
+      "name": "Elementalist",
+      "faction": "conflux",
+      "kind": "magic",
+      "start": {
+        "attack": 0,
+        "defense": 0,
+        "power": 3,
+        "knowledge": 3
+      },
+      "growthLow": {
+        "attack": 15,
+        "defense": 15,
+        "power": 35,
+        "knowledge": 35
+      },
+      "growthHigh": {
+        "attack": 25,
+        "defense": 25,
+        "power": 25,
+        "knowledge": 25
+      },
+      "skillWeights": {
+        "archery": 2,
+        "armorer": 1,
+        "offense": 1,
+        "resistance": 0,
+        "air_magic": 6,
+        "earth_magic": 6,
+        "fire_magic": 6,
+        "water_magic": 6,
+        "intelligence": 8,
+        "sorcery": 8,
+        "wisdom": 8,
+        "estates": 3,
+        "learning": 4
+      },
+      "title": "Елементаліст"
+    },
+    "overlord": {
+      "name": "Overlord",
+      "faction": "dungeon",
+      "kind": "might",
+      "start": {
+        "attack": 2,
+        "defense": 2,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 35,
+        "defense": 35,
+        "power": 15,
+        "knowledge": 15
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 6,
+        "armorer": 6,
+        "offense": 8,
+        "resistance": 6,
+        "air_magic": 1,
+        "earth_magic": 3,
+        "fire_magic": 2,
+        "water_magic": 0,
+        "intelligence": 1,
+        "sorcery": 2,
+        "wisdom": 3,
+        "estates": 4,
+        "learning": 4
+      },
+      "title": "Володар"
+    },
+    "warlock": {
+      "name": "Warlock",
+      "faction": "dungeon",
+      "kind": "magic",
+      "start": {
+        "attack": 0,
+        "defense": 0,
+        "power": 3,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 10,
+        "defense": 10,
+        "power": 50,
+        "knowledge": 30
+      },
+      "growthHigh": {
+        "attack": 20,
+        "defense": 20,
+        "power": 30,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 2,
+        "armorer": 1,
+        "offense": 1,
+        "resistance": 0,
+        "air_magic": 2,
+        "earth_magic": 5,
+        "fire_magic": 5,
+        "water_magic": 2,
+        "intelligence": 8,
+        "sorcery": 10,
+        "wisdom": 10,
+        "estates": 5,
+        "learning": 4
+      },
+      "title": "Чорнокнижник"
+    },
+    "beastmaster": {
+      "name": "Beastmaster",
+      "faction": "fortress",
+      "kind": "might",
+      "start": {
+        "attack": 0,
+        "defense": 4,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 30,
+        "defense": 50,
+        "power": 10,
+        "knowledge": 10
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 7,
+        "armorer": 10,
+        "offense": 5,
+        "resistance": 5,
+        "air_magic": 1,
+        "earth_magic": 3,
+        "fire_magic": 0,
+        "water_magic": 2,
+        "intelligence": 1,
+        "sorcery": 1,
+        "wisdom": 2,
+        "estates": 1,
+        "learning": 4
+      },
+      "title": "Звіролов"
+    },
+    "witch": {
+      "name": "Witch",
+      "faction": "fortress",
+      "kind": "magic",
+      "start": {
+        "attack": 0,
+        "defense": 1,
+        "power": 2,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 5,
+        "defense": 15,
+        "power": 40,
+        "knowledge": 40
+      },
+      "growthHigh": {
+        "attack": 20,
+        "defense": 20,
+        "power": 30,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 3,
+        "armorer": 4,
+        "offense": 2,
+        "resistance": 0,
+        "air_magic": 3,
+        "earth_magic": 3,
+        "fire_magic": 3,
+        "water_magic": 3,
+        "intelligence": 7,
+        "sorcery": 8,
+        "wisdom": 8,
+        "estates": 1,
+        "learning": 4
+      },
+      "title": "Відьма"
+    },
+    "demoniac": {
+      "name": "Demoniac",
+      "faction": "inferno",
+      "kind": "might",
+      "start": {
+        "attack": 2,
+        "defense": 2,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 35,
+        "defense": 35,
+        "power": 15,
+        "knowledge": 15
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 6,
+        "armorer": 7,
+        "offense": 8,
+        "resistance": 6,
+        "air_magic": 2,
+        "earth_magic": 3,
+        "fire_magic": 4,
+        "water_magic": 1,
+        "intelligence": 2,
+        "sorcery": 3,
+        "wisdom": 4,
+        "estates": 3,
+        "learning": 4
+      },
+      "title": "Демоніак"
+    },
+    "heretic": {
+      "name": "Heretic",
+      "faction": "inferno",
+      "kind": "magic",
+      "start": {
+        "attack": 1,
+        "defense": 1,
+        "power": 2,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 15,
+        "defense": 15,
+        "power": 35,
+        "knowledge": 35
+      },
+      "growthHigh": {
+        "attack": 20,
+        "defense": 20,
+        "power": 30,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 4,
+        "armorer": 4,
+        "offense": 4,
+        "resistance": 3,
+        "air_magic": 3,
+        "earth_magic": 4,
+        "fire_magic": 5,
+        "water_magic": 2,
+        "intelligence": 6,
+        "sorcery": 6,
+        "wisdom": 8,
+        "estates": 2,
+        "learning": 4
+      },
+      "title": "Єретик"
+    },
+    "death_knight": {
+      "name": "Death Knight",
+      "faction": "necropolis",
+      "kind": "might",
+      "start": {
+        "attack": 1,
+        "defense": 2,
+        "power": 2,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 30,
+        "defense": 25,
+        "power": 20,
+        "knowledge": 25
+      },
+      "growthHigh": {
+        "attack": 25,
+        "defense": 25,
+        "power": 25,
+        "knowledge": 25
+      },
+      "skillWeights": {
+        "archery": 5,
+        "armorer": 5,
+        "offense": 7,
+        "resistance": 5,
+        "air_magic": 2,
+        "earth_magic": 4,
+        "fire_magic": 1,
+        "water_magic": 3,
+        "intelligence": 5,
+        "sorcery": 4,
+        "wisdom": 6,
+        "estates": 0,
+        "learning": 4
+      },
+      "title": "Лицар смерті"
+    },
+    "necromancer": {
+      "name": "Necromancer",
+      "faction": "necropolis",
+      "kind": "magic",
+      "start": {
+        "attack": 1,
+        "defense": 0,
+        "power": 2,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 15,
+        "defense": 15,
+        "power": 35,
+        "knowledge": 35
+      },
+      "growthHigh": {
+        "attack": 25,
+        "defense": 25,
+        "power": 25,
+        "knowledge": 25
+      },
+      "skillWeights": {
+        "archery": 2,
+        "armorer": 2,
+        "offense": 3,
+        "resistance": 1,
+        "air_magic": 3,
+        "earth_magic": 8,
+        "fire_magic": 2,
+        "water_magic": 3,
+        "intelligence": 6,
+        "sorcery": 6,
+        "wisdom": 8,
+        "estates": 3,
+        "learning": 4
+      },
+      "title": "Некромант"
+    },
+    "ranger": {
+      "name": "Ranger",
+      "faction": "rampart",
+      "kind": "might",
+      "start": {
+        "attack": 1,
+        "defense": 3,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 35,
+        "defense": 45,
+        "power": 10,
+        "knowledge": 10
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 8,
+        "armorer": 8,
+        "offense": 5,
+        "resistance": 9,
+        "air_magic": 1,
+        "earth_magic": 3,
+        "fire_magic": 0,
+        "water_magic": 3,
+        "intelligence": 2,
+        "sorcery": 2,
+        "wisdom": 3,
+        "estates": 2,
+        "learning": 4
+      },
+      "title": "Рейнджер"
+    },
+    "druid": {
+      "name": "Druid",
+      "faction": "rampart",
+      "kind": "magic",
+      "start": {
+        "attack": 0,
+        "defense": 2,
+        "power": 1,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 10,
+        "defense": 20,
+        "power": 35,
+        "knowledge": 35
+      },
+      "growthHigh": {
+        "attack": 20,
+        "defense": 20,
+        "power": 30,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 5,
+        "armorer": 3,
+        "offense": 1,
+        "resistance": 1,
+        "air_magic": 2,
+        "earth_magic": 4,
+        "fire_magic": 1,
+        "water_magic": 4,
+        "intelligence": 7,
+        "sorcery": 6,
+        "wisdom": 8,
+        "estates": 3,
+        "learning": 4
+      },
+      "title": "Друїд"
+    },
+    "barbarian": {
+      "name": "Barbarian",
+      "faction": "stronghold",
+      "kind": "might",
+      "start": {
+        "attack": 4,
+        "defense": 0,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 55,
+        "defense": 35,
+        "power": 5,
+        "knowledge": 5
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 7,
+        "armorer": 6,
+        "offense": 10,
+        "resistance": 6,
+        "air_magic": 3,
+        "earth_magic": 3,
+        "fire_magic": 2,
+        "water_magic": 0,
+        "intelligence": 1,
+        "sorcery": 1,
+        "wisdom": 2,
+        "estates": 2,
+        "learning": 4
+      },
+      "title": "Варвар"
+    },
+    "battle_mage": {
+      "name": "Battle Mage",
+      "faction": "stronghold",
+      "kind": "magic",
+      "start": {
+        "attack": 2,
+        "defense": 1,
+        "power": 1,
+        "knowledge": 1
+      },
+      "growthLow": {
+        "attack": 30,
+        "defense": 20,
+        "power": 25,
+        "knowledge": 25
+      },
+      "growthHigh": {
+        "attack": 25,
+        "defense": 25,
+        "power": 25,
+        "knowledge": 25
+      },
+      "skillWeights": {
+        "archery": 4,
+        "armorer": 4,
+        "offense": 8,
+        "resistance": 4,
+        "air_magic": 3,
+        "earth_magic": 3,
+        "fire_magic": 3,
+        "water_magic": 3,
+        "intelligence": 5,
+        "sorcery": 6,
+        "wisdom": 6,
+        "estates": 1,
+        "learning": 4
+      },
+      "title": "Бойовий маг"
+    },
+    "alchemist": {
+      "name": "Alchemist",
+      "faction": "tower",
+      "kind": "might",
+      "start": {
+        "attack": 1,
+        "defense": 1,
+        "power": 2,
+        "knowledge": 2
+      },
+      "growthLow": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 30,
+        "power": 20,
+        "knowledge": 20
+      },
+      "skillWeights": {
+        "archery": 5,
+        "armorer": 8,
+        "offense": 6,
+        "resistance": 5,
+        "air_magic": 4,
+        "earth_magic": 3,
+        "fire_magic": 1,
+        "water_magic": 2,
+        "intelligence": 4,
+        "sorcery": 3,
+        "wisdom": 6,
+        "estates": 4,
+        "learning": 10
+      },
+      "title": "Алхімік"
+    },
+    "wizard": {
+      "name": "Wizard",
+      "faction": "tower",
+      "kind": "magic",
+      "start": {
+        "attack": 0,
+        "defense": 0,
+        "power": 2,
+        "knowledge": 3
+      },
+      "growthLow": {
+        "attack": 10,
+        "defense": 10,
+        "power": 40,
+        "knowledge": 40
+      },
+      "growthHigh": {
+        "attack": 30,
+        "defense": 20,
+        "power": 20,
+        "knowledge": 30
+      },
+      "skillWeights": {
+        "archery": 2,
+        "armorer": 1,
+        "offense": 1,
+        "resistance": 0,
+        "air_magic": 6,
+        "earth_magic": 3,
+        "fire_magic": 2,
+        "water_magic": 3,
+        "intelligence": 10,
+        "sorcery": 8,
+        "wisdom": 10,
+        "estates": 5,
+        "learning": 4
+      },
+      "title": "Чарівник"
+    }
   },
-  "myroslava": {
-    "name": "Мирослава",
-    "title": "Лучниця",
-    "description": "Знається на стрільбі. Стрільці під її началом б'ють сильніше.",
-    "base": { "attack": 2, "defense": 1, "power": 1, "knowledge": 2 },
-    "growth": { "attack": 0.75, "defense": 0.5, "power": 0.25, "knowledge": 0.5 },
-    "specialty": { "type": "rangedDamage", "value": 15, "text": "+15% шкоди стрільцям" }
-  },
-  "ostap": {
-    "name": "Остап",
-    "title": "Сторож",
-    "description": "Будує оборону так, що військо стоїть до останнього.",
-    "base": { "attack": 1, "defense": 3, "power": 1, "knowledge": 1 },
-    "growth": { "attack": 0.5, "defense": 1, "power": 0.25, "knowledge": 0.25 },
-    "specialty": { "type": "health", "value": 10, "text": "+10% здоров'я всім юнітам" }
-  },
-  "zoryana": {
-    "name": "Зоряна",
-    "title": "Чарівниця",
-    "description": "Сильна в бойовій магії. Її закляття б'ють і лікують сильніше.",
-    "base": { "attack": 1, "defense": 1, "power": 3, "knowledge": 2 },
-    "growth": { "attack": 0.25, "defense": 0.25, "power": 1, "knowledge": 0.5 },
-    "specialty": { "type": "spellPower", "value": 2, "text": "+2 до сили магії" }
-  },
-  "velymyr": {
-    "name": "Велимир",
-    "title": "Мудрець",
-    "description": "Має великий запас мани і чаклує частіше за інших.",
-    "base": { "attack": 1, "defense": 1, "power": 2, "knowledge": 3 },
-    "growth": { "attack": 0.25, "defense": 0.25, "power": 0.5, "knowledge": 1 },
-    "specialty": { "type": "mana", "value": 10, "text": "+10 мани на кожен бій" }
-  },
-  "tur": {
-    "name": "Тур",
-    "title": "Вершник",
-    "description": "Любить швидкі удари. Військо під його началом рухається швидше.",
-    "base": { "attack": 2, "defense": 2, "power": 1, "knowledge": 1 },
-    "growth": { "attack": 0.75, "defense": 0.75, "power": 0.25, "knowledge": 0.25 },
-    "specialty": { "type": "moveSpeed", "value": 10, "text": "+10% швидкості руху всім юнітам" }
+  "heroes": {
+    "yarema": {
+      "name": "Ярема",
+      "class": "knight",
+      "description": "Веде військо в бій першим. Піхота й вершники під його началом б'ють сильніше.",
+      "specialty": {
+        "type": "skill",
+        "skill": "offense",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": []
+    },
+    "dobrava": {
+      "name": "Добрава",
+      "class": "cleric",
+      "description": "Цілителька, що тримає військо на ногах до кінця бою.",
+      "specialty": {
+        "type": "spell",
+        "spell": "cure",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "cure"
+      ]
+    },
+    "myroslava": {
+      "name": "Мирослава",
+      "class": "ranger",
+      "description": "Знається на стрільбі. Стрільці під її началом б'ють точніше.",
+      "specialty": {
+        "type": "skill",
+        "skill": "archery",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "archery": 1,
+        "resistance": 1
+      },
+      "startSpells": []
+    },
+    "velymyr": {
+      "name": "Велимир",
+      "class": "druid",
+      "description": "Має великий запас мани і чаклує довше за інших.",
+      "specialty": {
+        "type": "skill",
+        "skill": "intelligence",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "intelligence": 1
+      },
+      "startSpells": [
+        "stone_skin"
+      ]
+    },
+    "ostap": {
+      "name": "Остап",
+      "class": "alchemist",
+      "description": "Будує оборону так, що військо стоїть до останнього.",
+      "specialty": {
+        "type": "skill",
+        "skill": "armorer",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "armorer": 1,
+        "offense": 1
+      },
+      "startSpells": []
+    },
+    "zoryana": {
+      "name": "Зоряна",
+      "class": "wizard",
+      "description": "Сильна в бойовій магії, її закляття б'ють сильніше.",
+      "specialty": {
+        "type": "skill",
+        "skill": "sorcery",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
+        "magic_arrow"
+      ]
+    },
+    "zhar": {
+      "name": "Жар",
+      "class": "demoniac",
+      "description": "Вміє виторгувати золото там, де інші його не бачать.",
+      "specialty": {
+        "type": "gold",
+        "percent": 15
+      },
+      "startSkills": {
+        "offense": 1,
+        "estates": 1
+      },
+      "startSpells": []
+    },
+    "ognyana": {
+      "name": "Огняна",
+      "class": "heretic",
+      "description": "Палить ворожі шеренги вогнем.",
+      "specialty": {
+        "type": "spell",
+        "spell": "fireball",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "fire_magic": 1
+      },
+      "startSpells": [
+        "bloodlust"
+      ]
+    },
+    "mor": {
+      "name": "Мор",
+      "class": "death_knight",
+      "description": "Його військо не боїться ворожих заклять.",
+      "specialty": {
+        "type": "skill",
+        "skill": "resistance",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "resistance": 1,
+        "offense": 1
+      },
+      "startSpells": []
+    },
+    "navia": {
+      "name": "Навія",
+      "class": "necromancer",
+      "description": "Тиха чаклунка, чиї стріли ніколи не схибять.",
+      "specialty": {
+        "type": "spell",
+        "spell": "magic_arrow",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "slow"
+      ]
+    },
+    "voron": {
+      "name": "Ворон",
+      "class": "overlord",
+      "description": "Учиться на кожній битві швидше за інших.",
+      "specialty": {
+        "type": "skill",
+        "skill": "learning",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "offense": 1,
+        "learning": 1
+      },
+      "startSpells": []
+    },
+    "moroka": {
+      "name": "Морока",
+      "class": "warlock",
+      "description": "Кличе з неба вогняне каміння.",
+      "specialty": {
+        "type": "spell",
+        "spell": "meteor_shower",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "magic_arrow"
+      ]
+    },
+    "tur": {
+      "name": "Тур",
+      "class": "barbarian",
+      "description": "Любить швидкі й нищівні удари.",
+      "specialty": {
+        "type": "skill",
+        "skill": "offense",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "offense": 1,
+        "archery": 1
+      },
+      "startSpells": []
+    },
+    "grim": {
+      "name": "Грім",
+      "class": "battle_mage",
+      "description": "Воїн, що б'є блискавками не гірше за меч.",
+      "specialty": {
+        "type": "spell",
+        "spell": "lightning_bolt",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "offense": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
+        "haste"
+      ]
+    },
+    "vepr": {
+      "name": "Вепр",
+      "class": "beastmaster",
+      "description": "Його звірі витримують удари, від яких падають інші.",
+      "specialty": {
+        "type": "skill",
+        "skill": "armorer",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "armorer": 1,
+        "resistance": 1
+      },
+      "startSpells": []
+    },
+    "yagyna": {
+      "name": "Ягина",
+      "class": "witch",
+      "description": "Морозить ворогів крижаними чарами.",
+      "specialty": {
+        "type": "spell",
+        "spell": "frost_ring",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "weakness"
+      ]
+    },
+    "vyhor": {
+      "name": "Вихор",
+      "class": "planeswalker",
+      "description": "Мандрує світами і завжди повертається з трофеями.",
+      "specialty": {
+        "type": "gold",
+        "percent": 15
+      },
+      "startSkills": {
+        "offense": 1,
+        "archery": 1
+      },
+      "startSpells": []
+    },
+    "styha": {
+      "name": "Стиха",
+      "class": "elementalist",
+      "description": "Володіє всіма стихіями, найкраще - холодом.",
+      "specialty": {
+        "type": "spell",
+        "spell": "ice_bolt",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "magic_arrow"
+      ]
+    }
   }
 }

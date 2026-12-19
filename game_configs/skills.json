@@ -1,0 +1,149 @@
+{
+  "offense": {
+    "name": "Напад",
+    "nameEn": "Offense",
+    "group": "combat",
+    "values": [
+      10,
+      20,
+      30
+    ],
+    "text": "+{v}% шкоди в ближньому бою"
+  },
+  "archery": {
+    "name": "Стрільба",
+    "nameEn": "Archery",
+    "group": "combat",
+    "values": [
+      10,
+      25,
+      50
+    ],
+    "text": "+{v}% шкоди стрільцям"
+  },
+  "armorer": {
+    "name": "Бронювання",
+    "nameEn": "Armorer",
+    "group": "combat",
+    "values": [
+      5,
+      10,
+      15
+    ],
+    "text": "−{v}% шкоди, яку отримують ваші юніти"
+  },
+  "resistance": {
+    "name": "Опір",
+    "nameEn": "Resistance",
+    "group": "combat",
+    "values": [
+      5,
+      10,
+      20
+    ],
+    "text": "−{v}% шкоди від ворожих заклять"
+  },
+  "wisdom": {
+    "name": "Мудрість",
+    "nameEn": "Wisdom",
+    "group": "magic",
+    "values": [
+      3,
+      4,
+      5
+    ],
+    "text": "можна вивчати закляття до {v} рівня"
+  },
+  "intelligence": {
+    "name": "Інтелект",
+    "nameEn": "Intelligence",
+    "group": "magic",
+    "values": [
+      25,
+      50,
+      100
+    ],
+    "text": "+{v}% мани"
+  },
+  "sorcery": {
+    "name": "Чаклунство",
+    "nameEn": "Sorcery",
+    "group": "magic",
+    "values": [
+      5,
+      10,
+      15
+    ],
+    "text": "+{v}% шкоди заклять"
+  },
+  "air_magic": {
+    "name": "Магія повітря",
+    "nameEn": "Air Magic",
+    "group": "magic",
+    "school": "air",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "text": "закляття повітря дешевші{tier}"
+  },
+  "earth_magic": {
+    "name": "Магія землі",
+    "nameEn": "Earth Magic",
+    "group": "magic",
+    "school": "earth",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "text": "закляття землі дешевші{tier}"
+  },
+  "fire_magic": {
+    "name": "Магія вогню",
+    "nameEn": "Fire Magic",
+    "group": "magic",
+    "school": "fire",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "text": "закляття вогню дешевші{tier}"
+  },
+  "water_magic": {
+    "name": "Магія води",
+    "nameEn": "Water Magic",
+    "group": "magic",
+    "school": "water",
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "text": "закляття води дешевші{tier}"
+  },
+  "estates": {
+    "name": "Маєтки",
+    "nameEn": "Estates",
+    "group": "economy",
+    "values": [
+      10,
+      20,
+      40
+    ],
+    "text": "+{v}% до доходу за раунд"
+  },
+  "learning": {
+    "name": "Навчання",
+    "nameEn": "Learning",
+    "group": "economy",
+    "values": [
+      5,
+      10,
+      15
+    ],
+    "text": "+{v}% досвіду"
+  }
+}

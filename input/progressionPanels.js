@@ -1,10 +1,27 @@
 /**
- * Панелі прокачки в правому меню і кнопки покращення юнітів у лівому.
- *  - Герой: найм героя, рівень, досвід, характеристики, спеціальність.
- *  - Магія: вивчення заклять за золото, автокаст у бою, мана.
- *  - Юніти: кнопка "▲" на іконці - покращення типу юніта до 2 рівня.
+ * Панелі прокачки за концепцією Heroes 3.
+ *  - Юніти 2 рівня: окрема іконка в списку, відкривається один раз за плату;
+ *    юніт 1 рівня на полі покращується окремо за різницю в ціні (клік по ньому).
+ *  - Герой: найм героя свого міста, клас, первинні й вторинні навички, вибір навички на новому рівні.
+ *  - Магія: книга заклять за школами, Мудрість, мана, автокаст у бою.
  * Усе зберігається разом з юнітами гравця (див. game/progression.js).
  */
+
+import { PRIMARY, SKILL_LEVEL_NAMES } from "../game/progression.js";
+
+const PRIMARY_NAMES = {
+  attack: "Атака",
+  defense: "Захист",
+  power: "Сила магії",
+  knowledge: "Знання",
+};
+const SCHOOL_NAMES = {
+  all: "Усі школи",
+  air: "Повітря",
+  earth: "Земля",
+  fire: "Вогонь",
+  water: "Вода",
+};
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -52,6 +69,7 @@ export class ProgressionPanels {
   // ---------- Збереження ----------
 
   async spendGold(amount) {
+    if (amount <= 0) return true;
     if (this.player.money < amount) {
       alert(`Недостатньо золота. Потрібно: ${amount}, є: ${this.player.money}`);
       return false;
@@ -92,58 +110,103 @@ export class ProgressionPanels {
     }
   }
 
-  // ---------- Покращення юнітів ----------
+  // ---------- Юніти 2 рівня ----------
 
+  baseConfigOf(baseKey) {
+    return this.gm.inputManager.getUnitConfigAndTier(baseKey)?.unitConfig || null;
+  }
+
+  displayName(baseKey, level) {
+    const cfg = this.baseConfigOf(baseKey);
+    if (level === 2 && cfg?.upgrade?.name) return cfg.upgrade.name;
+    return this.ui.formatUnitName(baseKey);
+  }
+
+  /** Замок і ціна відкриття на іконках 2 рівня */
   refreshUpgradeBadges() {
-    const icons = document.querySelectorAll("#unitMenu .unit-icon");
+    const icons = document.querySelectorAll("#unitMenu .unit-icon.level-2");
     icons.forEach((icon) => {
-      const key = icon.dataset.unitKey;
-      icon.querySelector(".unit-upgrade-btn")?.remove();
+      const baseKey = icon.dataset.baseKey;
+      icon.querySelector(".unit-lock")?.remove();
       icon.querySelector(".unit-level-badge")?.remove();
-      const { unitConfig, unitTier } = this.gm.inputManager.getUnitConfigAndTier(key);
-      if (!unitConfig || !this.rules.isUpgradable(unitTier)) return;
-
-      if (this.progress.upgrades.has(key)) {
-        icon.appendChild(el("div", "unit-level-badge", "II"));
-        icon.classList.add("upgraded");
+      const cfg = this.baseConfigOf(baseKey);
+      if (!cfg) return;
+      icon.appendChild(el("div", "unit-level-badge", "II"));
+      const name = this.displayName(baseKey, 2);
+      if (this.progress.isUnlocked(baseKey)) {
+        icon.classList.remove("locked");
+        const diff = this.rules.upgradeDiff(cfg);
+        icon.title =
+          `${name} (2 рівень): ${this.rules.unitCost(cfg, 2)} золота. ` +
+          `Юніта 1 рівня на полі можна покращити кліком по ньому за ${diff} золота.`;
         return;
       }
-      icon.classList.remove("upgraded");
-      const cost = this.rules.upgradeCost(unitConfig);
-      const btn = el("div", "unit-upgrade-btn", "▲");
-      btn.title = `Покращити до 2 рівня: ${cost} золота`;
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        this.upgradeUnit(key);
-      });
-      icon.appendChild(btn);
+      icon.classList.add("locked");
+      const cost = this.rules.unlockCost(cfg);
+      icon.appendChild(el("div", "unit-lock", `🔒 ${cost}`));
+      icon.title = `${name} (2 рівень) закритий. Відкрити за ${cost} золота.`;
     });
   }
 
-  async upgradeUnit(unitKey) {
+  async unlockLevel2(baseKey) {
     await this.run(async () => {
-      const { unitConfig, unitTier } = this.gm.inputManager.getUnitConfigAndTier(unitKey);
-      if (!unitConfig || !this.rules.isUpgradable(unitTier)) return;
-      if (this.progress.upgrades.has(unitKey)) return;
-
-      const cost = this.rules.upgradeCost(unitConfig);
-      const lvl1 = this.rules.levelConfig(unitConfig, 1);
-      const lvl2 = this.rules.levelConfig(unitConfig, 2);
-      const name = lvl2.displayName || this.ui.formatUnitName(unitKey);
-      const line = (label, a, b) => (a !== b ? `\n${label}: ${a} → ${b}` : "");
+      const cfg = this.baseConfigOf(baseKey);
+      if (!cfg || !this.rules.hasLevel2(cfg) || this.progress.isUnlocked(baseKey)) return;
+      const cost = this.rules.unlockCost(cfg);
+      const lvl1 = this.rules.levelConfig(cfg, 1);
+      const lvl2 = this.rules.levelConfig(cfg, 2);
+      const line = (label, a, b) => (a !== b && a !== undefined ? `\n${label}: ${a} → ${b}` : "");
       const text =
-        `Покращити «${name}» до 2 рівня за ${cost} золота?` +
+        `Відкрити «${this.displayName(baseKey, 2)}» (2 рівень «${this.displayName(baseKey, 1)}») за ${cost} золота?` +
         line("Здоров'я", lvl1.health, lvl2.health) +
         line("Атака", lvl1.attackDamage, lvl2.attackDamage) +
         line("Постріл", lvl1.bulletConfig?.bulletDamage, lvl2.bulletConfig?.bulletDamage) +
         line("Пауза між атаками, с", lvl1.attackSpeed, lvl2.attackSpeed) +
         line("Швидкість", lvl1.moveSpeed, lvl2.moveSpeed) +
         line("Ціна юніта", lvl1.cost, lvl2.cost) +
-        "\nУсі такі юніти на полі теж стануть 2 рівня.";
+        "\n\nПісля відкриття можна ставити і 1, і 2 рівень. " +
+        `Юніти 1 рівня, що вже стоять на полі, лишаються 1 рівня: кожного можна покращити окремо за ${this.rules.upgradeDiff(cfg)} золота (клік по юніту).`;
       if (!confirm(text)) return;
       if (!(await this.spendGold(cost))) return;
+      this.progress.unlocked.add(baseKey);
+      await this.gm.objectManager.saveObjects();
+      this.render();
+    });
+  }
 
-      this.progress.upgrades.add(unitKey);
+  /** Покращення одного юніта 1 рівня на полі за різницю в ціні */
+  async upgradePlacedUnit(unit) {
+    await this.run(async () => {
+      const om = this.gm.objectManager;
+      if (!unit || !om.objects.includes(unit)) return;
+      const info = this.gm.configLoader.getUnitInfo(unit.unitType);
+      if (!info || info.level !== 1 || !info.level2Key) return;
+      const baseKey = info.baseKey;
+      const cfg = this.baseConfigOf(baseKey);
+      if (!cfg) return;
+      if (!this.progress.isUnlocked(baseKey)) {
+        alert(
+          `Спершу відкрийте «${this.displayName(baseKey, 2)}» у списку юнітів (${this.rules.unlockCost(cfg)} золота).`
+        );
+        return;
+      }
+      const diff = this.rules.upgradeDiff(cfg);
+      if (
+        !confirm(
+          `Покращити цього «${this.displayName(baseKey, 1)}» до «${this.displayName(baseKey, 2)}» за ${diff} золота?`
+        )
+      ) {
+        return;
+      }
+      if (!(await this.spendGold(diff))) return;
+
+      // Замінюємо юніта на юніта 2 рівня на тій самій клітинці і в тій самій групі
+      const col = unit.startingGridCol ?? unit.gridCol;
+      const row = unit.startingGridRow ?? unit.gridRow;
+      const groupId = unit.groupId;
+      om.objects.splice(om.objects.indexOf(unit), 1);
+      const created = await om.createObject(info.level2Key, null, unit.team, col, row);
+      if (created && groupId !== undefined && groupId !== null) created.groupId = groupId;
       await this.saveAndReload();
     });
   }
@@ -158,35 +221,17 @@ export class ProgressionPanels {
     panel.appendChild(box);
 
     const hero = this.progress.hero;
-    if (!hero) {
-      box.appendChild(el("div", "prog-title", "Оберіть героя"));
-      box.appendChild(
-        el("div", "prog-note", "Герой посилює ваше військо і кастує закляття в бою. Обрати можна один раз.")
-      );
-      for (const [id, def] of Object.entries(this.rules.heroes)) {
-        const card = el("div", "prog-card");
-        card.appendChild(el("div", "prog-card-title", `${def.name}, ${def.title}`));
-        card.appendChild(el("div", "prog-note", def.description || ""));
-        card.appendChild(el("div", "prog-spec", def.specialty?.text || ""));
-        const b = def.base || {};
-        card.appendChild(
-          el("div", "prog-stats", `Атака ${b.attack || 0} · Захист ${b.defense || 0} · Сила ${b.power || 0} · Знання ${b.knowledge || 0}`)
-        );
-        const btn = el("button", "prog-btn", "Найняти");
-        btn.addEventListener("click", () => this.hireHero(id));
-        card.appendChild(btn);
-        box.appendChild(card);
-      }
+    if (!hero || !this.rules.heroDef(hero.id)) {
+      this.renderHireList(box);
       return;
     }
 
     const stats = this.rules.heroStats(hero);
-    if (!stats) {
-      box.appendChild(el("div", "prog-note", "Невідомий герой у збереженні."));
-      return;
-    }
     const levelUp = this.gm.heroLevelUp;
-    box.appendChild(el("div", "prog-title", `${stats.name}, ${stats.title}`));
+    box.appendChild(el("div", "prog-title", stats.name));
+    box.appendChild(
+      el("div", "prog-note", `${stats.title} (${stats.className}), ${stats.kind === "magic" ? "маг" : "воїн"}`)
+    );
     if (levelUp) {
       box.appendChild(el("div", "prog-levelup", `Новий рівень: ${levelUp}!`));
       this.gm.heroLevelUp = null;
@@ -204,33 +249,111 @@ export class ProgressionPanels {
       el("div", "prog-note", next ? `Досвід ${stats.xp} / ${next}` : `Досвід ${stats.xp} (максимум)`)
     );
 
-    const pct = this.rules.heroRules;
+    // Вибір навички на новому рівні
+    const offer = hero.offers?.[0];
+    if (offer?.length) {
+      const card = el("div", "prog-card prog-offer");
+      card.appendChild(
+        el("div", "prog-card-title", `Оберіть навичку${hero.offers.length > 1 ? ` (ще ${hero.offers.length - 1})` : ""}`)
+      );
+      for (const skillId of offer) {
+        const def = this.rules.skills[skillId];
+        if (!def) continue;
+        const nextLevel = Math.min(3, (hero.skills?.[skillId] || 0) + 1);
+        const btn = el("button", "prog-btn", `${def.name}: ${SKILL_LEVEL_NAMES[nextLevel]}`);
+        btn.addEventListener("click", () => this.chooseSkill(skillId));
+        card.appendChild(btn);
+        card.appendChild(el("div", "prog-note", this.skillText(skillId, nextLevel)));
+      }
+      box.appendChild(card);
+    }
+
+    const r = this.rules.heroRules;
     const grid = el("div", "prog-grid");
     const row = (label, value, hint) => {
-      const r = el("div", "prog-row");
-      r.appendChild(el("span", "prog-label", label));
-      r.appendChild(el("span", "prog-value", String(value)));
-      if (hint) r.title = hint;
-      grid.appendChild(r);
+      const line = el("div", "prog-row");
+      line.appendChild(el("span", "prog-label", label));
+      line.appendChild(el("span", "prog-value", String(value)));
+      if (hint) line.title = hint;
+      grid.appendChild(line);
     };
-    row("Атака", stats.attack, `+${stats.attack * (pct.attackPercentPerPoint ?? 3)}% шкоди юнітам`);
-    row("Захист", stats.defense, `+${stats.defense * (pct.defensePercentPerPoint ?? 3)}% здоров'я юнітам`);
-    row("Сила магії", stats.power, "Сильніші закляття");
-    row("Знання", stats.knowledge, "Більше мани");
+    const atk = Math.min(r.maxAttackPercent ?? 300, stats.attack * (r.attackPercentPerPoint ?? 5));
+    const def = Math.min(r.maxDefensePercent ?? 70, stats.defense * (r.defensePercentPerPoint ?? 2.5));
+    row(PRIMARY_NAMES.attack, stats.attack, `+${atk}% шкоди юнітам`);
+    row(PRIMARY_NAMES.defense, stats.defense, `−${def}% шкоди по ваших юнітах`);
+    row(PRIMARY_NAMES.power, stats.power, `Сила заклять; чари діють ${this.rules.spellDuration(stats)} с`);
+    row(PRIMARY_NAMES.knowledge, stats.knowledge, "Мана = знання × 10");
     row("Мана", stats.mana, "Мана на кожен бій");
     box.appendChild(grid);
-    box.appendChild(el("div", "prog-spec", stats.specialty?.text || ""));
+
+    const skills = Object.entries(stats.skills).filter(([id]) => this.rules.skills[id]);
+    box.appendChild(el("div", "prog-subtitle", `Навички (${skills.length}/${r.maxSkills ?? 8})`));
+    if (!skills.length) box.appendChild(el("div", "prog-note", "Ще немає. Нова навичка - на кожному рівні."));
+    for (const [id, lvl] of skills) {
+      box.appendChild(el("div", "prog-skill", `${this.rules.skills[id].name}: ${SKILL_LEVEL_NAMES[lvl]}`));
+      box.appendChild(el("div", "prog-note", this.skillText(id, lvl, stats)));
+    }
+    box.appendChild(el("div", "prog-spec", `Спеціальність: ${stats.specialtyText}`));
     box.appendChild(
-      el("div", "prog-note", "Досвід: +1 за кожен раунд, ще +1 за перемогу.")
+      el("div", "prog-note", "Досвід - за здоров'я знищених ворожих юнітів. Рівні й навички - як у Heroes 3.")
     );
+  }
+
+  renderHireList(box) {
+    box.appendChild(el("div", "prog-title", "Оберіть героя"));
+    box.appendChild(
+      el("div", "prog-note", "Герой посилює ваше військо і кастує закляття в бою. Обрати можна один раз.")
+    );
+    const hireCost = this.rules.heroRules.hireCost || 0;
+    for (const [id, def] of this.rules.heroesForRace(this.player?.race)) {
+      const cls = this.rules.classOf(def);
+      const card = el("div", "prog-card");
+      card.appendChild(el("div", "prog-card-title", `${def.name}, ${cls?.title || ""}`));
+      card.appendChild(el("div", "prog-note", def.description || ""));
+      card.appendChild(el("div", "prog-spec", this.rules.specialtyText(def)));
+      const s = cls?.start || {};
+      card.appendChild(
+        el("div", "prog-stats", PRIMARY.map((k) => `${PRIMARY_NAMES[k]} ${s[k] || 0}`).join(" · "))
+      );
+      const startSkills = Object.entries(def.startSkills || {})
+        .map(([sk, lvl]) => `${this.rules.skills[sk]?.name || sk} ${SKILL_LEVEL_NAMES[lvl]}`)
+        .join(", ");
+      const startSpells = (def.startSpells || []).map((sp) => this.rules.spells[sp]?.name || sp).join(", ");
+      card.appendChild(
+        el("div", "prog-note", `Навички: ${startSkills || "-"}${startSpells ? `. Закляття: ${startSpells}` : ""}`)
+      );
+      const btn = el("button", "prog-btn", hireCost ? `Найняти: ${hireCost} золота` : "Найняти");
+      btn.addEventListener("click", () => this.hireHero(id));
+      card.appendChild(btn);
+      box.appendChild(card);
+    }
+  }
+
+  skillText(skillId, level, stats = null) {
+    const def = this.rules.skills[skillId];
+    if (!def || !level) return "";
+    const v = stats ? this.rules.skillEffect(stats, skillId) : def.values?.[level - 1];
+    const tierText = level >= 2 ? " і діють сильніше" : "";
+    return (def.text || "").replace("{v}", v).replace("{tier}", tierText);
   }
 
   async hireHero(heroId) {
     await this.run(async () => {
-      const def = this.rules.heroes[heroId];
+      const def = this.rules.heroDef(heroId);
       if (!def || this.progress.hero) return;
-      if (!confirm(`Найняти ${def.name} (${def.title})? Змінити героя потім не можна.`)) return;
-      this.progress.hero = { id: heroId, xp: 0, spells: [], disabled: [] };
+      const hireCost = this.rules.heroRules.hireCost || 0;
+      const cls = this.rules.classOf(def);
+      const price = hireCost ? ` за ${hireCost} золота` : "";
+      if (!confirm(`Найняти ${def.name} (${cls?.title || ""})${price}? Змінити героя потім не можна.`)) return;
+      if (!(await this.spendGold(hireCost))) return;
+      this.progress.hero = this.rules.newHeroState(heroId);
+      await this.saveAndReload();
+    });
+  }
+
+  async chooseSkill(skillId) {
+    await this.run(async () => {
+      if (!this.rules.chooseSkill(this.progress.hero, skillId)) return;
       await this.saveAndReload();
     });
   }
@@ -255,19 +378,35 @@ export class ProgressionPanels {
       el(
         "div",
         "prog-note",
-        `Мана ${stats.mana} на бій. Доступні закляття до ${stats.maxSpellLevel} рівня. ` +
-          "Герой сам кастує вибрані закляття по черзі."
+        `Мана ${stats.mana} на бій. Доступні закляття до ${stats.maxSpellLevel} рівня ` +
+          "(3, 4 і 5 рівень - з Мудрістю Basic, Advanced, Expert). Герой сам кастує вибрані закляття по черзі."
       )
     );
 
-    for (const [id, spell] of Object.entries(this.rules.spells)) {
+    const order = ["all", "air", "earth", "fire", "water"];
+    const entries = Object.entries(this.rules.spells).sort(
+      ([, a], [, b]) => order.indexOf(a.school) - order.indexOf(b.school) || a.level - b.level
+    );
+    let school = null;
+    for (const [id, spell] of entries) {
+      if (spell.school !== school) {
+        school = spell.school;
+        const mastery = school === "all" ? 0 : this.rules.spellMastery(stats, spell);
+        const title = SCHOOL_NAMES[school] || school;
+        box.appendChild(
+          el("div", "prog-subtitle", mastery ? `${title} (${SKILL_LEVEL_NAMES[mastery]})` : title)
+        );
+      }
       const card = el("div", "prog-card spell");
       const learned = hero.spells.includes(id);
-      const locked = spell.level > stats.maxSpellLevel;
+      const locked = !this.rules.canLearn(stats, spell);
       if (locked) card.classList.add("locked");
       card.appendChild(el("div", "prog-card-title", `${spell.name} (${spell.level} рів.)`));
-      card.appendChild(el("div", "prog-note", this.rules.spellDescription(id, stats.power)));
-      card.appendChild(el("div", "prog-stats", `Мана: ${spell.mana}`));
+      card.appendChild(el("div", "prog-note", this.rules.spellDescription(id, stats)));
+      const tier = this.rules.spellTier(stats, spell);
+      card.appendChild(
+        el("div", "prog-stats", `Мана: ${this.rules.spellCost(stats, spell)} · ефект ${SKILL_LEVEL_NAMES[tier + 1]}`)
+      );
 
       if (learned) {
         const label = el("label", "prog-toggle");
@@ -279,10 +418,10 @@ export class ProgressionPanels {
         label.appendChild(document.createTextNode(" Кастувати в бою"));
         card.appendChild(label);
       } else if (locked) {
-        const needLevel = (spell.level - 1) * 2 + 1;
-        card.appendChild(el("div", "prog-note", `Потрібен ${needLevel} рівень героя`));
+        const need = SKILL_LEVEL_NAMES[Math.max(1, spell.level - 2)];
+        card.appendChild(el("div", "prog-note", `Потрібна Мудрість ${need}`));
       } else {
-        const btn = el("button", "prog-btn", `Вивчити: ${spell.learnCost} золота`);
+        const btn = el("button", "prog-btn", `Вивчити: ${this.rules.learnCost(spell)} золота`);
         btn.addEventListener("click", () => this.learnSpell(id));
         card.appendChild(btn);
       }
@@ -296,9 +435,10 @@ export class ProgressionPanels {
       const hero = this.progress.hero;
       const stats = this.rules.heroStats(hero);
       if (!spell || !stats || hero.spells.includes(spellId)) return;
-      if (spell.level > stats.maxSpellLevel) return;
-      if (!confirm(`Вивчити «${spell.name}» за ${spell.learnCost} золота?`)) return;
-      if (!(await this.spendGold(spell.learnCost))) return;
+      if (!this.rules.canLearn(stats, spell)) return;
+      const cost = this.rules.learnCost(spell);
+      if (!confirm(`Вивчити «${spell.name}» за ${cost} золота?`)) return;
+      if (!(await this.spendGold(cost))) return;
       hero.spells.push(spellId);
       await this.gm.objectManager.saveObjects();
       this.renderMagic();

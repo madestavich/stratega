@@ -688,7 +688,11 @@ export class AttackAction {
 
     // Apply damage
     const baseDamage = attacker.attackDamage || 10;
-    const damage = baseDamage * damageMultiplier;
+    // Захист цілі (герой, Бронювання, Кам'яна шкіра, Щит). Закляття рахують свою шкоду самі.
+    const defense = attacker.isSpell
+      ? 1
+      : (target.damageTaken ?? 1) * (target.meleeDamageTaken ?? 1);
+    const damage = baseDamage * damageMultiplier * defense;
     const healthBefore = target.health;
     target.health -= damage;
 

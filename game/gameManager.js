@@ -263,8 +263,12 @@ class GameManager {
     if (shouldAddIncome === "true") {
       await this.player.addRoundIncome();
 
-      // Досвід героя за минулий раунд (+бонус за перемогу)
-      await this.awardHeroExperience();
+      // Досвід героя за минулий раунд і золото від героя
+      try {
+        await this.awardHeroExperience();
+      } catch (e) {
+        console.error("Помилка нарахування досвіду героя", e);
+      }
 
       // Clear the flag
       localStorage.removeItem(
@@ -274,7 +278,11 @@ class GameManager {
 
     this.interfaceManager.updatePlayerInterface(this.player);
     if (this.interfaceManager.initProgressionPanels) {
-      this.interfaceManager.initProgressionPanels(this);
+      try {
+        this.interfaceManager.initProgressionPanels(this);
+      } catch (e) {
+        console.error("Помилка панелей героя/магії", e);
+      }
     }
 
     // Set round duration from room settings
@@ -1074,30 +1082,53 @@ class GameManager {
     }
   }
 
-  /** Запам'ятовує результат раунду для досвіду героя після перезавантаження */
+  /**
+   * Запам'ятовує результат раунду для героя після перезавантаження:
+   * досвід = здоров'я знищених ворожих юнітів (як у Heroes 3).
+   */
   rememberRoundResult(winnerId) {
     if (this.spellManager) this.spellManager.stopBattle();
+    const killedHp = (this.objectManager.enemyObjects || [])
+      .filter((u) => u.isDead || u.health <= 0)
+      .reduce((sum, u) => sum + (u.maxHealth || 0), 0);
     localStorage.setItem(
       `hero_round_result_${this.objectManager.currentRoomId}`,
-      winnerId === "current_player" ? "win" : "loss"
+      JSON.stringify({ win: winnerId === "current_player", killedHp: Math.round(killedHp) })
     );
   }
 
-  /** Нараховує досвід герою гравця за минулий раунд і зберігає його */
+  /** Досвід героя за минулий раунд, нові рівні й золото від Маєтків/спеціальності */
   async awardHeroExperience() {
     const key = `hero_round_result_${this.objectManager.currentRoomId}`;
-    const result = localStorage.getItem(key);
+    const raw = localStorage.getItem(key);
     localStorage.removeItem(key);
     const hero = this.objectManager.playerProgress?.hero;
-    if (!result || !hero || !this.progressionRules) return;
+    const rules = this.progressionRules;
+    if (!raw || !hero || !rules) return;
 
-    const rules = this.progressionRules.heroRules;
-    const levelBefore = this.progressionRules.heroLevel(hero.xp);
-    hero.xp += (rules.xpPerRound ?? 1) + (result === "win" ? rules.xpPerWin ?? 1 : 0);
-    const levelAfter = this.progressionRules.heroLevel(hero.xp);
-    if (levelAfter > levelBefore) {
-      this.heroLevelUp = levelAfter; // покаже панель героя
-      // Нові бонуси героя діють на юнітів одразу
+    let result;
+    try {
+      result = JSON.parse(raw);
+    } catch (e) {
+      result = { killedHp: 0 };
+    }
+    if (!result || typeof result !== "object") result = { killedHp: 0 };
+
+    // Золото від героя (Маєтки, спеціальність) - до доходу за раунд
+    const income = rules.heroIncome(rules.heroStats(hero), this.player?.roundIncome);
+    if (income > 0 && this.player) {
+      this.player.money += income;
+      try {
+        await this.player.saveMoneyToDatabase();
+      } catch (e) {
+        console.error("Не вдалося зберегти золото героя", e);
+      }
+    }
+
+    const levels = rules.gainXp(hero, rules.battleXp(result.killedHp, hero));
+    if (levels > 0) {
+      this.heroLevelUp = hero.level; // покаже панель героя
+      // Нові характеристики героя діють на юнітів одразу
       await this.objectManager.saveObjects();
       await this.objectManager.loadObjects();
     } else {

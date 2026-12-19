@@ -102,6 +102,8 @@ export class InterfaceManager {
               key: unitKey,
             });
             container.appendChild(unitElement);
+            const level2 = this.createLevel2Element(unitKey);
+            if (level2) container.appendChild(level2);
           });
         }
       });
@@ -131,6 +133,13 @@ export class InterfaceManager {
     // Also load war machines sprites
     allUnitKeys.push(...Object.keys(warMachines));
 
+    // Спрайти покращених істот (2 рівень)
+    Object.values(raceUnits).forEach((tier) => {
+      Object.values(tier).forEach((cfg) => {
+        if (cfg?.upgrade?.spriteKey) allUnitKeys.push(cfg.upgrade.spriteKey);
+      });
+    });
+
     // Load all sprites for this race's units
     await this.spriteLoader.loadSprites(allUnitKeys);
 
@@ -148,6 +157,8 @@ export class InterfaceManager {
           key: unitKey,
         });
         container.appendChild(unitElement);
+        const level2 = this.createLevel2Element(unitKey);
+        if (level2) container.appendChild(level2);
       });
     });
 
@@ -177,6 +188,26 @@ export class InterfaceManager {
   }
 
   /**
+   * Іконка юніта 2 рівня (покращена істота) поруч з базовою.
+   * Замок і ціну відкриття малює ProgressionPanels.refreshUpgradeBadges().
+   */
+  createLevel2Element(baseKey) {
+    const key = this.configLoader.getLevel2Key?.(baseKey);
+    if (!key) return null;
+    const base = this.getUnitConfig(baseKey);
+    const up = base?.upgrade || {};
+    const el = this.createUnitElement({
+      name: up.name || this.formatUnitName(up.spriteKey || key),
+      key,
+      spriteKey: up.spriteKey,
+    });
+    el.classList.add("level-2");
+    el.dataset.level = "2";
+    el.dataset.baseKey = baseKey;
+    return el;
+  }
+
+  /**
    * Create a unit element with icon only
    * @param {Object} unit - Unit data with name and key
    * @returns {HTMLElement} - The created unit element
@@ -195,7 +226,7 @@ export class InterfaceManager {
     img.style.objectFit = "contain"; // Maintain aspect ratio while filling
 
     // Try to get the unit's sprite configuration
-    const spriteConfig = this.configLoader.getConfig(unit.key);
+    const spriteConfig = this.configLoader.getConfig(unit.spriteKey || unit.key);
 
     if (spriteConfig) {
       // Get the first spritesheet (usually there's only one)
@@ -360,6 +391,12 @@ export class InterfaceManager {
           const unitIcon = e.target.closest(".unit-icon");
           if (unitIcon) {
             const unitKey = unitIcon.dataset.unitKey;
+            // Закритий 2 рівень: клік пропонує відкрити його за плату
+            if (unitIcon.classList.contains("locked")) {
+              e.stopPropagation();
+              this.progressionPanels?.unlockLevel2(unitIcon.dataset.baseKey);
+              return;
+            }
             // Якщо клікнули на вже вибраного юніта - скасовуємо вибір
             if (this.selectedUnitKey === unitKey) {
               this.deselectUnit();
@@ -419,6 +456,13 @@ export class InterfaceManager {
 
     if (racesConfig.war_machines?.[unitKey]) {
       return racesConfig.war_machines[unitKey];
+    }
+
+    // Юніт 2 рівня: базовий конфіг (рівень застосує resolveUnitConfig)
+    const info = this.configLoader.getUnitInfo?.(unitKey);
+    if (info?.baseKey && info.race !== "war_machines") {
+      const cfg = racesConfig[info.race]?.units?.[info.tier]?.[info.baseKey];
+      if (cfg) return cfg;
     }
 
     // Search through all races and tiers to find the unit

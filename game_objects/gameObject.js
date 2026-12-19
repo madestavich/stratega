@@ -51,6 +51,11 @@ export class GameObject {
     this.health = objectConfig.health || 100; // Здоров'я об'єкта
     this.maxHealth = objectConfig.health || 100; // Максимальне здоров'я об'єкта
     this.isDead = false; // Чи об'єкт мертвий
+    // Множники отриманої шкоди (захист героя, Бронювання, Опір, закляття): 1 - без змін
+    this.damageTaken = objectConfig.damageTaken ?? 1;
+    this.meleeDamageTaken = objectConfig.meleeDamageTaken ?? 1;
+    this.rangedDamageTaken = objectConfig.rangedDamageTaken ?? 1;
+    this.spellDamageTaken = objectConfig.spellDamageTaken ?? 1;
     this.vampirism = objectConfig.vampirism || false; // Чи є вампіризм
     this.vampirismPercent = objectConfig.vampirismPercent || 0; // Відсоток вампіризму
     this.isRanged = objectConfig.isRanged || false;

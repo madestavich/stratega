@@ -33,7 +33,9 @@ export class ObjectManager {
     if (!this.rules) {
       return { ...JSON.parse(JSON.stringify(baseConfig)), level: 1 };
     }
-    const cfg = this.rules.levelConfig(baseConfig, progress.levelOf(unitType));
+    // Рівень юніта визначає його ключ: "pikeman" - 1 рівень, "halberdier" - 2
+    const level = this.configLoader.getUnitInfo?.(unitType)?.level || 1;
+    const cfg = this.rules.levelConfig(baseConfig, level);
     const heroStats = this.rules.heroStats(progress.hero);
     return this.rules.applyHeroBonuses(cfg, heroStats);
   }
@@ -499,11 +501,17 @@ export class ObjectManager {
         const flattenGroupedObjects = (groupedData, isPlayer) => {
           const flatArray = [];
 
-          for (const unitType in groupedData) {
-            // Пропускаємо службові секції (_groups, _upgrades, _hero)
-            if (unitType.startsWith("_")) continue;
+          const progress = isPlayer ? this.playerProgress : this.enemyProgress;
+          for (const storedType in groupedData) {
+            // Пропускаємо службові секції (_groups, _unlocked, _hero)
+            if (storedType.startsWith("_")) continue;
+            // Старі збереження: покращений тип означав, що всі такі юніти 2 рівня
+            let unitType = storedType;
+            if (progress.legacyUpgrades.includes(storedType)) {
+              unitType = this.configLoader.getLevel2Key?.(storedType) || storedType;
+            }
 
-            const positions = groupedData[unitType];
+            const positions = groupedData[storedType];
             for (const pos of positions) {
               const objData = {
                 unitType,
@@ -581,6 +589,8 @@ export class ObjectManager {
       }
 
       const { race, tier } = unitInfo;
+      // для юніта 2 рівня конфіг береться з базового юніта
+      const configKey = unitInfo.baseKey || objData.unitType;
       let unitConfig;
 
       // Handle war_machines separately (they have different structure)
@@ -603,10 +613,7 @@ export class ObjectManager {
         }
 
         const raceConfig = racesConfig[race];
-        if (
-          !raceConfig.units[tier] ||
-          !raceConfig.units[tier][objData.unitType]
-        ) {
+        if (!raceConfig.units[tier] || !raceConfig.units[tier][configKey]) {
           console.error(
             `Unit "${objData.unitType}" of tier "${tier}" not found in race "${race}"`
           );
@@ -614,7 +621,7 @@ export class ObjectManager {
         }
 
         // Get unit configuration
-        unitConfig = raceConfig.units[tier][objData.unitType];
+        unitConfig = raceConfig.units[tier][configKey];
       }
 
       // Рівень юніта і бонуси героя його власника

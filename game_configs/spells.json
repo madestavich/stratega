@@ -1,13 +1,21 @@
 {
   "magic_arrow": {
     "name": "Чарівна стріла",
+    "nameEn": "Magic Arrow",
+    "school": "all",
     "level": 1,
-    "mana": 4,
-    "learnCost": 150,
+    "mana": [
+      5,
+      4
+    ],
     "type": "damage",
     "target": "weakestEnemy",
-    "base": 10,
-    "perPower": 5,
+    "base": [
+      10,
+      20,
+      30
+    ],
+    "perPower": 10,
     "effect": "huge_explosion",
     "visual": {
       "kind": "bolt",
@@ -15,85 +23,707 @@
     },
     "description": "Б'є найслабшого ворога на {value} шкоди."
   },
-  "heal": {
-    "name": "Зцілення",
-    "level": 1,
-    "mana": 5,
-    "learnCost": 150,
-    "type": "heal",
-    "target": "mostWoundedAllyArea",
-    "radius": 6,
-    "minMissingPercent": 25,
-    "base": 15,
-    "perPower": 6,
-    "effect": "healing",
-    "description": "Лікує своїх юнітів довкола найпораненішого на {value} здоров'я."
-  },
   "haste": {
     "name": "Прискорення",
-    "level": 2,
-    "mana": 7,
-    "learnCost": 250,
+    "nameEn": "Haste",
+    "school": "air",
+    "level": 1,
+    "mana": [
+      6,
+      5
+    ],
     "type": "buff",
-    "target": "allAllies",
-    "stats": {
-      "attackSpeed": 1.25,
-      "moveSpeed": 1.25
-    },
-    "durationSeconds": 6,
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "moveSpeed": 1.429,
+        "attackSpeed": 1.215
+      },
+      {
+        "moveSpeed": 1.714,
+        "attackSpeed": 1.357
+      },
+      {
+        "moveSpeed": 1.714,
+        "attackSpeed": 1.357
+      }
+    ],
     "visual": {
       "kind": "aura",
       "color": "#9cff7f"
     },
-    "description": "Усі свої юніти атакують і рухаються на 25% швидше {duration} с."
+    "description": [
+      "Швидкість найсильнішого свого юніта +3 на {duration} с.",
+      "Швидкість найсильнішого свого юніта +5 на {duration} с.",
+      "Швидкість усіх своїх юнітів +5 на {duration} с."
+    ]
   },
-  "bless": {
-    "name": "Благословення",
+  "lightning_bolt": {
+    "name": "Блискавка",
+    "nameEn": "Lightning Bolt",
+    "school": "air",
     "level": 2,
-    "mana": 7,
-    "learnCost": 250,
-    "type": "buff",
-    "target": "allAllies",
-    "stats": {
-      "attackDamage": 1.2,
-      "bulletDamage": 1.2
+    "mana": [
+      10,
+      8
+    ],
+    "type": "damage",
+    "target": "strongestEnemy",
+    "base": [
+      10,
+      20,
+      50
+    ],
+    "perPower": 25,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#c9e2ff"
     },
-    "durationSeconds": 8,
+    "description": "Б'є найсильнішого ворога на {value} шкоди."
+  },
+  "precision": {
+    "name": "Влучність",
+    "nameEn": "Precision",
+    "school": "air",
+    "level": 2,
+    "mana": [
+      8,
+      6
+    ],
+    "type": "buff",
+    "rangedOnly": true,
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "bulletDamage": 1.15
+      },
+      {
+        "bulletDamage": 1.3
+      },
+      {
+        "bulletDamage": 1.3
+      }
+    ],
     "visual": {
       "kind": "aura",
-      "color": "#ffe27f"
+      "color": "#bfe8ff"
     },
-    "description": "Усі свої юніти завдають на 20% більше шкоди {duration} с."
+    "description": [
+      "Атака найсильнішого свого стрільця +3 (+15% шкоди) на {duration} с.",
+      "Атака найсильнішого свого стрільця +6 (+30% шкоди) на {duration} с.",
+      "Атака всіх своїх стрільців +6 (+30% шкоди) на {duration} с."
+    ]
   },
-  "fireball": {
-    "name": "Вогняна куля",
+  "disrupting_ray": {
+    "name": "Руйнівний промінь",
+    "nameEn": "Disrupting Ray",
+    "school": "air",
+    "level": 2,
+    "mana": [
+      10,
+      8
+    ],
+    "type": "debuff",
+    "permanent": true,
+    "stacks": true,
+    "target": "enemy",
+    "stats": [
+      {
+        "damageTaken": 1.075
+      },
+      {
+        "damageTaken": 1.1
+      },
+      {
+        "damageTaken": 1.125
+      }
+    ],
+    "visual": {
+      "kind": "bolt",
+      "color": "#e0c0ff"
+    },
+    "description": [
+      "Захист найсильнішого ворога −3 (+7,5% шкоди по ньому) до кінця бою, сумується до 3 разів.",
+      "Захист найсильнішого ворога −4 (+10% шкоди по ньому) до кінця бою, сумується до 3 разів.",
+      "Захист найсильнішого ворога −5 (+12,5% шкоди по ньому) до кінця бою, сумується до 3 разів."
+    ],
+    "maxStacks": 3
+  },
+  "air_shield": {
+    "name": "Повітряний щит",
+    "nameEn": "Air Shield",
+    "school": "air",
     "level": 3,
-    "mana": 10,
-    "learnCost": 400,
-    "type": "damage",
-    "target": "densestEnemyArea",
-    "radius": 4,
-    "minTargets": 2,
-    "base": 15,
-    "perPower": 6,
-    "effect": "huge_explosion",
-    "description": "Вибух у найщільнішій групі ворогів: {value} шкоди кожному в радіусі."
+    "mana": [
+      12,
+      9
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "rangedDamageTaken": 0.75
+      },
+      {
+        "rangedDamageTaken": 0.5
+      },
+      {
+        "rangedDamageTaken": 0.5
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#d8f4ff"
+    },
+    "description": [
+      "Найсильніший свій юніт отримує на 25% менше шкоди від пострілів {duration} с.",
+      "Найсильніший свій юніт отримує на 50% менше шкоди від пострілів {duration} с.",
+      "Усі свої юніти отримують на 50% менше шкоди від пострілів {duration} с."
+    ]
   },
   "chain_lightning": {
     "name": "Ланцюгова блискавка",
+    "nameEn": "Chain Lightning",
+    "school": "air",
     "level": 4,
-    "mana": 14,
-    "learnCost": 550,
-    "type": "chain",
+    "mana": [
+      24,
+      20
+    ],
+    "type": "damage",
     "target": "strongestEnemy",
-    "jumps": 4,
-    "falloff": 0.6,
-    "base": 25,
-    "perPower": 8,
+    "base": [
+      25,
+      50,
+      100
+    ],
+    "perPower": 40,
+    "jumps": [
+      3,
+      4,
+      4
+    ],
+    "falloff": 0.5,
     "visual": {
       "kind": "bolt",
       "color": "#c9b8ff"
     },
-    "description": "Б'є найсильнішого ворога на {value} шкоди і перескакує ще на 3 сусідніх, щоразу слабше."
+    "description": [
+      "Б'є найсильнішого ворога на {value} шкоди й перескакує ще на 3 ворогів, щоразу вдвічі слабше.",
+      "Б'є найсильнішого ворога на {value} шкоди й перескакує ще на 4 ворогів, щоразу вдвічі слабше.",
+      "Б'є найсильнішого ворога на {value} шкоди й перескакує ще на 4 ворогів, щоразу вдвічі слабше."
+    ]
+  },
+  "slow": {
+    "name": "Сповільнення",
+    "nameEn": "Slow",
+    "school": "earth",
+    "level": 1,
+    "mana": [
+      6,
+      5
+    ],
+    "type": "debuff",
+    "target": [
+      "enemy",
+      "enemy",
+      "allEnemies"
+    ],
+    "stats": [
+      {
+        "moveSpeed": 0.75,
+        "attackSpeed": 0.875
+      },
+      {
+        "moveSpeed": 0.5,
+        "attackSpeed": 0.75
+      },
+      {
+        "moveSpeed": 0.5,
+        "attackSpeed": 0.75
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#b08a5a"
+    },
+    "description": [
+      "Швидкість найсильнішого ворога −25% на {duration} с.",
+      "Швидкість найсильнішого ворога вдвічі менша на {duration} с.",
+      "Швидкість усіх ворогів вдвічі менша на {duration} с."
+    ]
+  },
+  "stone_skin": {
+    "name": "Кам'яна шкіра",
+    "nameEn": "Stone Skin",
+    "school": "earth",
+    "level": 1,
+    "mana": [
+      5,
+      4
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "damageTaken": 0.925
+      },
+      {
+        "damageTaken": 0.85
+      },
+      {
+        "damageTaken": 0.85
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#c9b48a"
+    },
+    "description": [
+      "Захист найсильнішого свого юніта +3 (−7,5% шкоди) на {duration} с.",
+      "Захист найсильнішого свого юніта +6 (−15% шкоди) на {duration} с.",
+      "Захист усіх своїх юнітів +6 (−15% шкоди) на {duration} с."
+    ]
+  },
+  "shield": {
+    "name": "Щит",
+    "nameEn": "Shield",
+    "school": "earth",
+    "level": 1,
+    "mana": [
+      5,
+      4
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "meleeDamageTaken": 0.85
+      },
+      {
+        "meleeDamageTaken": 0.7
+      },
+      {
+        "meleeDamageTaken": 0.7
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#e6d7a8"
+    },
+    "description": [
+      "Найсильніший свій юніт отримує на 15% менше шкоди в ближньому бою {duration} с.",
+      "Найсильніший свій юніт отримує на 30% менше шкоди в ближньому бою {duration} с.",
+      "Усі свої юніти отримують на 30% менше шкоди в ближньому бою {duration} с."
+    ]
+  },
+  "meteor_shower": {
+    "name": "Метеоритний дощ",
+    "nameEn": "Meteor Shower",
+    "school": "earth",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "damage",
+    "target": "densestEnemyArea",
+    "radius": 3,
+    "minTargets": 2,
+    "base": [
+      25,
+      50,
+      100
+    ],
+    "perPower": 25,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#ffb36b"
+    },
+    "description": "Метеорити падають на найщільнішу групу ворогів: {value} шкоди кожному поруч."
+  },
+  "implosion": {
+    "name": "Імплозія",
+    "nameEn": "Implosion",
+    "school": "earth",
+    "level": 5,
+    "mana": [
+      30,
+      25
+    ],
+    "type": "damage",
+    "target": "strongestEnemy",
+    "base": [
+      100,
+      200,
+      300
+    ],
+    "perPower": 75,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#ff7b5c"
+    },
+    "description": "Б'є найсильнішого ворога на {value} шкоди."
+  },
+  "bloodlust": {
+    "name": "Жага крові",
+    "nameEn": "Bloodlust",
+    "school": "fire",
+    "level": 1,
+    "mana": [
+      5,
+      4
+    ],
+    "type": "buff",
+    "meleeOnly": true,
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "attackDamage": 1.15
+      },
+      {
+        "attackDamage": 1.3
+      },
+      {
+        "attackDamage": 1.3
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#ff6b6b"
+    },
+    "description": [
+      "Атака найсильнішого свого юніта ближнього бою +3 (+15% шкоди) на {duration} с.",
+      "Атака найсильнішого свого юніта ближнього бою +6 (+30% шкоди) на {duration} с.",
+      "Атака всіх своїх юнітів ближнього бою +6 (+30% шкоди) на {duration} с."
+    ]
+  },
+  "curse": {
+    "name": "Прокляття",
+    "nameEn": "Curse",
+    "school": "fire",
+    "level": 1,
+    "mana": [
+      6,
+      5
+    ],
+    "type": "debuff",
+    "target": [
+      "enemy",
+      "enemy",
+      "allEnemies"
+    ],
+    "stats": [
+      {
+        "attackDamage": 0.8,
+        "bulletDamage": 0.8
+      },
+      {
+        "attackDamage": 0.7,
+        "bulletDamage": 0.7
+      },
+      {
+        "attackDamage": 0.7,
+        "bulletDamage": 0.7
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#8a3b3b"
+    },
+    "description": [
+      "Найсильніший ворог б'є з мінімальною шкодою (−20%) {duration} с.",
+      "Найсильніший ворог б'є ще слабше (−30%) {duration} с.",
+      "Усі вороги б'ють слабше (−30%) {duration} с."
+    ]
+  },
+  "fireball": {
+    "name": "Вогняна куля",
+    "nameEn": "Fireball",
+    "school": "fire",
+    "level": 3,
+    "mana": [
+      15,
+      12
+    ],
+    "type": "damage",
+    "target": "densestEnemyArea",
+    "radius": 3,
+    "minTargets": 2,
+    "base": [
+      15,
+      30,
+      60
+    ],
+    "perPower": 10,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#ff9b3b"
+    },
+    "description": "Вибух у найщільнішій групі ворогів: {value} шкоди кожному поруч."
+  },
+  "inferno": {
+    "name": "Пекло",
+    "nameEn": "Inferno",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "damage",
+    "target": "densestEnemyArea",
+    "radius": 5,
+    "minTargets": 2,
+    "base": [
+      20,
+      40,
+      80
+    ],
+    "perPower": 10,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#ff5a1f"
+    },
+    "description": "Велике полум'я в найщільнішій групі ворогів: {value} шкоди кожному у великому радіусі."
+  },
+  "bless": {
+    "name": "Благословення",
+    "nameEn": "Bless",
+    "school": "water",
+    "level": 1,
+    "mana": [
+      5,
+      4
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "attackDamage": 1.25,
+        "bulletDamage": 1.25
+      },
+      {
+        "attackDamage": 1.35,
+        "bulletDamage": 1.35
+      },
+      {
+        "attackDamage": 1.35,
+        "bulletDamage": 1.35
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#ffe27f"
+    },
+    "description": [
+      "Найсильніший свій юніт б'є з максимальною шкодою (+25%) {duration} с.",
+      "Найсильніший свій юніт б'є ще сильніше (+35%) {duration} с.",
+      "Усі свої юніти б'ють сильніше (+35%) {duration} с."
+    ]
+  },
+  "cure": {
+    "name": "Зцілення",
+    "nameEn": "Cure",
+    "school": "water",
+    "level": 1,
+    "mana": [
+      6,
+      5
+    ],
+    "type": "heal",
+    "dispel": true,
+    "target": [
+      "woundedAlly",
+      "woundedAlly",
+      "allWoundedAllies"
+    ],
+    "base": [
+      10,
+      20,
+      30
+    ],
+    "perPower": 5,
+    "effect": "healing",
+    "visual": {
+      "kind": "aura",
+      "color": "#7dff9a"
+    },
+    "description": [
+      "Знімає ворожі чари з найпоранішого свого юніта і лікує його на {value}.",
+      "Знімає ворожі чари з найпоранішого свого юніта і лікує його на {value}.",
+      "Знімає ворожі чари з усіх своїх юнітів і лікує поранених на {value}."
+    ]
+  },
+  "weakness": {
+    "name": "Слабкість",
+    "nameEn": "Weakness",
+    "school": "water",
+    "level": 2,
+    "mana": [
+      8,
+      6
+    ],
+    "type": "debuff",
+    "target": [
+      "enemy",
+      "enemy",
+      "allEnemies"
+    ],
+    "stats": [
+      {
+        "attackDamage": 0.85,
+        "bulletDamage": 0.85
+      },
+      {
+        "attackDamage": 0.7,
+        "bulletDamage": 0.7
+      },
+      {
+        "attackDamage": 0.7,
+        "bulletDamage": 0.7
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#6b8cff"
+    },
+    "description": [
+      "Атака найсильнішого ворога −3 (−15% шкоди) на {duration} с.",
+      "Атака найсильнішого ворога −6 (−30% шкоди) на {duration} с.",
+      "Атака всіх ворогів −6 (−30% шкоди) на {duration} с."
+    ]
+  },
+  "ice_bolt": {
+    "name": "Крижана стріла",
+    "nameEn": "Ice Bolt",
+    "school": "water",
+    "level": 2,
+    "mana": [
+      8,
+      6
+    ],
+    "type": "damage",
+    "target": "weakestEnemy",
+    "base": [
+      10,
+      20,
+      50
+    ],
+    "perPower": 20,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#9fe7ff"
+    },
+    "description": "Б'є найслабшого ворога на {value} шкоди."
+  },
+  "frost_ring": {
+    "name": "Крижане кільце",
+    "nameEn": "Frost Ring",
+    "school": "water",
+    "level": 3,
+    "mana": [
+      12,
+      9
+    ],
+    "type": "damage",
+    "target": "densestEnemyArea",
+    "radius": 4,
+    "minTargets": 2,
+    "excludeCenter": true,
+    "base": [
+      15,
+      30,
+      60
+    ],
+    "perPower": 10,
+    "effect": "huge_explosion",
+    "visual": {
+      "kind": "bolt",
+      "color": "#bff3ff"
+    },
+    "description": "Кільце холоду навколо найщільнішої групи ворогів: {value} шкоди кожному довкола (центр не уражається)."
+  },
+  "prayer": {
+    "name": "Молитва",
+    "nameEn": "Prayer",
+    "school": "water",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "allAllies"
+    ],
+    "stats": [
+      {
+        "attackDamage": 1.1,
+        "bulletDamage": 1.1,
+        "damageTaken": 0.95,
+        "moveSpeed": 1.286,
+        "attackSpeed": 1.143
+      },
+      {
+        "attackDamage": 1.2,
+        "bulletDamage": 1.2,
+        "damageTaken": 0.9,
+        "moveSpeed": 1.571,
+        "attackSpeed": 1.285
+      },
+      {
+        "attackDamage": 1.2,
+        "bulletDamage": 1.2,
+        "damageTaken": 0.9,
+        "moveSpeed": 1.571,
+        "attackSpeed": 1.285
+      }
+    ],
+    "visual": {
+      "kind": "aura",
+      "color": "#fff3b0"
+    },
+    "description": [
+      "Атака, захист і швидкість найсильнішого свого юніта +2 на {duration} с.",
+      "Атака, захист і швидкість найсильнішого свого юніта +4 на {duration} с.",
+      "Атака, захист і швидкість усіх своїх юнітів +4 на {duration} с."
+    ]
   }
 }

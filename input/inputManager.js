@@ -113,6 +113,17 @@ export class InputManager {
         // Звичайне розміщення юнітів
         if (this.selectedUnitKey && this.gameManager) {
           this.placeUnitAtCursor();
+          return;
+        }
+
+        // Клік по своєму юніту 1 рівня між раундами - покращення до 2 рівня за доплату
+        if (this.gameManager?.isPaused && !this.gameManager.isBattleInProgress) {
+          const unit = this.getUnitAtPosition(this.mouse.x, this.mouse.y);
+          const panels = this.gameManager.interfaceManager?.progressionPanels;
+          if (unit && panels && this.gameManager.objectManager.objects.includes(unit)) {
+            const info = this.gameManager.configLoader.getUnitInfo(unit.unitType);
+            if (info?.level === 1 && info.level2Key) panels.upgradePlacedUnit(unit);
+          }
         }
       });
 
@@ -771,6 +782,20 @@ export class InputManager {
         return { unitConfig: null, unitTier: null };
       }
 
+      // Юніт 2 рівня (або будь-який відомий ключ) - через lookup таблицю
+      const info = this.gameManager.configLoader.getUnitInfo?.(unitKey);
+      if (info && info.race !== "war_machines" && info.baseKey) {
+        const unitConfig = racesConfig[info.race]?.units?.[info.tier]?.[info.baseKey];
+        if (unitConfig) {
+          return {
+            unitConfig,
+            unitTier: info.tier,
+            baseKey: info.baseKey,
+            level: info.level || 1,
+          };
+        }
+      }
+
       // Спочатку перевіряємо war_machines (вони спільні для всіх рас)
       if (racesConfig.war_machines && racesConfig.war_machines[unitKey]) {
         return {
@@ -906,7 +931,17 @@ export class InputManager {
         return;
       }
 
-      // Ціна і характеристики з урахуванням рівня юніта (покращення) і героя
+      // Юніт 2 рівня можна ставити тільки після відкриття за плату
+      const info = this.gameManager.configLoader.getUnitInfo?.(this.selectedUnitKey);
+      if (
+        info?.level === 2 &&
+        !this.gameManager.objectManager.playerProgress?.isUnlocked(info.baseKey)
+      ) {
+        alert("Цей юніт 2 рівня ще закритий. Відкрийте його кліком по іконці.");
+        return;
+      }
+
+      // Ціна і характеристики з урахуванням рівня юніта і героя
       const unitConfig =
         this.gameManager.objectManager.resolveUnitConfig?.(
           this.selectedUnitKey,

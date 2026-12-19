@@ -15,7 +15,15 @@
           "cost": 80,
           "upgrade": {
             "name": "Halberdier",
-            "spriteKey": "halberdier"
+            "spriteKey": "halberdier",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.354,
+              "bulletDamage": 1.354,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 100
           }
         },
         "archer": {
@@ -40,7 +48,15 @@
           "cost": 150,
           "upgrade": {
             "name": "Marksman",
-            "spriteKey": "marksman"
+            "spriteKey": "marksman",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.8,
+              "bulletDamage": 1.8,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 225
           }
         }
       },
@@ -58,7 +74,15 @@
           "cost": 250,
           "upgrade": {
             "name": "Crusader",
-            "spriteKey": "crusader"
+            "spriteKey": "crusader",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.209,
+              "bulletDamage": 1.209,
+              "moveSpeed": 1.2,
+              "attackSpeed": 1.1
+            },
+            "cost": 335
           }
         },
         "griffin": {
@@ -74,7 +98,15 @@
           "cost": 200,
           "upgrade": {
             "name": "Royal Griffin",
-            "spriteKey": "royal_griffin"
+            "spriteKey": "royal_griffin",
+            "statMultipliers": {
+              "health": 1.021,
+              "attackDamage": 1.036,
+              "bulletDamage": 1.036,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 240
           }
         }
       },
@@ -92,7 +124,15 @@
           "cost": 500,
           "upgrade": {
             "name": "Champion",
-            "spriteKey": "champion"
+            "spriteKey": "champion",
+            "statMultipliers": {
+              "health": 1.018,
+              "attackDamage": 1.157,
+              "bulletDamage": 1.157,
+              "moveSpeed": 1.286,
+              "attackSpeed": 1.143
+            },
+            "cost": 600
           }
         },
         "monk": {
@@ -117,7 +157,15 @@
           "cost": 450,
           "upgrade": {
             "name": "Zealot",
-            "spriteKey": "zealot"
+            "spriteKey": "zealot",
+            "statMultipliers": {
+              "health": 1.064,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 505
           }
         }
       },
@@ -135,7 +183,15 @@
           "cost": 1000,
           "upgrade": {
             "name": "Archangel",
-            "spriteKey": "archangel"
+            "spriteKey": "archangel",
+            "statMultipliers": {
+              "health": 1.458,
+              "attackDamage": 1.25,
+              "bulletDamage": 1.25,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 1665
           }
         }
       }
@@ -157,7 +213,15 @@
           "cost": 40,
           "upgrade": {
             "name": "Sprite",
-            "spriteKey": "sprite"
+            "spriteKey": "sprite",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.333,
+              "bulletDamage": 1.333,
+              "moveSpeed": 1.286,
+              "attackSpeed": 1.143
+            },
+            "cost": 50
           }
         },
         "air_elemental": {
@@ -173,7 +237,15 @@
           "cost": 60,
           "upgrade": {
             "name": "Storm Elemental",
-            "spriteKey": "storm_elemental"
+            "spriteKey": "storm_elemental",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.143,
+              "attackSpeed": 1.071
+            },
+            "cost": 65
           }
         }
       },
@@ -191,7 +263,15 @@
           "cost": 180,
           "upgrade": {
             "name": "Energy Elemental",
-            "spriteKey": "energy_elemental"
+            "spriteKey": "energy_elemental",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.067,
+              "bulletDamage": 1.067,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 205
           }
         },
         "water_elemental": {
@@ -207,7 +287,15 @@
           "cost": 200,
           "upgrade": {
             "name": "Ice Elemental",
-            "spriteKey": "ice_elemental"
+            "spriteKey": "ice_elemental",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.2,
+              "attackSpeed": 1.1
+            },
+            "cost": 250
           }
         }
       },
@@ -225,7 +313,15 @@
           "cost": 480,
           "upgrade": {
             "name": "Magma Elemental",
-            "spriteKey": "magma_elemental"
+            "spriteKey": "magma_elemental",
+            "statMultipliers": {
+              "health": 1.02,
+              "attackDamage": 1.378,
+              "bulletDamage": 1.378,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 600
           }
         },
         "psychic_elemental": {
@@ -241,7 +337,15 @@
           "cost": 520,
           "upgrade": {
             "name": "Magic Elemental",
-            "spriteKey": "magic_elemental"
+            "spriteKey": "magic_elemental",
+            "statMultipliers": {
+              "health": 1.067,
+              "attackDamage": 1.333,
+              "bulletDamage": 1.333,
+              "moveSpeed": 1.286,
+              "attackSpeed": 1.143
+            },
+            "cost": 555
           }
         }
       },
@@ -268,7 +372,15 @@
           "cost": 1100,
           "upgrade": {
             "name": "Phoenix",
-            "spriteKey": "phoenix"
+            "spriteKey": "phoenix",
+            "statMultipliers": {
+              "health": 1.333,
+              "attackDamage": 1.079,
+              "bulletDamage": 1.079,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 1465
           }
         }
       }
@@ -290,7 +402,15 @@
           "cost": 60,
           "upgrade": {
             "name": "Infernal Troglodyte",
-            "spriteKey": "infernal_troglodyte"
+            "spriteKey": "infernal_troglodyte",
+            "statMultipliers": {
+              "health": 1.228,
+              "attackDamage": 1.042,
+              "bulletDamage": 1.042,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 80
           }
         },
         "harpy": {
@@ -306,7 +426,15 @@
           "cost": 80,
           "upgrade": {
             "name": "Harpy Hag",
-            "spriteKey": "harpy_hag"
+            "spriteKey": "harpy_hag",
+            "statMultipliers": {
+              "health": 1.022,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 105
           }
         }
       },
@@ -333,7 +461,15 @@
           "cost": 220,
           "upgrade": {
             "name": "Evil Eye",
-            "spriteKey": "evil_eye"
+            "spriteKey": "evil_eye",
+            "statMultipliers": {
+              "health": 1.021,
+              "attackDamage": 1.034,
+              "bulletDamage": 1.034,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 245
           }
         },
         "medusa": {
@@ -358,7 +494,15 @@
           "cost": 260,
           "upgrade": {
             "name": "Medusa Queen",
-            "spriteKey": "medusa_queen"
+            "spriteKey": "medusa_queen",
+            "statMultipliers": {
+              "health": 1.224,
+              "attackDamage": 1.034,
+              "bulletDamage": 1.034,
+              "moveSpeed": 1.2,
+              "attackSpeed": 1.1
+            },
+            "cost": 285
           }
         }
       },
@@ -376,7 +520,15 @@
           "cost": 420,
           "upgrade": {
             "name": "Scorpicore",
-            "spriteKey": "scorpicore"
+            "spriteKey": "scorpicore",
+            "statMultipliers": {
+              "health": 1.019,
+              "attackDamage": 1.029,
+              "bulletDamage": 1.029,
+              "moveSpeed": 1.571,
+              "attackSpeed": 1.285
+            },
+            "cost": 520
           }
         },
         "minotaur": {
@@ -392,7 +544,15 @@
           "cost": 550,
           "upgrade": {
             "name": "Minotaur King",
-            "spriteKey": "minotaur_king"
+            "spriteKey": "minotaur_king",
+            "statMultipliers": {
+              "health": 1.058,
+              "attackDamage": 1.029,
+              "bulletDamage": 1.029,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 630
           }
         }
       },
@@ -419,7 +579,15 @@
           "cost": 1050,
           "upgrade": {
             "name": "Black Dragon",
-            "spriteKey": "black_dragon"
+            "spriteKey": "black_dragon",
+            "statMultipliers": {
+              "health": 1.836,
+              "attackDamage": 1.154,
+              "bulletDamage": 1.154,
+              "moveSpeed": 1.364,
+              "attackSpeed": 1.182
+            },
+            "cost": 1680
           }
         }
       }
@@ -441,7 +609,15 @@
           "cost": 70,
           "upgrade": {
             "name": "Gnoll Marauder",
-            "spriteKey": "gnoll_marauder"
+            "spriteKey": "gnoll_marauder",
+            "statMultipliers": {
+              "health": 1.022,
+              "attackDamage": 1.043,
+              "bulletDamage": 1.043,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 100
           }
         },
         "gnoll_marauder": {
@@ -478,7 +654,15 @@
           "cost": 100,
           "upgrade": {
             "name": "Lizard Warrior",
-            "spriteKey": "lizard_warrior"
+            "spriteKey": "lizard_warrior",
+            "statMultipliers": {
+              "health": 1.118,
+              "attackDamage": 1.456,
+              "bulletDamage": 1.456,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 125
           }
         }
       },
@@ -496,7 +680,15 @@
           "cost": 130,
           "upgrade": {
             "name": "Dragon Fly",
-            "spriteKey": "dragon_fly"
+            "spriteKey": "dragon_fly",
+            "statMultipliers": {
+              "health": 1.02,
+              "attackDamage": 1.037,
+              "bulletDamage": 1.037,
+              "moveSpeed": 1.444,
+              "attackSpeed": 1.222
+            },
+            "cost": 140
           }
         },
         "basilisk": {
@@ -512,7 +704,15 @@
           "cost": 400,
           "upgrade": {
             "name": "Greater Basilisk",
-            "spriteKey": "greater_basilisk"
+            "spriteKey": "greater_basilisk",
+            "statMultipliers": {
+              "health": 1.165,
+              "attackDamage": 1.032,
+              "bulletDamage": 1.032,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 490
           }
         }
       },
@@ -530,7 +730,15 @@
           "cost": 440,
           "upgrade": {
             "name": "Mighty Gorgon",
-            "spriteKey": "mighty_gorgon"
+            "spriteKey": "mighty_gorgon",
+            "statMultipliers": {
+              "health": 1.037,
+              "attackDamage": 1.033,
+              "bulletDamage": 1.033,
+              "moveSpeed": 1.2,
+              "attackSpeed": 1.1
+            },
+            "cost": 505
           }
         },
         "wyvern": {
@@ -546,7 +754,15 @@
           "cost": 400,
           "upgrade": {
             "name": "Wyvern Monarch",
-            "spriteKey": "wyvern_monarch"
+            "spriteKey": "wyvern_monarch",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.25,
+              "bulletDamage": 1.25,
+              "moveSpeed": 1.571,
+              "attackSpeed": 1.285
+            },
+            "cost": 550
           }
         }
       },
@@ -573,7 +789,15 @@
           "cost": 1250,
           "upgrade": {
             "name": "Chaos Hydra",
-            "spriteKey": "chaos_hydra"
+            "spriteKey": "chaos_hydra",
+            "statMultipliers": {
+              "health": 1.478,
+              "attackDamage": 1.056,
+              "bulletDamage": 1.056,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 1990
           }
         }
       }
@@ -595,7 +819,15 @@
           "cost": 50,
           "upgrade": {
             "name": "Familiar",
-            "spriteKey": "familiar"
+            "spriteKey": "familiar",
+            "statMultipliers": {
+              "health": 1.023,
+              "attackDamage": 1.091,
+              "bulletDamage": 1.091,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 60
           }
         },
         "gog": {
@@ -620,7 +852,15 @@
           "cost": 100,
           "upgrade": {
             "name": "Magog",
-            "spriteKey": "magog"
+            "spriteKey": "magog",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.038,
+              "bulletDamage": 1.038,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 140
           }
         }
       },
@@ -638,7 +878,15 @@
           "cost": 180,
           "upgrade": {
             "name": "Cerberus",
-            "spriteKey": "cerberus"
+            "spriteKey": "cerberus",
+            "statMultipliers": {
+              "health": 1.043,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.143,
+              "attackSpeed": 1.071
+            },
+            "cost": 225
           }
         },
         "demon": {
@@ -654,7 +902,15 @@
           "cost": 350,
           "upgrade": {
             "name": "Horned Demon",
-            "spriteKey": "horned_demon"
+            "spriteKey": "horned_demon",
+            "statMultipliers": {
+              "health": 1.143,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.2,
+              "attackSpeed": 1.1
+            },
+            "cost": 380
           }
         }
       },
@@ -681,7 +937,15 @@
           "cost": 400,
           "upgrade": {
             "name": "Efreet Sultan",
-            "spriteKey": "efreet_sultan"
+            "spriteKey": "efreet_sultan",
+            "statMultipliers": {
+              "health": 1.038,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.444,
+              "attackSpeed": 1.222
+            },
+            "cost": 490
           }
         },
         "pit_fiend": {
@@ -697,7 +961,15 @@
           "cost": 500,
           "upgrade": {
             "name": "Pit Lord",
-            "spriteKey": "pit_lord"
+            "spriteKey": "pit_lord",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.167,
+              "attackSpeed": 1.083
+            },
+            "cost": 700
           }
         }
       },
@@ -725,7 +997,15 @@
           "cost": 1450,
           "upgrade": {
             "name": "Archdevil",
-            "spriteKey": "archdevil"
+            "spriteKey": "archdevil",
+            "statMultipliers": {
+              "health": 1.393,
+              "attackDamage": 1.179,
+              "bulletDamage": 1.179,
+              "moveSpeed": 1.545,
+              "attackSpeed": 1.272
+            },
+            "cost": 2415
           }
         }
       }
@@ -747,7 +1027,15 @@
           "cost": 75,
           "upgrade": {
             "name": "Skeleton Warrior",
-            "spriteKey": "skeleton_warrior"
+            "spriteKey": "skeleton_warrior",
+            "statMultipliers": {
+              "health": 1.045,
+              "attackDamage": 1.04,
+              "bulletDamage": 1.04,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 90
           }
         },
         "walking_dead": {
@@ -763,7 +1051,15 @@
           "cost": 110,
           "upgrade": {
             "name": "Zombie",
-            "spriteKey": "zombie"
+            "spriteKey": "zombie",
+            "statMultipliers": {
+              "health": 1.333,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 140
           }
         }
       },
@@ -781,7 +1077,15 @@
           "cost": 170,
           "upgrade": {
             "name": "Wraith",
-            "spriteKey": "wraith"
+            "spriteKey": "wraith",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 195
           }
         },
         "vampire": {
@@ -799,7 +1103,15 @@
           "cost": 230,
           "upgrade": {
             "name": "Vampire Lord",
-            "spriteKey": "vampire_lord"
+            "spriteKey": "vampire_lord",
+            "statMultipliers": {
+              "health": 1.361,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 320
           }
         }
       },
@@ -817,7 +1129,15 @@
           "cost": 440,
           "upgrade": {
             "name": "Dread Knight",
-            "spriteKey": "dread_knight"
+            "spriteKey": "dread_knight",
+            "statMultipliers": {
+              "health": 1.036,
+              "attackDamage": 1.056,
+              "bulletDamage": 1.056,
+              "moveSpeed": 1.286,
+              "attackSpeed": 1.143
+            },
+            "cost": 550
           }
         },
         "lich": {
@@ -842,7 +1162,15 @@
           "cost": 480,
           "upgrade": {
             "name": "Power Lich",
-            "spriteKey": "power_lich"
+            "spriteKey": "power_lich",
+            "statMultipliers": {
+              "health": 1.333,
+              "attackDamage": 1.083,
+              "bulletDamage": 1.083,
+              "moveSpeed": 1.167,
+              "attackSpeed": 1.083
+            },
+            "cost": 525
           }
         }
       },
@@ -860,7 +1188,15 @@
           "cost": 1200,
           "upgrade": {
             "name": "Ghost Dragon",
-            "spriteKey": "ghost_dragon"
+            "spriteKey": "ghost_dragon",
+            "statMultipliers": {
+              "health": 1.382,
+              "attackDamage": 1.054,
+              "bulletDamage": 1.054,
+              "moveSpeed": 1.556,
+              "attackSpeed": 1.278
+            },
+            "cost": 2000
           }
         }
       }
@@ -882,7 +1218,15 @@
           "cost": 85,
           "upgrade": {
             "name": "Centaur Captain",
-            "spriteKey": "centaur_captain"
+            "spriteKey": "centaur_captain",
+            "statMultipliers": {
+              "health": 1.25,
+              "attackDamage": 1.04,
+              "bulletDamage": 1.04,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 110
           }
         },
         "dwarf": {
@@ -898,7 +1242,15 @@
           "cost": 95,
           "upgrade": {
             "name": "Battle Dwarf",
-            "spriteKey": "battle_dwarf"
+            "spriteKey": "battle_dwarf",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.038,
+              "bulletDamage": 1.038,
+              "moveSpeed": 1.667,
+              "attackSpeed": 1.333
+            },
+            "cost": 120
           }
         }
       },
@@ -916,7 +1268,15 @@
           "cost": 280,
           "upgrade": {
             "name": "Dendroid Soldier",
-            "spriteKey": "dendroid_soldier"
+            "spriteKey": "dendroid_soldier",
+            "statMultipliers": {
+              "health": 1.182,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 340
           }
         },
         "wood_elf": {
@@ -941,7 +1301,15 @@
           "cost": 190,
           "upgrade": {
             "name": "Grand Elf",
-            "spriteKey": "grand_elf"
+            "spriteKey": "grand_elf",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.8,
+              "bulletDamage": 1.8,
+              "moveSpeed": 1.167,
+              "attackSpeed": 1.083
+            },
+            "cost": 215
           }
         }
       },
@@ -959,7 +1327,15 @@
           "cost": 460,
           "upgrade": {
             "name": "Silver Pegasus",
-            "spriteKey": "silver_pegasus"
+            "spriteKey": "silver_pegasus",
+            "statMultipliers": {
+              "health": 1.042,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 505
           }
         },
         "unicorn": {
@@ -975,7 +1351,15 @@
           "cost": 580,
           "upgrade": {
             "name": "War Unicorn",
-            "spriteKey": "war_unicorn"
+            "spriteKey": "war_unicorn",
+            "statMultipliers": {
+              "health": 1.222,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.286,
+              "attackSpeed": 1.143
+            },
+            "cost": 650
           }
         }
       },
@@ -1002,7 +1386,15 @@
           "cost": 1150,
           "upgrade": {
             "name": "Gold Dragon",
-            "spriteKey": "gold_dragon"
+            "spriteKey": "gold_dragon",
+            "statMultipliers": {
+              "health": 1.604,
+              "attackDamage": 1.237,
+              "bulletDamage": 1.237,
+              "moveSpeed": 1.6,
+              "attackSpeed": 1.3
+            },
+            "cost": 1915
           }
         }
       }
@@ -1024,7 +1416,15 @@
           "cost": 60,
           "upgrade": {
             "name": "Hobgoblin",
-            "spriteKey": "hobgoblin"
+            "spriteKey": "hobgoblin",
+            "statMultipliers": {
+              "health": 1.024,
+              "attackDamage": 1.042,
+              "bulletDamage": 1.042,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 75
           }
         },
         "wolf_rider": {
@@ -1040,7 +1440,15 @@
           "cost": 100,
           "upgrade": {
             "name": "Wolf Raider",
-            "spriteKey": "wolf_raider"
+            "spriteKey": "wolf_raider",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.21,
+              "bulletDamage": 1.21,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 140
           }
         }
       },
@@ -1067,7 +1475,15 @@
           },
           "upgrade": {
             "name": "Orc Chieftain",
-            "spriteKey": "orc_chieftain"
+            "spriteKey": "orc_chieftain",
+            "statMultipliers": {
+              "health": 1.333,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 185
           }
         },
         "ogre": {
@@ -1083,7 +1499,15 @@
           "cost": 300,
           "upgrade": {
             "name": "Ogre Magi",
-            "spriteKey": "ogre_magi"
+            "spriteKey": "ogre_magi",
+            "statMultipliers": {
+              "health": 1.5,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 400
           }
         }
       },
@@ -1101,7 +1525,15 @@
           "cost": 450,
           "upgrade": {
             "name": "Thunderbird",
-            "spriteKey": "thunderbird"
+            "spriteKey": "thunderbird",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.571,
+              "attackSpeed": 1.285
+            },
+            "cost": 525
           }
         },
         "cyclops": {
@@ -1126,7 +1558,15 @@
           },
           "upgrade": {
             "name": "Cyclops King",
-            "spriteKey": "cyclops_king"
+            "spriteKey": "cyclops_king",
+            "statMultipliers": {
+              "health": 1.019,
+              "attackDamage": 1.057,
+              "bulletDamage": 1.057,
+              "moveSpeed": 1.333,
+              "attackSpeed": 1.167
+            },
+            "cost": 765
           }
         }
       },
@@ -1144,7 +1584,15 @@
           "cost": 1150,
           "upgrade": {
             "name": "Ancient Behemoth",
-            "spriteKey": "ancient_behemoth"
+            "spriteKey": "ancient_behemoth",
+            "statMultipliers": {
+              "health": 1.941,
+              "attackDamage": 1.054,
+              "bulletDamage": 1.054,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 2300
           }
         }
       }
@@ -1385,7 +1833,15 @@
           "cost": 50,
           "upgrade": {
             "name": "Master Gremlin",
-            "spriteKey": "master_gremlin"
+            "spriteKey": "master_gremlin",
+            "statMultipliers": {
+              "health": 1.023,
+              "attackDamage": 1.043,
+              "bulletDamage": 1.043,
+              "moveSpeed": 1.25,
+              "attackSpeed": 1.125
+            },
+            "cost": 65
           }
         },
         "stone_gargoyle": {
@@ -1401,7 +1857,15 @@
           "cost": 110,
           "upgrade": {
             "name": "Obsidian Gargoyle",
-            "spriteKey": "obsidian_gargoyle"
+            "spriteKey": "obsidian_gargoyle",
+            "statMultipliers": {
+              "health": 1.022,
+              "attackDamage": 1.038,
+              "bulletDamage": 1.038,
+              "moveSpeed": 1.5,
+              "attackSpeed": 1.25
+            },
+            "cost": 135
           }
         }
       },
@@ -1419,7 +1883,15 @@
           "cost": 240,
           "upgrade": {
             "name": "Iron Golem",
-            "spriteKey": "iron_golem"
+            "spriteKey": "iron_golem",
+            "statMultipliers": {
+              "health": 1.167,
+              "attackDamage": 1.074,
+              "bulletDamage": 1.074,
+              "moveSpeed": 1.667,
+              "attackSpeed": 1.333
+            },
+            "cost": 320
           }
         },
         "mage": {
@@ -1444,7 +1916,15 @@
           },
           "upgrade": {
             "name": "Arch Mage",
-            "spriteKey": "arch_mage"
+            "spriteKey": "arch_mage",
+            "statMultipliers": {
+              "health": 1.225,
+              "attackDamage": 1.032,
+              "bulletDamage": 1.032,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 335
           }
         }
       },
@@ -1462,7 +1942,15 @@
           "cost": 480,
           "upgrade": {
             "name": "Master Genie",
-            "spriteKey": "master_genie"
+            "spriteKey": "master_genie",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.0,
+              "bulletDamage": 1.0,
+              "moveSpeed": 1.571,
+              "attackSpeed": 1.285
+            },
+            "cost": 525
           }
         },
         "naga": {
@@ -1478,7 +1966,15 @@
           "cost": 540,
           "upgrade": {
             "name": "Naga Queen",
-            "spriteKey": "naga_queen"
+            "spriteKey": "naga_queen",
+            "statMultipliers": {
+              "health": 1.0,
+              "attackDamage": 1.5,
+              "bulletDamage": 1.5,
+              "moveSpeed": 1.4,
+              "attackSpeed": 1.2
+            },
+            "cost": 785
           }
         }
       },
@@ -1496,7 +1992,15 @@
           "cost": 1150,
           "upgrade": {
             "name": "Titan",
-            "spriteKey": "titan"
+            "spriteKey": "titan",
+            "statMultipliers": {
+              "health": 2.286,
+              "attackDamage": 1.128,
+              "bulletDamage": 1.128,
+              "moveSpeed": 1.571,
+              "attackSpeed": 1.285
+            },
+            "cost": 2875
           }
         }
       }

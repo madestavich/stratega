@@ -2,6 +2,11 @@ import { Animator } from "../import.js";
 import { Renderer } from "../import.js";
 
 export class Particle {
+  /** Множник шкоди від пострілу для цілі: захист героя, Бронювання, Повітряний щит */
+  static rangedDefense(unit) {
+    return (unit?.damageTaken ?? 1) * (unit?.rangedDamageTaken ?? 1);
+  }
+
   constructor(
     ctx,
     spriteConfig,
@@ -149,7 +154,7 @@ export class Particle {
   applyDamageToUnit(unit, damage) {
     if (!unit || unit.isDead) return;
 
-    unit.health -= damage;
+    unit.health -= damage * Particle.rangedDefense(unit);
     if (unit.health > 0 && unit.onDamaged) unit.onDamaged();
     if (unit.health <= 0) {
       unit.health = 0;
@@ -407,7 +412,7 @@ export class Particle {
 
         // Apply damage to the specific target
         if (this.target.health !== undefined) {
-          this.target.health -= this.damage;
+          this.target.health -= this.damage * Particle.rangedDefense(this.target);
           if (this.target.health > 0 && this.target.onDamaged) {
             this.target.onDamaged();
           }
@@ -465,7 +470,7 @@ export class Particle {
 
           // Apply damage or effects
           if (obj.health !== undefined && !obj.isDead) {
-            obj.health -= this.damage;
+            obj.health -= this.damage * Particle.rangedDefense(obj);
             if (obj.health > 0 && obj.onDamaged) obj.onDamaged();
 
             // Check if target is defeated

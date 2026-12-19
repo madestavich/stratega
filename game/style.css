@@ -1187,3 +1187,50 @@ canvas {
   color: #fff;
   font-weight: bold;
 }
+
+/* Юніти 2 рівня: окрема іконка, закрита до відкриття за плату */
+.unit-icon.level-2 {
+  position: relative;
+}
+
+.unit-icon.level-2.locked img {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.unit-lock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 0;
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffd35a;
+  font-size: 10px;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
+}
+
+.prog-subtitle {
+  margin: 10px 0 4px;
+  color: #e8c66a;
+  font-weight: bold;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(201, 161, 74, 0.4);
+}
+
+.prog-skill {
+  color: #f3e2b3;
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 4px;
+}
+
+.prog-offer {
+  border-color: #ffd35a;
+  box-shadow: 0 0 8px rgba(255, 211, 90, 0.5);
+}
+
+.prog-offer .prog-btn {
+  margin-top: 6px;
+}

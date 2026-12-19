@@ -134,11 +134,29 @@ export class ConfigLoader {
       if (this.racesConfig[race].units) {
         for (const tier in this.racesConfig[race].units) {
           for (const unitType in this.racesConfig[race].units[tier]) {
-            this.unitLookup[unitType] = { race, tier };
+            this.unitLookup[unitType] = { race, tier, baseKey: unitType, level: 1 };
           }
         }
       }
     }
+
+    // Юніти 2 рівня: окремий ключ (спрайт покращеної істоти), той самий базовий конфіг
+    const bases = Object.keys(this.unitLookup);
+    for (const unitType of bases) {
+      const info = this.unitLookup[unitType];
+      if (info.race === "war_machines") continue;
+      const cfg = this.racesConfig[info.race].units[info.tier][unitType];
+      const sk = cfg?.upgrade?.spriteKey;
+      if (!sk) continue;
+      const key = bases.includes(sk) ? `${unitType}__2` : sk;
+      info.level2Key = key;
+      this.unitLookup[key] = { race: info.race, tier: info.tier, baseKey: unitType, level: 2 };
+    }
+  }
+
+  /** Ключ юніта 2 рівня для базового юніта (null, якщо 2 рівня немає) */
+  getLevel2Key(unitType) {
+    return this.unitLookup?.[unitType]?.level2Key || null;
   }
 
   // Швидкий пошук race/tier по unitType - O(1)
