@@ -62,6 +62,17 @@ export class ActionManager {
     ];
     const sortedObjects = allObjects.sort((a, b) => a.id - b.id);
 
+    // Пошук цілей бере цей список, а не збирає й сортує всіх юнітів на кожен виклик
+    const attack = this.actions.attack;
+    if (attack) attack.tickObjects = sortedObjects;
+    try {
+      this.updateObjects(sortedObjects, deltaTime, isAnimationTick);
+    } finally {
+      if (attack) attack.tickObjects = null;
+    }
+  }
+
+  updateObjects(sortedObjects, deltaTime, isAnimationTick) {
     for (const gameObject of sortedObjects) {
       // Update action-specific timers and states (always, for cooldown tracking)
       if (this.actions.attack) {

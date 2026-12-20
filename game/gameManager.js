@@ -386,14 +386,8 @@ class GameManager {
     // Draw group selection indicators BEFORE units (under sprites)
     this.inputManager.drawGroupSelectionIndicators(ctx);
 
+    // Юніти, ефекти й снаряди (particles малюються останніми, поверх усього)
     this.objectManager.renderAll();
-
-    // Рендеримо всі particles
-    if (this.objectManager.particles) {
-      for (const particle of this.objectManager.particles) {
-        particle.draw();
-      }
-    }
 
     // Магія героїв: блискавки, написи, мана (тільки візуал)
     if (this.isBattleInProgress && this.spellManager) {

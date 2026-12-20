@@ -196,11 +196,14 @@ export class Pathfinder {
         break;
     }
 
-    // Determine cells occupied by the game object itself
-    let selfOccupiedCells = new Set();
+    // Cells occupied by the game object itself: rectangle [selfStartCol..selfEndCol) x [selfStartRow..selfEndRow)
+    let selfStartCol = 0;
+    let selfStartRow = 0;
+    let selfEndCol = 0;
+    let selfEndRow = 0;
     if (gameObject) {
-      let selfStartCol = gameObject.gridCol;
-      let selfStartRow = gameObject.gridRow;
+      selfStartCol = gameObject.gridCol;
+      selfStartRow = gameObject.gridRow;
 
       switch (gameObject.expansionDirection) {
         case "topLeft":
@@ -218,12 +221,8 @@ export class Pathfinder {
           break;
       }
 
-      for (let y = 0; y < gameObject.gridHeight; y++) {
-        for (let x = 0; x < gameObject.gridWidth; x++) {
-          const cellKey = `${selfStartCol + x},${selfStartRow + y}`;
-          selfOccupiedCells.add(cellKey);
-        }
-      }
+      selfEndCol = selfStartCol + Math.max(0, gameObject.gridWidth);
+      selfEndRow = selfStartRow + Math.max(0, gameObject.gridHeight);
     }
 
     // Check all cells the object will occupy
@@ -231,7 +230,6 @@ export class Pathfinder {
       for (let x = 0; x < width; x++) {
         const checkCol = startCol + x;
         const checkRow = startRow + y;
-        const cellKey = `${checkCol},${checkRow}`;
 
         // Check if cell is within grid bounds
         if (
@@ -258,7 +256,12 @@ export class Pathfinder {
         // Check if cell is occupied by another object (not self)
         if (
           this.gridManager.grid[checkRow][checkCol].occupied &&
-          !selfOccupiedCells.has(cellKey)
+          !(
+            checkCol >= selfStartCol &&
+            checkCol < selfEndCol &&
+            checkRow >= selfStartRow &&
+            checkRow < selfEndRow
+          )
         ) {
           return false;
         }

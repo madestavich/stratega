@@ -9,8 +9,10 @@ export class AttackAction {
     this.moveAction = new MoveAction();
   }
 
-  // Get all objects (player and enemy) in one array, sorted by id for deterministic order
+  // Get all objects (player and enemy) in one array, sorted by id for deterministic order.
+  // Під час тіку ActionManager дає готовий відсортований список (склад армій у тіку не змінюється).
   getAllObjects() {
+    if (this.tickObjects) return this.tickObjects;
     return [
       ...this.objectManager.objects,
       ...this.objectManager.enemyObjects,
@@ -580,82 +582,25 @@ export class AttackAction {
     return nearestEnemy;
   }
 
+  /**
+   * Найменша відстань Чебишева між клітинками двох юнітів. Юніт займає прямокутник клітинок,
+   * тому мінімум по всіх парах клітинок = max(проміжок по стовпцях, проміжок по рядках).
+   */
   getMinDistanceBetweenObjects(object1, object2) {
-    let minDistance = Infinity;
-
-    // Get all cells occupied by object1
-    for (let col1 = 0; col1 < object1.gridWidth; col1++) {
-      for (let row1 = 0; row1 < object1.gridHeight; row1++) {
-        let cell1Col, cell1Row;
-
-        // Calculate actual cell position based on expansion direction
-        switch (object1.expansionDirection) {
-          case "bottomRight":
-            cell1Col = object1.gridCol + col1;
-            cell1Row = object1.gridRow + row1;
-            break;
-          case "topRight":
-            cell1Col = object1.gridCol + col1;
-            cell1Row = object1.gridRow - row1;
-            break;
-          case "bottomLeft":
-            cell1Col = object1.gridCol - col1;
-            cell1Row = object1.gridRow + row1;
-            break;
-          case "topLeft":
-            cell1Col = object1.gridCol - col1;
-            cell1Row = object1.gridRow - row1;
-            break;
-          default:
-            cell1Col = object1.gridCol + col1;
-            cell1Row = object1.gridRow + row1;
-        }
-
-        // Get all cells occupied by object2
-        for (let col2 = 0; col2 < object2.gridWidth; col2++) {
-          for (let row2 = 0; row2 < object2.gridHeight; row2++) {
-            let cell2Col, cell2Row;
-
-            // Calculate actual cell position based on expansion direction
-            switch (object2.expansionDirection) {
-              case "bottomRight":
-                cell2Col = object2.gridCol + col2;
-                cell2Row = object2.gridRow + row2;
-                break;
-              case "topRight":
-                cell2Col = object2.gridCol + col2;
-                cell2Row = object2.gridRow - row2;
-                break;
-              case "bottomLeft":
-                cell2Col = object2.gridCol - col2;
-                cell2Row = object2.gridRow + row2;
-                break;
-              case "topLeft":
-                cell2Col = object2.gridCol - col2;
-                cell2Row = object2.gridRow - row2;
-                break;
-              default:
-                cell2Col = object2.gridCol + col2;
-                cell2Row = object2.gridRow + row2;
-            }
-
-            // Calculate distance between these two cells
-            const distance = this.calculateDistance(
-              cell1Col,
-              cell1Row,
-              cell2Col,
-              cell2Row
-            );
-
-            if (distance < minDistance) {
-              minDistance = distance;
-            }
-          }
-        }
-      }
-    }
-
-    return minDistance;
+    const w1 = object1.gridWidth;
+    const h1 = object1.gridHeight;
+    const w2 = object2.gridWidth;
+    const h2 = object2.gridHeight;
+    if (!(w1 >= 1 && h1 >= 1 && w2 >= 1 && h2 >= 1)) return Infinity;
+    const dir1 = object1.expansionDirection;
+    const dir2 = object2.expansionDirection;
+    const minCol1 = dir1 === "bottomLeft" || dir1 === "topLeft" ? object1.gridCol - (w1 - 1) : object1.gridCol;
+    const minRow1 = dir1 === "topRight" || dir1 === "topLeft" ? object1.gridRow - (h1 - 1) : object1.gridRow;
+    const minCol2 = dir2 === "bottomLeft" || dir2 === "topLeft" ? object2.gridCol - (w2 - 1) : object2.gridCol;
+    const minRow2 = dir2 === "topRight" || dir2 === "topLeft" ? object2.gridRow - (h2 - 1) : object2.gridRow;
+    const gapCol = Math.max(0, minCol1 - (minCol2 + w2 - 1), minCol2 - (minCol1 + w1 - 1));
+    const gapRow = Math.max(0, minRow1 - (minRow2 + h2 - 1), minRow2 - (minRow1 + h1 - 1));
+    return Math.max(gapCol, gapRow);
   }
 
   isEnemyInRange(attacker, target) {

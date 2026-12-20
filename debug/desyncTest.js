@@ -160,7 +160,7 @@ export function generateBattle(seed, ctx, configLoader, rules) {
 
 // ---------- Світ одного гравця ----------
 
-class SimWorld {
+export class SimWorld {
   constructor(shared, isCreator) {
     this.isCreator = isCreator;
     this.canvas = shared.canvas;
