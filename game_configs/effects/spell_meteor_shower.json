@@ -1,0 +1,187 @@
+{
+  "spell_meteor_shower": {
+    "name": "spell_meteor_shower",
+    "sourceImage": {
+      "link": "../sprites/effects/spell_meteor_shower.png",
+      "width": 1923,
+      "height": 146
+    },
+    "animations": {
+      "effect": {
+        "name": "effect",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 52,
+            "height": 102,
+            "frameCenter": {
+              "x": 19,
+              "y": 39
+            }
+          },
+          {
+            "x": 53,
+            "y": 0,
+            "width": 72,
+            "height": 115,
+            "frameCenter": {
+              "x": 91,
+              "y": 52
+            }
+          },
+          {
+            "x": 126,
+            "y": 0,
+            "width": 82,
+            "height": 122,
+            "frameCenter": {
+              "x": 169,
+              "y": 59
+            }
+          },
+          {
+            "x": 209,
+            "y": 0,
+            "width": 110,
+            "height": 128,
+            "frameCenter": {
+              "x": 269,
+              "y": 65
+            }
+          },
+          {
+            "x": 320,
+            "y": 0,
+            "width": 119,
+            "height": 118,
+            "frameCenter": {
+              "x": 386,
+              "y": 55
+            }
+          },
+          {
+            "x": 440,
+            "y": 0,
+            "width": 119,
+            "height": 134,
+            "frameCenter": {
+              "x": 501,
+              "y": 71
+            }
+          },
+          {
+            "x": 560,
+            "y": 0,
+            "width": 126,
+            "height": 135,
+            "frameCenter": {
+              "x": 624,
+              "y": 72
+            }
+          },
+          {
+            "x": 687,
+            "y": 0,
+            "width": 130,
+            "height": 133,
+            "frameCenter": {
+              "x": 754,
+              "y": 70
+            }
+          },
+          {
+            "x": 818,
+            "y": 0,
+            "width": 117,
+            "height": 135,
+            "frameCenter": {
+              "x": 881,
+              "y": 72
+            }
+          },
+          {
+            "x": 936,
+            "y": 0,
+            "width": 128,
+            "height": 136,
+            "frameCenter": {
+              "x": 999,
+              "y": 73
+            }
+          },
+          {
+            "x": 1065,
+            "y": 0,
+            "width": 123,
+            "height": 137,
+            "frameCenter": {
+              "x": 1130,
+              "y": 74
+            }
+          },
+          {
+            "x": 1189,
+            "y": 0,
+            "width": 125,
+            "height": 146,
+            "frameCenter": {
+              "x": 1252,
+              "y": 71
+            }
+          },
+          {
+            "x": 1315,
+            "y": 0,
+            "width": 132,
+            "height": 136,
+            "frameCenter": {
+              "x": 1379,
+              "y": 73
+            }
+          },
+          {
+            "x": 1448,
+            "y": 0,
+            "width": 124,
+            "height": 144,
+            "frameCenter": {
+              "x": 1513,
+              "y": 71
+            }
+          },
+          {
+            "x": 1573,
+            "y": 0,
+            "width": 122,
+            "height": 134,
+            "frameCenter": {
+              "x": 1639,
+              "y": 71
+            }
+          },
+          {
+            "x": 1696,
+            "y": 0,
+            "width": 116,
+            "height": 135,
+            "frameCenter": {
+              "x": 1763,
+              "y": 70
+            }
+          },
+          {
+            "x": 1813,
+            "y": 0,
+            "width": 109,
+            "height": 133,
+            "frameCenter": {
+              "x": 1878,
+              "y": 70
+            }
+          }
+        ]
+      }
+    }
+  }
+}

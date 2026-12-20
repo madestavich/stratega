@@ -23,12 +23,9 @@ export class EffectManager {
       }
       this.effectsConfig = await response.json();
 
-      // Завантажуємо спрайти для всіх ефектів
+      // Завантажуємо спрайти всіх ефектів одним пакетом
       if (this.spriteLoader && this.effectsConfig) {
-        const effectNames = Object.keys(this.effectsConfig);
-        for (const effectName of effectNames) {
-          await this.spriteLoader.loadSprites(effectName);
-        }
+        await this.spriteLoader.loadSprites(Object.keys(this.effectsConfig));
       }
     } catch (error) {
       console.error("Error loading effects configuration:", error);
@@ -94,6 +91,7 @@ export class EffectManager {
       duration: optionsOverride.duration || defaultParams.duration || null,
       animationName:
         optionsOverride.animationName || defaultParams.animationName || null,
+      alpha: optionsOverride.alpha ?? defaultParams.alpha,
     };
 
     return this.createEffect(spriteConfig, effectConfig);

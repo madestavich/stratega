@@ -1,0 +1,207 @@
+{
+  "spell_fireball": {
+    "name": "spell_fireball",
+    "sourceImage": {
+      "link": "../sprites/effects/spell_fireball.png",
+      "width": 2010,
+      "height": 294
+    },
+    "animations": {
+      "effect": {
+        "name": "effect",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 57,
+            "height": 65,
+            "frameCenter": {
+              "x": 26,
+              "y": 33
+            }
+          },
+          {
+            "x": 58,
+            "y": 0,
+            "width": 91,
+            "height": 111,
+            "frameCenter": {
+              "x": 100,
+              "y": 57
+            }
+          },
+          {
+            "x": 150,
+            "y": 0,
+            "width": 113,
+            "height": 125,
+            "frameCenter": {
+              "x": 204,
+              "y": 62
+            }
+          },
+          {
+            "x": 264,
+            "y": 0,
+            "width": 129,
+            "height": 137,
+            "frameCenter": {
+              "x": 323,
+              "y": 66
+            }
+          },
+          {
+            "x": 394,
+            "y": 0,
+            "width": 126,
+            "height": 145,
+            "frameCenter": {
+              "x": 456,
+              "y": 74
+            }
+          },
+          {
+            "x": 521,
+            "y": 0,
+            "width": 124,
+            "height": 147,
+            "frameCenter": {
+              "x": 580,
+              "y": 76
+            }
+          },
+          {
+            "x": 646,
+            "y": 0,
+            "width": 119,
+            "height": 144,
+            "frameCenter": {
+              "x": 702,
+              "y": 68
+            }
+          },
+          {
+            "x": 766,
+            "y": 0,
+            "width": 133,
+            "height": 138,
+            "frameCenter": {
+              "x": 836,
+              "y": 69
+            }
+          },
+          {
+            "x": 900,
+            "y": 0,
+            "width": 131,
+            "height": 133,
+            "frameCenter": {
+              "x": 968,
+              "y": 66
+            }
+          },
+          {
+            "x": 1032,
+            "y": 0,
+            "width": 122,
+            "height": 131,
+            "frameCenter": {
+              "x": 1092,
+              "y": 64
+            }
+          },
+          {
+            "x": 1155,
+            "y": 0,
+            "width": 124,
+            "height": 126,
+            "frameCenter": {
+              "x": 1215,
+              "y": 58
+            }
+          },
+          {
+            "x": 1280,
+            "y": 0,
+            "width": 117,
+            "height": 117,
+            "frameCenter": {
+              "x": 1336,
+              "y": 58
+            }
+          },
+          {
+            "x": 1398,
+            "y": 0,
+            "width": 59,
+            "height": 89,
+            "frameCenter": {
+              "x": 1424,
+              "y": 56
+            }
+          },
+          {
+            "x": 1458,
+            "y": 0,
+            "width": 106,
+            "height": 120,
+            "frameCenter": {
+              "x": 1514,
+              "y": 57
+            }
+          },
+          {
+            "x": 1565,
+            "y": 0,
+            "width": 108,
+            "height": 129,
+            "frameCenter": {
+              "x": 1622,
+              "y": 60
+            }
+          },
+          {
+            "x": 1674,
+            "y": 0,
+            "width": 109,
+            "height": 123,
+            "frameCenter": {
+              "x": 1731,
+              "y": 62
+            }
+          },
+          {
+            "x": 1784,
+            "y": 0,
+            "width": 111,
+            "height": 134,
+            "frameCenter": {
+              "x": 1841,
+              "y": 69
+            }
+          },
+          {
+            "x": 1896,
+            "y": 0,
+            "width": 113,
+            "height": 145,
+            "frameCenter": {
+              "x": 1953,
+              "y": 72
+            }
+          },
+          {
+            "x": 0,
+            "y": 148,
+            "width": 112,
+            "height": 146,
+            "frameCenter": {
+              "x": 57,
+              "y": 221
+            }
+          }
+        ]
+      }
+    }
+  }
+}

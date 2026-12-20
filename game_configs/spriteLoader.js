@@ -96,6 +96,7 @@ export class SpriteLoader {
     if (this.spriteConfigMap[key]) return this.spriteConfigMap[key];
     if (key.endsWith("_icon")) return null;
     if (key.startsWith("hero_")) return `/game_configs/hero_sprites/${key.slice(5)}.json`;
+    if (key.startsWith("spell_")) return `/game_configs/effects/${key}.json`;
     return `/game_configs/units/${key}.json`;
   }
 

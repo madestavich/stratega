@@ -25,6 +25,7 @@ export class Effect {
     this.autoRemove =
       effectConfig.autoRemove !== undefined ? effectConfig.autoRemove : true;
     this.loop = effectConfig.loop !== undefined ? effectConfig.loop : false;
+    this.alpha = effectConfig.alpha ?? 0.5;
 
     // Час життя
     this.timeAlive = 0;
@@ -171,9 +172,8 @@ export class Effect {
     const offsetX = currentFrame.frameCenter.x - currentFrame.x;
     const offsetY = currentFrame.frameCenter.y - currentFrame.y;
 
-    // Встановлюємо прозорість 50%
     this.ctx.save();
-    this.ctx.globalAlpha = 0.5;
+    this.ctx.globalAlpha = this.alpha;
 
     // Рендеримо ефект (без direction, тому що ефекти зазвичай не флипаються)
     this.renderer.draw(this.x - offsetX, this.y - offsetY, null);

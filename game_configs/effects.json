@@ -14,5 +14,194 @@
     "autoRemove": true,
     "loop": false,
     "animationName": "effect"
+  },
+  "spell_magic_arrow": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_haste": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_lightning_bolt": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_precision": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_disrupting_ray": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_air_shield": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_slow": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_stone_skin": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_shield": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_meteor_shower": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_implosion": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_bloodlust": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_curse": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_fireball": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_inferno": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_bless": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_cure": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_weakness": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_ice_bolt": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_frost_ring": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
+  },
+  "spell_prayer": {
+    "attachmentPoint": "center",
+    "offsetY": "bottom",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
   }
 }

@@ -1,0 +1,167 @@
+{
+  "spell_haste": {
+    "name": "spell_haste",
+    "sourceImage": {
+      "link": "../sprites/effects/spell_haste.png",
+      "width": 1372,
+      "height": 100
+    },
+    "animations": {
+      "effect": {
+        "name": "effect",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 79,
+            "height": 97,
+            "frameCenter": {
+              "x": 53,
+              "y": 50
+            }
+          },
+          {
+            "x": 80,
+            "y": 0,
+            "width": 85,
+            "height": 100,
+            "frameCenter": {
+              "x": 131,
+              "y": 50
+            }
+          },
+          {
+            "x": 166,
+            "y": 0,
+            "width": 85,
+            "height": 100,
+            "frameCenter": {
+              "x": 211,
+              "y": 50
+            }
+          },
+          {
+            "x": 252,
+            "y": 0,
+            "width": 86,
+            "height": 97,
+            "frameCenter": {
+              "x": 294,
+              "y": 50
+            }
+          },
+          {
+            "x": 339,
+            "y": 0,
+            "width": 89,
+            "height": 96,
+            "frameCenter": {
+              "x": 380,
+              "y": 50
+            }
+          },
+          {
+            "x": 429,
+            "y": 0,
+            "width": 89,
+            "height": 96,
+            "frameCenter": {
+              "x": 468,
+              "y": 50
+            }
+          },
+          {
+            "x": 519,
+            "y": 0,
+            "width": 91,
+            "height": 94,
+            "frameCenter": {
+              "x": 556,
+              "y": 50
+            }
+          },
+          {
+            "x": 611,
+            "y": 0,
+            "width": 89,
+            "height": 94,
+            "frameCenter": {
+              "x": 648,
+              "y": 50
+            }
+          },
+          {
+            "x": 701,
+            "y": 0,
+            "width": 89,
+            "height": 93,
+            "frameCenter": {
+              "x": 740,
+              "y": 50
+            }
+          },
+          {
+            "x": 791,
+            "y": 0,
+            "width": 95,
+            "height": 93,
+            "frameCenter": {
+              "x": 836,
+              "y": 50
+            }
+          },
+          {
+            "x": 887,
+            "y": 0,
+            "width": 96,
+            "height": 95,
+            "frameCenter": {
+              "x": 932,
+              "y": 50
+            }
+          },
+          {
+            "x": 984,
+            "y": 0,
+            "width": 99,
+            "height": 94,
+            "frameCenter": {
+              "x": 1033,
+              "y": 50
+            }
+          },
+          {
+            "x": 1084,
+            "y": 0,
+            "width": 99,
+            "height": 93,
+            "frameCenter": {
+              "x": 1135,
+              "y": 48
+            }
+          },
+          {
+            "x": 1184,
+            "y": 0,
+            "width": 97,
+            "height": 93,
+            "frameCenter": {
+              "x": 1235,
+              "y": 48
+            }
+          },
+          {
+            "x": 1282,
+            "y": 0,
+            "width": 89,
+            "height": 85,
+            "frameCenter": {
+              "x": 1329,
+              "y": 46
+            }
+          }
+        ]
+      }
+    }
+  }
+}

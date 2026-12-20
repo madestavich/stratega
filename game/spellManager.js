@@ -17,6 +17,9 @@ import { Animator, Renderer } from "../import.js";
 const TICKS_PER_SECOND = 12;
 // Висота руки героя над ногами (кадри каста Heroes 3): звідти летять закляття
 const HERO_HAND_HEIGHT = 85;
+// Політ снаряда закляття (тільки візуал): пікселів за мс і мс на кадр
+const PROJECTILE_SPEED = 1.5;
+const PROJECTILE_FRAME_MS = 60;
 const SCALED_STATS = ["attackSpeed", "moveSpeed", "attackDamage", "bulletDamage"];
 // множники отриманої шкоди: менше - краще для власника юніта
 const TAKEN_STATS = ["damageTaken", "meleeDamageTaken", "rangedDamageTaken"];
@@ -31,6 +34,7 @@ export class SpellManager {
     this.casters = [];
     this.buffs = [];
     this.visuals = [];
+    this.projectiles = [];
     this.tick = 0;
     this.active = false;
   }
@@ -49,6 +53,7 @@ export class SpellManager {
     this.casters = [];
     this.buffs = [];
     this.visuals = [];
+    this.projectiles = [];
     this.active = false;
     const rules = this.rules;
     const om = this.objectManager;
@@ -314,7 +319,10 @@ export class SpellManager {
         units,
         endTick: spell.permanent ? Infinity : this.tick + Math.round(seconds * TICKS_PER_SECOND),
       });
-      units.forEach((u) => this.recalculateUnit(u));
+      units.forEach((u) => {
+        this.recalculateUnit(u);
+        this.effect(u, spell.effect);
+      });
       shown = units;
     } else {
       return false;
@@ -359,7 +367,8 @@ export class SpellManager {
       target.health -= amount;
       if (target.health <= 0) target.isDead = true;
     }
-    this.effect(target, spell.effect);
+    // Снаряд малює влучання сам, коли долітає
+    if (spell.visual?.kind !== "projectile") this.effect(target, spell.effect);
   }
 
   /** Зцілення знімає з юніта ворожі чари */
@@ -434,17 +443,63 @@ export class SpellManager {
 
   addVisual(caster, spell, targets) {
     const now = typeof performance !== "undefined" ? performance.now() : 0;
-    const chain = spell.jumps ? targets : null;
     this.visuals.push({
       start: now,
       duration: 900,
       team: caster.team,
       color: spell.visual?.color || (spell.type === "heal" ? "#7dff9a" : "#ffd24a"),
-      kind:
-        spell.visual?.kind || (spell.type === "buff" || spell.type === "debuff" ? "aura" : "bolt"),
-      targets: chain || targets,
-      chain: !!chain,
       text: `${caster.stats.name}: ${spell.name}`,
+    });
+    if (spell.visual?.kind !== "projectile") return;
+    const anchor = this.heroAnchor(caster.team);
+    for (const target of targets) {
+      this.projectiles.push({
+        start: now,
+        from: { x: anchor.x, y: anchor.y - HERO_HAND_HEIGHT },
+        target,
+        effect: spell.effect,
+      });
+    }
+  }
+
+  /** Точка влучання - середина тіла юніта (як offsetY "center" у ефектів) */
+  static bodyCenter(unit) {
+    const f = unit.animator?.activeFrame;
+    return { x: unit.x, y: unit.y - (f ? f.height / 2 : 0) };
+  }
+
+  /** Снаряди летять від руки героя; долетівши, запускають ефект влучання на цілі */
+  renderProjectiles(ctx, now) {
+    this.projectiles = this.projectiles.filter((p) => {
+      const to = SpellManager.bodyCenter(p.target);
+      const dx = to.x - p.from.x;
+      const dy = to.y - p.from.y;
+      const dist = Math.hypot(dx, dy);
+      const elapsed = now - p.start;
+      const t = dist > 0 ? (elapsed * PROJECTILE_SPEED) / dist : 1;
+      if (t >= 1) {
+        this.effect(p.target, p.effect);
+        return false;
+      }
+      const sheet = Object.values(this.objectManager.configLoader.getConfig(p.effect) || {})[0];
+      const image = sheet?.sourceImage?.link;
+      if (!image) return true;
+      // fly0 - горизонтально, fly4 - вертикально вниз; вліво - дзеркально
+      const angle = Math.atan2(Math.max(0, dy), Math.abs(dx));
+      const dir = Math.min(4, Math.round((angle / (Math.PI / 2)) * 4));
+      const frames = sheet.animations[`fly${dir}`]?.frames;
+      if (!frames?.length) return true;
+      const f = frames[Math.floor(elapsed / PROJECTILE_FRAME_MS) % frames.length];
+      ctx.save();
+      ctx.translate(p.from.x + dx * t, p.from.y + dy * t);
+      if (dx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(
+        image,
+        f.x, f.y, f.width, f.height,
+        f.x - f.frameCenter.x, f.y - f.frameCenter.y, f.width, f.height
+      );
+      ctx.restore();
+      return true;
     });
   }
 
@@ -464,32 +519,15 @@ export class SpellManager {
       });
     }
 
+    this.renderProjectiles(ctx, now);
+
+    // Назва закляття під героєм
     ctx.save();
     for (const v of this.visuals) {
       const t = (now - v.start) / v.duration;
       ctx.globalAlpha = Math.max(0, 1 - t);
-      ctx.strokeStyle = v.color;
       ctx.fillStyle = v.color;
-      ctx.lineWidth = 3;
       const anchor = this.heroAnchor(v.team);
-      if (v.kind === "aura") {
-        for (const u of v.targets) {
-          if (u.x === undefined) continue;
-          ctx.beginPath();
-          ctx.arc(u.x, u.y, 10 + 12 * t, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      } else {
-        let from = { x: anchor.x, y: anchor.y - HERO_HAND_HEIGHT };
-        for (const u of v.targets) {
-          if (u.x === undefined) continue;
-          ctx.beginPath();
-          ctx.moveTo(from.x, from.y);
-          ctx.lineTo(u.x, u.y);
-          ctx.stroke();
-          if (v.chain) from = { x: u.x, y: u.y };
-        }
-      }
       ctx.font = "bold 14px Arial";
       ctx.textAlign = v.team === 1 ? "left" : "right";
       ctx.fillText(v.text, anchor.x + (v.team === 1 ? -40 : 40), anchor.y + 18 + 18 * t);

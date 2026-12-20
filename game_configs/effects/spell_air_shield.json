@@ -1,0 +1,117 @@
+{
+  "spell_air_shield": {
+    "name": "spell_air_shield",
+    "sourceImage": {
+      "link": "../sprites/effects/spell_air_shield.png",
+      "width": 737,
+      "height": 70
+    },
+    "animations": {
+      "effect": {
+        "name": "effect",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 68,
+            "height": 47,
+            "frameCenter": {
+              "x": 44,
+              "y": 11
+            }
+          },
+          {
+            "x": 69,
+            "y": 0,
+            "width": 69,
+            "height": 51,
+            "frameCenter": {
+              "x": 112,
+              "y": 14
+            }
+          },
+          {
+            "x": 139,
+            "y": 0,
+            "width": 67,
+            "height": 54,
+            "frameCenter": {
+              "x": 181,
+              "y": 17
+            }
+          },
+          {
+            "x": 207,
+            "y": 0,
+            "width": 68,
+            "height": 62,
+            "frameCenter": {
+              "x": 247,
+              "y": 21
+            }
+          },
+          {
+            "x": 276,
+            "y": 0,
+            "width": 64,
+            "height": 63,
+            "frameCenter": {
+              "x": 314,
+              "y": 24
+            }
+          },
+          {
+            "x": 341,
+            "y": 0,
+            "width": 64,
+            "height": 68,
+            "frameCenter": {
+              "x": 378,
+              "y": 28
+            }
+          },
+          {
+            "x": 406,
+            "y": 0,
+            "width": 79,
+            "height": 70,
+            "frameCenter": {
+              "x": 445,
+              "y": 30
+            }
+          },
+          {
+            "x": 486,
+            "y": 0,
+            "width": 79,
+            "height": 67,
+            "frameCenter": {
+              "x": 526,
+              "y": 38
+            }
+          },
+          {
+            "x": 566,
+            "y": 0,
+            "width": 84,
+            "height": 59,
+            "frameCenter": {
+              "x": 606,
+              "y": 39
+            }
+          },
+          {
+            "x": 651,
+            "y": 0,
+            "width": 85,
+            "height": 53,
+            "frameCenter": {
+              "x": 692,
+              "y": 42
+            }
+          }
+        ]
+      }
+    }
+  }
+}

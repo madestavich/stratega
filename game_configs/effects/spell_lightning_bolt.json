@@ -1,0 +1,147 @@
+{
+  "spell_lightning_bolt": {
+    "name": "spell_lightning_bolt",
+    "sourceImage": {
+      "link": "../sprites/effects/spell_lightning_bolt.png",
+      "width": 964,
+      "height": 491
+    },
+    "animations": {
+      "effect": {
+        "name": "effect",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 97,
+            "height": 491,
+            "frameCenter": {
+              "x": 48,
+              "y": 491
+            }
+          },
+          {
+            "x": 98,
+            "y": 0,
+            "width": 7,
+            "height": 1,
+            "frameCenter": {
+              "x": 50,
+              "y": 54
+            }
+          },
+          {
+            "x": 106,
+            "y": 0,
+            "width": 25,
+            "height": 24,
+            "frameCenter": {
+              "x": 119,
+              "y": 30
+            }
+          },
+          {
+            "x": 132,
+            "y": 0,
+            "width": 40,
+            "height": 35,
+            "frameCenter": {
+              "x": 152,
+              "y": 40
+            }
+          },
+          {
+            "x": 173,
+            "y": 0,
+            "width": 54,
+            "height": 45,
+            "frameCenter": {
+              "x": 199,
+              "y": 46
+            }
+          },
+          {
+            "x": 228,
+            "y": 0,
+            "width": 66,
+            "height": 55,
+            "frameCenter": {
+              "x": 260,
+              "y": 50
+            }
+          },
+          {
+            "x": 295,
+            "y": 0,
+            "width": 78,
+            "height": 65,
+            "frameCenter": {
+              "x": 332,
+              "y": 51
+            }
+          },
+          {
+            "x": 374,
+            "y": 0,
+            "width": 89,
+            "height": 75,
+            "frameCenter": {
+              "x": 417,
+              "y": 51
+            }
+          },
+          {
+            "x": 464,
+            "y": 0,
+            "width": 97,
+            "height": 87,
+            "frameCenter": {
+              "x": 512,
+              "y": 50
+            }
+          },
+          {
+            "x": 562,
+            "y": 0,
+            "width": 104,
+            "height": 99,
+            "frameCenter": {
+              "x": 614,
+              "y": 48
+            }
+          },
+          {
+            "x": 667,
+            "y": 0,
+            "width": 103,
+            "height": 101,
+            "frameCenter": {
+              "x": 722,
+              "y": 47
+            }
+          },
+          {
+            "x": 771,
+            "y": 0,
+            "width": 103,
+            "height": 80,
+            "frameCenter": {
+              "x": 826,
+              "y": 44
+            }
+          },
+          {
+            "x": 875,
+            "y": 0,
+            "width": 88,
+            "height": 79,
+            "frameCenter": {
+              "x": 912,
+              "y": 29
+            }
+          }
+        ]
+      }
+    }
+  }
+}
