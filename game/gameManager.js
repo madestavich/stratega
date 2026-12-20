@@ -17,12 +17,13 @@ import {
   resetUnitsForBattle,
   battleOutcome,
 } from "./battleSimulation.js";
+import { BATTLEFIELD } from "./battlefield.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-canvas.width = 1200;
-canvas.height = 800;
+canvas.width = BATTLEFIELD.pixelWidth;
+canvas.height = BATTLEFIELD.pixelHeight;
 
 class GameManager {
   constructor() {
@@ -78,11 +79,7 @@ class GameManager {
     this.mapRenderer = new MapRenderer("default_map.png");
 
     this.gridManager = new GridManager(ctx, {
-      pixelWidth: canvas.width,
-      pixelHeight: canvas.height,
-      rows: 80,
-      cols: 70,
-      skyRows: 16,
+      ...BATTLEFIELD,
     });
     this.objectManager = new ObjectManager(
       ctx,

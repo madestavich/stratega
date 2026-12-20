@@ -12,6 +12,7 @@
 import { ConfigLoader, SpriteLoader, ObjectManager, GridManager, ActionManager } from "../import.js";
 import { ProgressionRules } from "../game/progression.js";
 import { SpellManager } from "../game/spellManager.js";
+import { BATTLEFIELD } from "../game/battlefield.js";
 import {
   advanceSimulation,
   resetBattleClock,
@@ -20,7 +21,7 @@ import {
 } from "../game/battleSimulation.js";
 
 // Ті самі параметри, що в GameManager
-const GRID = { pixelWidth: 1200, pixelHeight: 800, rows: 80, cols: 70, skyRows: 16 };
+const GRID = BATTLEFIELD;
 const MOVE_TIME_STEP = Math.round(1000 / 36);
 const MAX_BATTLE_TICKS = 36 * 60 * 4; // 4 хвилини бою - далі вважаємо нічиєю за часом
 const CHUNK_MS = 30; // скільки рахувати між оновленнями сторінки
