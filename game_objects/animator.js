@@ -48,6 +48,12 @@ export class Animator {
     this.defaultAnimation = defaultAnimation;
   }
 
+  /** Запускає анімацію з першого кадру, навіть якщо вона вже грає */
+  restartAnimation(animation, isLooping = true) {
+    this.activeAnimation = null;
+    this.setAnimation(animation, isLooping);
+  }
+
   // Встановлення кадру
   setFrame(frame = this.frameIndex) {
     this.activeFrame = this.activeAnimation.frames[frame];

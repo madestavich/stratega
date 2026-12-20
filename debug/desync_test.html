@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Тест розсинхрону боїв</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #1b1410;
+        color: #f3e2b3;
+        margin: 0;
+        padding: 16px 24px;
+      }
+      h1 {
+        color: #ffd700;
+        font-size: 20px;
+        margin: 0 0 6px;
+      }
+      .note {
+        color: #cdbf9c;
+        font-size: 13px;
+        max-width: 900px;
+        line-height: 1.4;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        margin: 14px 0;
+      }
+      button {
+        background: #3b2a12;
+        color: #ffd700;
+        border: 2px solid #d4af37;
+        border-radius: 4px;
+        padding: 6px 14px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      input[type="number"] {
+        width: 110px;
+      }
+      .stats {
+        display: flex;
+        gap: 22px;
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .stats b {
+        color: #ffd700;
+      }
+      #status {
+        font-size: 13px;
+        color: #9fd0ff;
+        min-height: 18px;
+      }
+      #result {
+        margin-top: 14px;
+      }
+      .ok {
+        color: #9cff7f;
+      }
+      .bad {
+        color: #ff7f7f;
+        font-weight: bold;
+        font-size: 16px;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+      }
+      td,
+      th {
+        border: 1px solid #5a4630;
+        padding: 3px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: #ffd700;
+      }
+      #log {
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        color: #cdbf9c;
+        max-height: 260px;
+        overflow-y: auto;
+        border: 1px solid #5a4630;
+        padding: 6px;
+        margin-top: 12px;
+      }
+      textarea {
+        width: 100%;
+        max-width: 1100px;
+        height: 140px;
+        background: #120d0a;
+        color: #cdbf9c;
+        font-family: Consolas, monospace;
+        font-size: 11px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Тест розсинхрону боїв</h1>
+    <div class="note">
+      Ганяє випадкові бої, поки не знайде розбіжність. Кожен бій рахується двічі, як у двох гравців:
+      творець кімнати (рівні 60 FPS) і гість (рвані кадри з підвисаннями, інша пауза перед боєм).
+      Код бою той самий, що в грі. Після кожного тіку стан юнітів, снарядів і мани героїв
+      порівнюється; перша різниця зупиняє тест. Вимкніть галочку, щоб перевірити, чи розсинхрон
+      зникає без цієї відмінності між пристроями.
+    </div>
+
+    <div class="controls">
+      <label>Сід: <input type="number" id="seed" min="1" /></label>
+      <button id="start">Старт</button>
+      <button id="stop" disabled>Стоп</button>
+      <button id="replay">Повторити один бій із сідом</button>
+      <label><input type="checkbox" id="timing" checked /> різний FPS</label>
+      <label><input type="checkbox" id="pause" checked /> різна пауза перед боєм</label>
+      <label><input type="checkbox" id="mute" checked /> приглушити console.log гри</label>
+    </div>
+
+    <div class="stats">
+      <span>Боїв: <b id="battles">0</b></span>
+      <span>Без розсинхрону: <b id="okCount">0</b></span>
+      <span>До ліміту часу: <b id="timeouts">0</b></span>
+      <span>Тіків бою: <b id="ticks">0</b></span>
+    </div>
+    <div id="status">Завантаження конфігів...</div>
+    <div id="result"></div>
+    <div id="log"></div>
+
+    <script type="module" src="./desync_test.js"></script>
+  </body>
+</html>

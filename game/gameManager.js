@@ -11,6 +11,12 @@ import { battleLogger } from "./battleLogger.js";
 import { DebugManager } from "../debug/debugManager.js";
 import { ProgressionRules } from "./progression.js";
 import { SpellManager } from "./spellManager.js";
+import {
+  advanceSimulation,
+  resetBattleClock,
+  resetUnitsForBattle,
+  battleOutcome,
+} from "./battleSimulation.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -26,7 +32,6 @@ class GameManager {
     // 36 FPS for movement, animations update every 3rd tick = 12 FPS
     this.moveTimeStep = Math.round(1000 / 36); // ~28ms
     this.fixedTimeStep = this.moveTimeStep * 3; // Exactly 84ms (12 FPS)
-    this.accumulator = 0;
     this.moveAccumulator = 0;
     this.animationTickCounter = 0; // Counter for animation updates (every 3rd movement tick)
     this.isRunning = true;
@@ -402,68 +407,7 @@ class GameManager {
     this.deltaTime = timestamp - this.lastTime;
     this.lastTime = timestamp;
 
-    // Clamp deltaTime to prevent spiral of death and ensure determinism
-    const maxDelta = 200; // Max 200ms (~5 FPS minimum)
-    if (this.deltaTime > maxDelta) this.deltaTime = maxDelta;
-
-    this.accumulator += this.deltaTime;
-    this.moveAccumulator += this.deltaTime;
-
-    // Цикл для РУХУ та АНІМАЦІЙ (36 FPS, анімації кожен 3-й тік = 12 FPS)
-    while (this.moveAccumulator >= this.moveTimeStep) {
-      // Check if this is an animation tick (every 3rd tick)
-      const isAnimationTick = this.animationTickCounter % 3 === 0;
-
-      // Update animations every 3rd tick (12 FPS) - ALWAYS, even when paused
-      if (isAnimationTick) {
-        const allObjects = [
-          ...this.objectManager.objects,
-          ...this.objectManager.enemyObjects,
-        ];
-        // Sort for deterministic animation order
-        allObjects.sort((a, b) => a.id - b.id);
-        for (const obj of allObjects) {
-          if (obj.animator && !obj.animator.hasFinished) {
-            obj.animator.nextFrame();
-          }
-        }
-      }
-      this.animationTickCounter++;
-
-      if (!this.isPaused) {
-        // Log tick state for determinism debugging (only in debug mode)
-        if (this.debugMode) {
-          battleLogger.logTick(this, isAnimationTick);
-        }
-
-        // Магія героїв - детерміновано, лише на анімаційних тіках бою
-        if (isAnimationTick && this.isBattleInProgress && this.spellManager) {
-          this.spellManager.update();
-        }
-
-        // Pass isAnimationTick to actionManager so attacks only process on animation frames
-        this.actionManager.update(this.moveTimeStep, isAnimationTick);
-        this.objectManager.updateParticles(this.moveTimeStep);
-        this.objectManager.updateGridWithAllObjects();
-
-        // Check battle end deterministically every tick (instead of async setInterval)
-        if (this.isBattleInProgress && !this.battleEndProcessing) {
-          this.checkBattleEndDeterministic();
-        }
-      }
-      this.moveAccumulator -= this.moveTimeStep;
-      if (!this.isRunning) break;
-    }
-
-    // Effects update (12 FPS) - visual only, doesn't affect gameplay
-    while (this.accumulator >= this.fixedTimeStep) {
-      if (!this.isPaused) {
-        this.objectManager.updateAll(this.fixedTimeStep);
-      }
-
-      this.accumulator -= this.fixedTimeStep;
-      if (!this.isRunning) break;
-    }
+    advanceSimulation(this, this.deltaTime);
 
     this.render();
     requestAnimationFrame((t) => this.loop(t));
@@ -800,11 +744,6 @@ class GameManager {
     // Reset battle end processing flag
     this.battleEndProcessing = false;
 
-    // CRITICAL: Reset all timing counters for deterministic battle start
-    this.animationTickCounter = 0;
-    this.moveAccumulator = 0;
-    this.accumulator = 0;
-
     // Mark that battle is in progress
     this.isBattleInProgress = true;
 
@@ -845,6 +784,9 @@ class GameManager {
     await this.objectManager.synchronizeAfterTurn();
     console.log("Units synchronized. Starting game...");
 
+    // Тіки й анімації - з нуля саме зараз, після всіх очікувань (на паузі цикл їх крутить далі)
+    resetBattleClock(this);
+
     // Unpause the game - existing logic in update() will handle the rest
     this.isPaused = false;
 
@@ -865,44 +807,21 @@ class GameManager {
   // Deterministic battle end check - called every tick from game loop
   // This ensures both clients detect battle end on the exact same tick
   checkBattleEndDeterministic() {
-    // Also check that all particles have resolved (no projectiles in flight)
-    // This prevents ending battle while a killing projectile is still flying
-    if (this.objectManager.particles.length > 0) {
-      return; // Wait for all projectiles to land
-    }
-
-    const playerUnits = this.objectManager.objects.filter((obj) => !obj.isDead);
-    const enemyUnits = this.objectManager.enemyObjects.filter(
-      (obj) => !obj.isDead
-    );
-
-    // Check if one team has no units left
-    if (playerUnits.length === 0 || enemyUnits.length === 0) {
+    // Бій закінчено, коли в однієї сторони не лишилось юнітів і не летить жоден снаряд
+    const outcome = battleOutcome(this.objectManager);
+    if (outcome) {
       // Mark that we're processing battle end
       this.battleEndProcessing = true;
       this.isBattleInProgress = false;
 
       console.log(
-        `%c=== BATTLE ENDED (Deterministic) ===%c\nPlayer units: ${playerUnits.length}, Enemy units: ${enemyUnits.length}`,
+        `%c=== BATTLE ENDED (Deterministic) ===%c\nPlayer units: ${outcome.playerAlive}, Enemy units: ${outcome.enemyAlive}`,
         "color: red; font-weight: bold; font-size: 16px;",
         "color: white;"
       );
-
-      // Determine winner based on which array has survivors
-      let winnerId = null;
-
-      if (playerUnits.length > 0 && enemyUnits.length === 0) {
-        winnerId = "current_player"; // Current player wins
-        console.log(
-          "%cWINNER: current_player",
-          "color: green; font-weight: bold;"
-        );
-      } else if (enemyUnits.length > 0 && playerUnits.length === 0) {
-        winnerId = "other_player"; // Other player wins
-        console.log(
-          "%cWINNER: other_player",
-          "color: green; font-weight: bold;"
-        );
+      const winnerId = outcome.winnerId;
+      if (winnerId) {
+        console.log(`%cWINNER: ${winnerId}`, "color: green; font-weight: bold;");
       } else {
         console.log(
           "%cWARNING: Both teams destroyed! winnerId will be NULL",
@@ -1433,31 +1352,7 @@ class GameManager {
       battleLogger.reset();
     }
 
-    // Скидаємо стани для юнітів гравця
-    for (const unit of this.objectManager.objects) {
-      // Reset attack state for deterministic start
-      unit.attackCooldown = 0;
-      unit.isAttacking = false;
-      unit.attackTarget = null;
-      unit.attackDamageDealt = false;
-
-      if (unit.isRanged && unit.maxShots !== null) {
-        unit.refillShots();
-      }
-    }
-
-    // Скидаємо стани для юнітів ворога
-    for (const unit of this.objectManager.enemyObjects) {
-      // Reset attack state for deterministic start
-      unit.attackCooldown = 0;
-      unit.isAttacking = false;
-      unit.attackTarget = null;
-      unit.attackDamageDealt = false;
-
-      if (unit.isRanged && unit.maxShots !== null) {
-        unit.refillShots();
-      }
-    }
+    resetUnitsForBattle(this.objectManager);
 
     console.log("All units reset for battle start");
   }

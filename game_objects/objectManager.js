@@ -469,97 +469,7 @@ export class ObjectManager {
       const result = await response.json();
 
       if (result.success) {
-        // Clear current objects
-        this.objects = [];
-        this.enemyObjects = [];
-        this.unitGroups = {}; // Очищаємо групи
-        this.particles = []; // Clear particles
-        this.nextParticleId = 0; // Reset particle ID counter for determinism
-
-        // CRITICAL: Reset ID counter for deterministic IDs
-        resetObjectIdCounter();
-
-        // Прокачка обох гравців (покращення, герой, закляття)
-        this.playerProgress = ArmyProgress.fromSerialized(result.player_objects);
-        this.enemyProgress = ArmyProgress.fromSerialized(result.enemy_objects);
-
-        // Extract and merge groups from both players
-        const playerGroups = result.player_objects?._groups || {};
-        const enemyGroups = result.enemy_objects?._groups || {};
-
-        // Зберігаємо групи з числовими ключами (без префіксу)
-        for (const groupId in playerGroups) {
-          this.unitGroups[groupId] = playerGroups[groupId];
-        }
-        for (const groupId in enemyGroups) {
-          // Enemy groups з prefix 'e' для унікальності
-          this.unitGroups[`e${groupId}`] = enemyGroups[groupId];
-        }
-
-        // Convert new grouped format to flat array for processing
-        // Format: { unitType: [[col, row] or [col, row, groupId], ...], _groups: {...} }
-        const flattenGroupedObjects = (groupedData, isPlayer) => {
-          const flatArray = [];
-
-          const progress = isPlayer ? this.playerProgress : this.enemyProgress;
-          for (const storedType in groupedData) {
-            // Пропускаємо службові секції (_groups, _unlocked, _hero)
-            if (storedType.startsWith("_")) continue;
-            // Старі збереження: покращений тип означав, що всі такі юніти 2 рівня
-            // Перейменовані юніти: rider -> nomad (Кочівник)
-            let unitType = { rider: "nomad" }[storedType] || storedType;
-            if (progress.legacyUpgrades.includes(storedType)) {
-              unitType = this.configLoader.getLevel2Key?.(storedType) || storedType;
-            }
-
-            const positions = groupedData[storedType];
-            for (const pos of positions) {
-              const objData = {
-                unitType,
-                gridCol: pos[0],
-                gridRow: pos[1],
-                _isPlayer: isPlayer,
-              };
-
-              // Якщо є третій елемент - це groupId (зберігаємо як є)
-              if (pos.length >= 3 && pos[2] !== null) {
-                // Player groups - числовий ID, enemy groups - з prefix 'e'
-                objData.groupId = isPlayer ? pos[2] : `e${pos[2]}`;
-              }
-
-              flatArray.push(objData);
-            }
-          }
-          return flatArray;
-        };
-
-        const allObjects = [
-          ...flattenGroupedObjects(result.player_objects || {}, true),
-          ...flattenGroupedObjects(result.enemy_objects || {}, false),
-        ];
-
-        // Sort ALL objects by the same criteria for deterministic IDs
-        const sortByPosition = (a, b) => {
-          if (a.gridRow !== b.gridRow) return a.gridRow - b.gridRow;
-          if (a.gridCol !== b.gridCol) return a.gridCol - b.gridCol;
-          // Use unitType as final tiebreaker
-          return (a.unitType || "").localeCompare(b.unitType || "");
-        };
-
-        allObjects.sort(sortByPosition);
-
-        // Now create objects in global sorted order - IDs will be deterministic
-        for (const objData of allObjects) {
-          const targetArray = objData._isPlayer
-            ? this.objects
-            : this.enemyObjects;
-          await this.createObjectFromSerializedData(objData, targetArray);
-        }
-
-        console.log(
-          `Loaded ${this.objects.length} player objects and ${this.enemyObjects.length} enemy objects`
-        );
-
+        await this.loadFromData(result.player_objects, result.enemy_objects);
         console.log(
           `Objects loaded successfully: ${this.objects.length} player, ${this.enemyObjects.length} enemy`
         );
@@ -572,6 +482,103 @@ export class ObjectManager {
       console.error("Error loading objects:", error);
       return false;
     }
+  }
+
+  /**
+   * Створює юнітів обох гравців з даних БД (формат serializeObjectsForDB) у детермінованому
+   * порядку: однакові id і команди в обох клієнтів. Використовує й тест розсинхрону.
+   */
+  async loadFromData(playerObjects, enemyObjects) {
+    // Clear current objects
+    this.objects = [];
+    this.enemyObjects = [];
+    this.unitGroups = {}; // Очищаємо групи
+    this.particles = []; // Clear particles
+    this.nextParticleId = 0; // Reset particle ID counter for determinism
+
+    // CRITICAL: Reset ID counter for deterministic IDs
+    resetObjectIdCounter();
+
+    // Прокачка обох гравців (покращення, герой, закляття)
+    this.playerProgress = ArmyProgress.fromSerialized(playerObjects);
+    this.enemyProgress = ArmyProgress.fromSerialized(enemyObjects);
+
+    // Extract and merge groups from both players
+    const playerGroups = playerObjects?._groups || {};
+    const enemyGroups = enemyObjects?._groups || {};
+
+    // Зберігаємо групи з числовими ключами (без префіксу)
+    for (const groupId in playerGroups) {
+      this.unitGroups[groupId] = playerGroups[groupId];
+    }
+    for (const groupId in enemyGroups) {
+      // Enemy groups з prefix 'e' для унікальності
+      this.unitGroups[`e${groupId}`] = enemyGroups[groupId];
+    }
+
+    // Convert new grouped format to flat array for processing
+    // Format: { unitType: [[col, row] or [col, row, groupId], ...], _groups: {...} }
+    const flattenGroupedObjects = (groupedData, isPlayer) => {
+      const flatArray = [];
+
+      const progress = isPlayer ? this.playerProgress : this.enemyProgress;
+      for (const storedType in groupedData) {
+        // Пропускаємо службові секції (_groups, _unlocked, _hero)
+        if (storedType.startsWith("_")) continue;
+        // Старі збереження: покращений тип означав, що всі такі юніти 2 рівня
+        // Перейменовані юніти: rider -> nomad (Кочівник)
+        let unitType = { rider: "nomad" }[storedType] || storedType;
+        if (progress.legacyUpgrades.includes(storedType)) {
+          unitType = this.configLoader.getLevel2Key?.(storedType) || storedType;
+        }
+
+        const positions = groupedData[storedType];
+        for (const pos of positions) {
+          const objData = {
+            unitType,
+            gridCol: pos[0],
+            gridRow: pos[1],
+            _isPlayer: isPlayer,
+          };
+
+          // Якщо є третій елемент - це groupId (зберігаємо як є)
+          if (pos.length >= 3 && pos[2] !== null) {
+            // Player groups - числовий ID, enemy groups - з prefix 'e'
+            objData.groupId = isPlayer ? pos[2] : `e${pos[2]}`;
+          }
+
+          flatArray.push(objData);
+        }
+      }
+      return flatArray;
+    };
+
+    const allObjects = [
+      ...flattenGroupedObjects(playerObjects || {}, true),
+      ...flattenGroupedObjects(enemyObjects || {}, false),
+    ];
+
+    // Sort ALL objects by the same criteria for deterministic IDs
+    const sortByPosition = (a, b) => {
+      if (a.gridRow !== b.gridRow) return a.gridRow - b.gridRow;
+      if (a.gridCol !== b.gridCol) return a.gridCol - b.gridCol;
+      // Use unitType as final tiebreaker
+      return (a.unitType || "").localeCompare(b.unitType || "");
+    };
+
+    allObjects.sort(sortByPosition);
+
+    // Now create objects in global sorted order - IDs will be deterministic
+    for (const objData of allObjects) {
+      const targetArray = objData._isPlayer
+        ? this.objects
+        : this.enemyObjects;
+      await this.createObjectFromSerializedData(objData, targetArray);
+    }
+
+    console.log(
+      `Loaded ${this.objects.length} player objects and ${this.enemyObjects.length} enemy objects`
+    );
   }
 
   // Create object from serialized data using races config and lookup table
