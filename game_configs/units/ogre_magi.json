@@ -53,67 +53,12 @@
               "y": 154.0
             },
             "bulletPoint": null
-          },
-          {
-            "x": 544,
-            "y": 55,
-            "width": 43,
-            "height": 99,
-            "frameCenter": {
-              "x": 565.0,
-              "y": 154.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 403,
-            "y": 57,
-            "width": 45,
-            "height": 97,
-            "frameCenter": {
-              "x": 426.0,
-              "y": 154.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 266,
-            "y": 57,
-            "width": 45,
-            "height": 97,
-            "frameCenter": {
-              "x": 289.0,
-              "y": 154.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 154,
-            "y": 57,
-            "width": 45,
-            "height": 97,
-            "frameCenter": {
-              "x": 177.0,
-              "y": 154.0
-            },
-            "bulletPoint": null
           }
         ]
       },
       "move": {
         "name": "move",
         "frames": [
-          {
-            "x": 47,
-            "y": 216,
-            "width": 47,
-            "height": 87,
-            "frameCenter": {
-              "x": 69.0,
-              "y": 303.0
-            },
-            "bulletPoint": null
-          },
           {
             "x": 151,
             "y": 220,
@@ -188,6 +133,28 @@
             "frameCenter": {
               "x": 931.0,
               "y": 304.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 44,
+            "y": 346,
+            "width": 78,
+            "height": 82,
+            "frameCenter": {
+              "x": 79.0,
+              "y": 428.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 156,
+            "y": 343,
+            "width": 62,
+            "height": 83,
+            "frameCenter": {
+              "x": 175.0,
+              "y": 426.0
             },
             "bulletPoint": null
           }

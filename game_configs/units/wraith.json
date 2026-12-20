@@ -11,50 +11,6 @@
         "name": "idle",
         "frames": [
           {
-            "x": 17,
-            "y": 11,
-            "width": 40,
-            "height": 89,
-            "frameCenter": {
-              "x": 33.0,
-              "y": 100.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 79,
-            "y": 11,
-            "width": 39,
-            "height": 89,
-            "frameCenter": {
-              "x": 95.0,
-              "y": 100.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 133,
-            "y": 11,
-            "width": 40,
-            "height": 89,
-            "frameCenter": {
-              "x": 149.0,
-              "y": 99.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 194,
-            "y": 11,
-            "width": 39,
-            "height": 88,
-            "frameCenter": {
-              "x": 210.0,
-              "y": 99.0
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 276,
             "y": 11,
             "width": 34,
@@ -105,6 +61,39 @@
             "height": 90,
             "frameCenter": {
               "x": 521.0,
+              "y": 100.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 453,
+            "y": 10,
+            "width": 32,
+            "height": 91,
+            "frameCenter": {
+              "x": 468.0,
+              "y": 99.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 391,
+            "y": 10,
+            "width": 33,
+            "height": 91,
+            "frameCenter": {
+              "x": 406.0,
+              "y": 100.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 330,
+            "y": 11,
+            "width": 33,
+            "height": 90,
+            "frameCenter": {
+              "x": 345.0,
               "y": 100.0
             },
             "bulletPoint": null

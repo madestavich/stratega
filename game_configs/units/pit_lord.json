@@ -157,6 +157,28 @@
               "y": 912.0
             },
             "bulletPoint": null
+          },
+          {
+            "x": 140,
+            "y": 818,
+            "width": 73,
+            "height": 95,
+            "frameCenter": {
+              "x": 183.0,
+              "y": 913.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 285,
+            "y": 819,
+            "width": 70,
+            "height": 93,
+            "frameCenter": {
+              "x": 322.0,
+              "y": 912.0
+            },
+            "bulletPoint": null
           }
         ]
       },

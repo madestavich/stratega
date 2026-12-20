@@ -55,50 +55,6 @@
             "bulletPoint": null
           },
           {
-            "x": 506,
-            "y": 42,
-            "width": 42,
-            "height": 66,
-            "frameCenter": {
-              "x": 526.5,
-              "y": 108.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 612,
-            "y": 42,
-            "width": 46,
-            "height": 66,
-            "frameCenter": {
-              "x": 634.5,
-              "y": 108.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 506,
-            "y": 42,
-            "width": 42,
-            "height": 66,
-            "frameCenter": {
-              "x": 526.5,
-              "y": 108.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 402,
-            "y": 43,
-            "width": 38,
-            "height": 65,
-            "frameCenter": {
-              "x": 421.5,
-              "y": 108.0
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 267,
             "y": 42,
             "width": 38,
@@ -199,6 +155,17 @@
             "frameCenter": {
               "x": 828.5,
               "y": 202.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 20,
+            "y": 235,
+            "width": 53,
+            "height": 62,
+            "frameCenter": {
+              "x": 41.5,
+              "y": 297.0
             },
             "bulletPoint": null
           }

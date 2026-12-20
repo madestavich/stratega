@@ -42,6 +42,39 @@
               "y": 105.0
             },
             "bulletPoint": null
+          },
+          {
+            "x": 407,
+            "y": 21,
+            "width": 48,
+            "height": 84,
+            "frameCenter": {
+              "x": 434.0,
+              "y": 105.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 270,
+            "y": 21,
+            "width": 48,
+            "height": 84,
+            "frameCenter": {
+              "x": 297.0,
+              "y": 105.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 152,
+            "y": 21,
+            "width": 47,
+            "height": 84,
+            "frameCenter": {
+              "x": 178.0,
+              "y": 105.0
+            },
+            "bulletPoint": null
           }
         ]
       },

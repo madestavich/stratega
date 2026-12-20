@@ -55,23 +55,12 @@
             "bulletPoint": null
           },
           {
-            "x": 1169,
+            "x": 1540,
             "y": 23,
             "width": 91,
             "height": 94,
             "frameCenter": {
-              "x": 1215.0,
-              "y": 117.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 973,
-            "y": 23,
-            "width": 91,
-            "height": 94,
-            "frameCenter": {
-              "x": 1019.0,
+              "x": 1586.0,
               "y": 117.0
             },
             "bulletPoint": null

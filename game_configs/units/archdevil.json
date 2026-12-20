@@ -11,28 +11,6 @@
         "name": "idle",
         "frames": [
           {
-            "x": 14,
-            "y": 16,
-            "width": 45,
-            "height": 116,
-            "frameCenter": {
-              "x": 38.5,
-              "y": 132.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 73,
-            "y": 17,
-            "width": 56,
-            "height": 114,
-            "frameCenter": {
-              "x": 98.5,
-              "y": 131.0
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 141,
             "y": 19,
             "width": 55,
@@ -62,17 +40,6 @@
             "frameCenter": {
               "x": 300.5,
               "y": 131.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 344,
-            "y": 15,
-            "width": 43,
-            "height": 117,
-            "frameCenter": {
-              "x": 367.5,
-              "y": 132.0
             },
             "bulletPoint": null
           }

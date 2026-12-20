@@ -135,6 +135,17 @@
               "y": 206.0
             },
             "bulletPoint": null
+          },
+          {
+            "x": 124,
+            "y": 240,
+            "width": 53,
+            "height": 71,
+            "frameCenter": {
+              "x": 149.0,
+              "y": 310.0
+            },
+            "bulletPoint": null
           }
         ]
       },

@@ -44,35 +44,13 @@
             "bulletPoint": null
           },
           {
-            "x": 348,
-            "y": 38,
-            "width": 84,
-            "height": 112,
+            "x": 136,
+            "y": 37,
+            "width": 86,
+            "height": 113,
             "frameCenter": {
-              "x": 390.5,
-              "y": 147.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 448,
-            "y": 42,
-            "width": 83,
-            "height": 107,
-            "frameCenter": {
-              "x": 490.5,
-              "y": 148.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 554,
-            "y": 40,
-            "width": 85,
-            "height": 108,
-            "frameCenter": {
-              "x": 596.5,
-              "y": 147.0
+              "x": 178.5,
+              "y": 145.0
             },
             "bulletPoint": null
           }

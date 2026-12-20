@@ -42,50 +42,6 @@
               "y": 124.0
             },
             "bulletPoint": null
-          },
-          {
-            "x": 749,
-            "y": 15,
-            "width": 86,
-            "height": 111,
-            "frameCenter": {
-              "x": 791.0,
-              "y": 125.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 992,
-            "y": 4,
-            "width": 89,
-            "height": 121,
-            "frameCenter": {
-              "x": 1035.0,
-              "y": 122.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 1259,
-            "y": 8,
-            "width": 91,
-            "height": 116,
-            "frameCenter": {
-              "x": 1303.0,
-              "y": 121.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 1515,
-            "y": 10,
-            "width": 88,
-            "height": 117,
-            "frameCenter": {
-              "x": 1558.0,
-              "y": 125.0
-            },
-            "bulletPoint": null
           }
         ]
       },

@@ -11,17 +11,6 @@
         "name": "idle",
         "frames": [
           {
-            "x": 12,
-            "y": 10,
-            "width": 49,
-            "height": 94,
-            "frameCenter": {
-              "x": 39.0,
-              "y": 104.0
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 132,
             "y": 11,
             "width": 45,
@@ -55,45 +44,12 @@
             "bulletPoint": null
           },
           {
-            "x": 485,
+            "x": 242,
             "y": 12,
             "width": 46,
             "height": 93,
             "frameCenter": {
-              "x": 506.0,
-              "y": 105.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 588,
-            "y": 10,
-            "width": 42,
-            "height": 95,
-            "frameCenter": {
-              "x": 607.0,
-              "y": 105.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 685,
-            "y": 9,
-            "width": 43,
-            "height": 96,
-            "frameCenter": {
-              "x": 707.0,
-              "y": 105.0
-            },
-            "bulletPoint": null
-          },
-          {
-            "x": 754,
-            "y": 8,
-            "width": 46,
-            "height": 97,
-            "frameCenter": {
-              "x": 778.0,
+              "x": 265.0,
               "y": 105.0
             },
             "bulletPoint": null
@@ -104,23 +60,12 @@
         "name": "move",
         "frames": [
           {
-            "x": 8,
-            "y": 140,
-            "width": 51,
-            "height": 93,
-            "frameCenter": {
-              "x": 34.0,
-              "y": 233.0
-            },
-            "bulletPoint": null
-          },
-          {
             "x": 118,
             "y": 146,
             "width": 62,
             "height": 87,
             "frameCenter": {
-              "x": 152.0,
+              "x": 151.0,
               "y": 233.0
             },
             "bulletPoint": null
@@ -131,7 +76,7 @@
             "width": 50,
             "height": 97,
             "frameCenter": {
-              "x": 263.0,
+              "x": 262.0,
               "y": 236.0
             },
             "bulletPoint": null
@@ -142,7 +87,7 @@
             "width": 43,
             "height": 100,
             "frameCenter": {
-              "x": 390.0,
+              "x": 389.0,
               "y": 234.0
             },
             "bulletPoint": null
