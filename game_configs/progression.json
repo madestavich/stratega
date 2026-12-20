@@ -40,7 +40,12 @@
     "maxSkills": 8,
     "hireCost": 0,
     "firstCastSeconds": 2,
-    "castIntervalSeconds": 4
+    "castIntervalSeconds": 4,
+    "creatureSpecialty": {
+      "description": "Спеціальність на істоту (Heroes 3): юніт 1 і 2 рівня отримує +moveSpeed до швидкості (+1 у Heroes 3 × 2,5) і +percent% до атаки й захисту за кожні step рівнів героя, з округленням вгору; step - рівень істоти в Heroes 3, задається в heroes.json.",
+      "percent": 5,
+      "moveSpeed": 2.5
+    }
   },
   "magic": {
     "description": "Сила магії: шкода й лікування заклять; тривалість чар = 1 раунд (roundSeconds) за 1 очко сили. Рівні 1-2 доступні завжди, 3/4/5 - з Мудрістю Basic/Advanced/Expert. Навичка школи (Air/Earth/Fire/Water) здешевлює закляття і посилює ефект (Advanced/Expert).",

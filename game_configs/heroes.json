@@ -1,5 +1,5 @@
 {
-  "description": "Класи героїв (стартові первинні навички, шанс росту на рівнях 2-9 і 10+, вага вторинних навичок) взято з docs/heroes3. Герої - власні персонажі гри, по одному на клас.",
+  "description": "Класи героїв (стартові первинні навички, шанс росту на рівнях 2-9 і 10+, вага вторинних навичок) взято з docs/heroes3. Герої - власні персонажі гри, по три на клас: один зі спеціальністю на навичку, закляття чи золото, двоє - на істоту свого міста.",
   "classes": {
     "knight": {
       "name": "Knight",
@@ -721,6 +721,38 @@
       "startSpells": [],
       "portrait": "../sprites/heroes/portraits/yarema.png"
     },
+    "bogdan": {
+      "name": "Богдан",
+      "class": "knight",
+      "description": "Сам починав пікінером і досі щодня муштрує свій стрій.",
+      "specialty": {
+        "type": "creature",
+        "unit": "pikeman",
+        "step": 1
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/bogdan.png"
+    },
+    "lada": {
+      "name": "Лада",
+      "class": "knight",
+      "description": "Веде кінноту в атаку на чолі клина.",
+      "specialty": {
+        "type": "creature",
+        "unit": "cavalier",
+        "step": 6
+      },
+      "startSkills": {
+        "offense": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/lada.png"
+    },
     "dobrava": {
       "name": "Добрава",
       "class": "cleric",
@@ -739,131 +771,133 @@
       ],
       "portrait": "../sprites/heroes/portraits/dobrava.png"
     },
-    "myroslava": {
-      "name": "Мирослава",
-      "class": "ranger",
-      "description": "Знається на стрільбі. Стрільці під її началом б'ють точніше.",
+    "svitana": {
+      "name": "Світана",
+      "class": "cleric",
+      "description": "Вчить стрільців цілитися спокійно навіть під ударом.",
       "specialty": {
-        "type": "skill",
-        "skill": "archery",
-        "perLevel": 5
-      },
-      "startSkills": {
-        "archery": 1,
-        "resistance": 1
-      },
-      "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/myroslava.png"
-    },
-    "velymyr": {
-      "name": "Велимир",
-      "class": "druid",
-      "description": "Має великий запас мани і чаклує довше за інших.",
-      "specialty": {
-        "type": "skill",
-        "skill": "intelligence",
-        "perLevel": 5
-      },
-      "startSkills": {
-        "wisdom": 1,
-        "intelligence": 1
-      },
-      "startSpells": [
-        "stone_skin"
-      ],
-      "portrait": "../sprites/heroes/portraits/velymyr.png"
-    },
-    "ostap": {
-      "name": "Остап",
-      "class": "alchemist",
-      "description": "Будує оборону так, що військо стоїть до останнього.",
-      "specialty": {
-        "type": "skill",
-        "skill": "armorer",
-        "perLevel": 5
-      },
-      "startSkills": {
-        "armorer": 1,
-        "offense": 1
-      },
-      "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/ostap.png"
-    },
-    "zoryana": {
-      "name": "Зоряна",
-      "class": "wizard",
-      "description": "Сильна в бойовій магії, її закляття б'ють сильніше.",
-      "specialty": {
-        "type": "skill",
-        "skill": "sorcery",
-        "perLevel": 5
+        "type": "creature",
+        "unit": "archer",
+        "step": 2
       },
       "startSkills": {
         "wisdom": 1,
         "air_magic": 1
       },
       "startSpells": [
-        "magic_arrow"
+        "precision"
       ],
-      "portrait": "../sprites/heroes/portraits/zoryana.png"
+      "portrait": "../sprites/heroes/portraits/svitana.png"
     },
-    "zhar": {
-      "name": "Жар",
-      "class": "demoniac",
-      "description": "Вміє виторгувати золото там, де інші його не бачать.",
+    "svyatoslav": {
+      "name": "Святослав",
+      "class": "cleric",
+      "description": "Ченці під його проводом б'ють світлом сильніше.",
+      "specialty": {
+        "type": "creature",
+        "unit": "monk",
+        "step": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "bless"
+      ],
+      "portrait": "../sprites/heroes/portraits/svyatoslav.png"
+    },
+    "vyhor": {
+      "name": "Вихор",
+      "class": "planeswalker",
+      "description": "Мандрує світами і завжди повертається з трофеями.",
       "specialty": {
         "type": "gold",
         "percent": 15
       },
       "startSkills": {
         "offense": 1,
-        "estates": 1
+        "archery": 1
       },
       "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/zhar.png"
+      "portrait": "../sprites/heroes/portraits/vyhor.png"
     },
-    "ognyana": {
-      "name": "Огняна",
-      "class": "heretic",
-      "description": "Палить ворожі шеренги вогнем.",
+    "burevii": {
+      "name": "Буревій",
+      "class": "planeswalker",
+      "description": "Повітряні елементалі слухають його, як вітер слухає грозу.",
+      "specialty": {
+        "type": "creature",
+        "unit": "air_elemental",
+        "step": 2
+      },
+      "startSkills": {
+        "offense": 1,
+        "archery": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/burevii.png"
+    },
+    "kamin": {
+      "name": "Камінь",
+      "class": "planeswalker",
+      "description": "Сам наполовину камінь, тож земля в бою на його боці.",
+      "specialty": {
+        "type": "creature",
+        "unit": "earth_elemental",
+        "step": 5
+      },
+      "startSkills": {
+        "armorer": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/kamin.png"
+    },
+    "styha": {
+      "name": "Стиха",
+      "class": "elementalist",
+      "description": "Володіє всіма стихіями, найкраще - холодом.",
       "specialty": {
         "type": "spell",
-        "spell": "fireball",
+        "spell": "ice_bolt",
         "perLevel": 3
       },
       "startSkills": {
         "wisdom": 1,
-        "fire_magic": 1
+        "water_magic": 1
       },
       "startSpells": [
-        "bloodlust"
+        "magic_arrow"
       ],
-      "portrait": "../sprites/heroes/portraits/ognyana.png"
+      "portrait": "../sprites/heroes/portraits/styha.png"
     },
-    "mor": {
-      "name": "Мор",
-      "class": "death_knight",
-      "description": "Його військо не боїться ворожих заклять.",
+    "rosava": {
+      "name": "Росава",
+      "class": "elementalist",
+      "description": "Кличе фей тисячами, і жодна не відступає.",
       "specialty": {
-        "type": "skill",
-        "skill": "resistance",
-        "perLevel": 5
+        "type": "creature",
+        "unit": "pixie",
+        "step": 1
       },
       "startSkills": {
-        "resistance": 1,
-        "offense": 1
+        "wisdom": 1,
+        "air_magic": 1
       },
-      "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/mor.png"
+      "startSpells": [
+        "haste"
+      ],
+      "portrait": "../sprites/heroes/portraits/rosava.png"
     },
-    "navia": {
-      "name": "Навія",
-      "class": "necromancer",
-      "description": "Тиха чаклунка, чиї стріли ніколи не схибять.",
+    "zadum": {
+      "name": "Задум",
+      "class": "elementalist",
+      "description": "Читає думки і вчить цього своїх елементалів.",
       "specialty": {
-        "type": "spell",
-        "spell": "magic_arrow",
-        "perLevel": 3
+        "type": "creature",
+        "unit": "psychic_elemental",
+        "step": 6
       },
       "startSkills": {
         "wisdom": 1,
@@ -872,7 +906,7 @@
       "startSpells": [
         "slow"
       ],
-      "portrait": "../sprites/heroes/portraits/navia.png"
+      "portrait": "../sprites/heroes/portraits/zadum.png"
     },
     "voron": {
       "name": "Ворон",
@@ -889,6 +923,38 @@
       },
       "startSpells": [],
       "portrait": "../sprites/heroes/portraits/voron.png"
+    },
+    "chornoyar": {
+      "name": "Чорнояр",
+      "class": "overlord",
+      "description": "Виріс у печерах серед троглодитів і знає, як їх вести.",
+      "specialty": {
+        "type": "creature",
+        "unit": "troglodyte",
+        "step": 1
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/chornoyar.png"
+    },
+    "bui": {
+      "name": "Буй",
+      "class": "overlord",
+      "description": "Мінотаври поважають тільки силу, а він сильніший за них.",
+      "specialty": {
+        "type": "creature",
+        "unit": "minotaur",
+        "step": 5
+      },
+      "startSkills": {
+        "offense": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/bui.png"
     },
     "moroka": {
       "name": "Морока",
@@ -908,39 +974,41 @@
       ],
       "portrait": "../sprites/heroes/portraits/moroka.png"
     },
-    "tur": {
-      "name": "Тур",
-      "class": "barbarian",
-      "description": "Любить швидкі й нищівні удари.",
+    "zlata": {
+      "name": "Злата",
+      "class": "warlock",
+      "description": "Споглядачі бачать для неї все поле бою.",
       "specialty": {
-        "type": "skill",
-        "skill": "offense",
-        "perLevel": 5
+        "type": "creature",
+        "unit": "beholder",
+        "step": 3
       },
       "startSkills": {
-        "offense": 1,
-        "archery": 1
-      },
-      "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/tur.png"
-    },
-    "grim": {
-      "name": "Грім",
-      "class": "battle_mage",
-      "description": "Воїн, що б'є блискавками не гірше за меч.",
-      "specialty": {
-        "type": "spell",
-        "spell": "lightning_bolt",
-        "perLevel": 3
-      },
-      "startSkills": {
-        "offense": 1,
-        "air_magic": 1
+        "wisdom": 1,
+        "fire_magic": 1
       },
       "startSpells": [
-        "haste"
+        "curse"
       ],
-      "portrait": "../sprites/heroes/portraits/grim.png"
+      "portrait": "../sprites/heroes/portraits/zlata.png"
+    },
+    "otrut": {
+      "name": "Отрут",
+      "class": "warlock",
+      "description": "Вирощує мантикор і знає силу їхньої отрути.",
+      "specialty": {
+        "type": "creature",
+        "unit": "manticore",
+        "step": 6
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "shield"
+      ],
+      "portrait": "../sprites/heroes/portraits/otrut.png"
     },
     "vepr": {
       "name": "Вепр",
@@ -957,6 +1025,38 @@
       },
       "startSpells": [],
       "portrait": "../sprites/heroes/portraits/vepr.png"
+    },
+    "ryk": {
+      "name": "Рик",
+      "class": "beastmaster",
+      "description": "Гноли йдуть за ним крізь будь-яке болото.",
+      "specialty": {
+        "type": "creature",
+        "unit": "gnoll",
+        "step": 1
+      },
+      "startSkills": {
+        "armorer": 1,
+        "offense": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/ryk.png"
+    },
+    "zubr": {
+      "name": "Зубр",
+      "class": "beastmaster",
+      "description": "Приручив горгон, яких ніхто не міг утримати.",
+      "specialty": {
+        "type": "creature",
+        "unit": "gorgon",
+        "step": 5
+      },
+      "startSkills": {
+        "armorer": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/zubr.png"
     },
     "yagyna": {
       "name": "Ягина",
@@ -976,38 +1076,550 @@
       ],
       "portrait": "../sprites/heroes/portraits/yagyna.png"
     },
-    "vyhor": {
-      "name": "Вихор",
-      "class": "planeswalker",
-      "description": "Мандрує світами і завжди повертається з трофеями.",
+    "mara": {
+      "name": "Мара",
+      "class": "witch",
+      "description": "Ящіролюди вчаться в неї стріляти із засідки.",
       "specialty": {
-        "type": "gold",
-        "percent": 15
-      },
-      "startSkills": {
-        "offense": 1,
-        "archery": 1
-      },
-      "startSpells": [],
-      "portrait": "../sprites/heroes/portraits/vyhor.png"
-    },
-    "styha": {
-      "name": "Стиха",
-      "class": "elementalist",
-      "description": "Володіє всіма стихіями, найкраще - холодом.",
-      "specialty": {
-        "type": "spell",
-        "spell": "ice_bolt",
-        "perLevel": 3
+        "type": "creature",
+        "unit": "lizardman",
+        "step": 2
       },
       "startSkills": {
         "wisdom": 1,
         "water_magic": 1
       },
       "startSpells": [
+        "bless"
+      ],
+      "portrait": "../sprites/heroes/portraits/mara.png"
+    },
+    "vila": {
+      "name": "Віла",
+      "class": "witch",
+      "description": "Літає на віверні й веде за собою цілу зграю.",
+      "specialty": {
+        "type": "creature",
+        "unit": "wyvern",
+        "step": 6
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "slow"
+      ],
+      "portrait": "../sprites/heroes/portraits/vila.png"
+    },
+    "zhar": {
+      "name": "Жар",
+      "class": "demoniac",
+      "description": "Вміє виторгувати золото там, де інші його не бачать.",
+      "specialty": {
+        "type": "gold",
+        "percent": 15
+      },
+      "startSkills": {
+        "offense": 1,
+        "estates": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/zhar.png"
+    },
+    "pekun": {
+      "name": "Пекун",
+      "class": "demoniac",
+      "description": "Демони рвуться в бій, щойно він підніме руку.",
+      "specialty": {
+        "type": "creature",
+        "unit": "demon",
+        "step": 4
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/pekun.png"
+    },
+    "palii": {
+      "name": "Палій",
+      "class": "demoniac",
+      "description": "Ефріти вважають його рівним собі.",
+      "specialty": {
+        "type": "creature",
+        "unit": "efreeti",
+        "step": 6
+      },
+      "startSkills": {
+        "offense": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/palii.png"
+    },
+    "ognyana": {
+      "name": "Огняна",
+      "class": "heretic",
+      "description": "Палить ворожі шеренги вогнем.",
+      "specialty": {
+        "type": "spell",
+        "spell": "fireball",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "fire_magic": 1
+      },
+      "startSpells": [
+        "bloodlust"
+      ],
+      "portrait": "../sprites/heroes/portraits/ognyana.png"
+    },
+    "iskra": {
+      "name": "Іскра",
+      "class": "heretic",
+      "description": "Чорти снують довкола неї, як іскри навколо вогню.",
+      "specialty": {
+        "type": "creature",
+        "unit": "imp",
+        "step": 1
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "fire_magic": 1
+      },
+      "startSpells": [
+        "curse"
+      ],
+      "portrait": "../sprites/heroes/portraits/iskra.png"
+    },
+    "zharyna": {
+      "name": "Жарина",
+      "class": "heretic",
+      "description": "Вчить гогів кидати вогонь далі й точніше.",
+      "specialty": {
+        "type": "creature",
+        "unit": "gog",
+        "step": 2
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "fire_magic": 1
+      },
+      "startSpells": [
+        "bloodlust"
+      ],
+      "portrait": "../sprites/heroes/portraits/zharyna.png"
+    },
+    "mor": {
+      "name": "Мор",
+      "class": "death_knight",
+      "description": "Його військо не боїться ворожих заклять.",
+      "specialty": {
+        "type": "skill",
+        "skill": "resistance",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "resistance": 1,
+        "offense": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/mor.png"
+    },
+    "chornogor": {
+      "name": "Чорногор",
+      "class": "death_knight",
+      "description": "Командує чорними лицарями, що служили йому ще за життя.",
+      "specialty": {
+        "type": "creature",
+        "unit": "black_knight",
+        "step": 6
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/chornogor.png"
+    },
+    "upyr": {
+      "name": "Упир",
+      "class": "death_knight",
+      "description": "Найстарший з вампірів, і молодші коряться йому.",
+      "specialty": {
+        "type": "creature",
+        "unit": "vampire",
+        "step": 4
+      },
+      "startSkills": {
+        "offense": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/upyr.png"
+    },
+    "navia": {
+      "name": "Навія",
+      "class": "necromancer",
+      "description": "Тиха чаклунка, чиї стріли ніколи не схибять.",
+      "specialty": {
+        "type": "spell",
+        "spell": "magic_arrow",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "slow"
+      ],
+      "portrait": "../sprites/heroes/portraits/navia.png"
+    },
+    "kistiak": {
+      "name": "Кістяк",
+      "class": "necromancer",
+      "description": "Його скелети тримають стрій, як живе військо.",
+      "specialty": {
+        "type": "creature",
+        "unit": "skeleton",
+        "step": 1
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "shield"
+      ],
+      "portrait": "../sprites/heroes/portraits/kistiak.png"
+    },
+    "marena": {
+      "name": "Марена",
+      "class": "necromancer",
+      "description": "Учениця личів, що й сама стала однією з них.",
+      "specialty": {
+        "type": "creature",
+        "unit": "lich",
+        "step": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "stone_skin"
+      ],
+      "portrait": "../sprites/heroes/portraits/marena.png"
+    },
+    "myroslava": {
+      "name": "Мирослава",
+      "class": "ranger",
+      "description": "Знається на стрільбі. Стрільці під її началом б'ють точніше.",
+      "specialty": {
+        "type": "skill",
+        "skill": "archery",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "archery": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/myroslava.png"
+    },
+    "yasen": {
+      "name": "Ясен",
+      "class": "ranger",
+      "description": "Ельфи-лучники вчилися в нього змалку.",
+      "specialty": {
+        "type": "creature",
+        "unit": "wood_elf",
+        "step": 3
+      },
+      "startSkills": {
+        "archery": 1,
+        "offense": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/yasen.png"
+    },
+    "lisovytsia": {
+      "name": "Лісовиця",
+      "class": "ranger",
+      "description": "Єдинороги підпускають до себе тільки її.",
+      "specialty": {
+        "type": "creature",
+        "unit": "unicorn",
+        "step": 6
+      },
+      "startSkills": {
+        "armorer": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/lisovytsia.png"
+    },
+    "velymyr": {
+      "name": "Велимир",
+      "class": "druid",
+      "description": "Має великий запас мани і чаклує довше за інших.",
+      "specialty": {
+        "type": "skill",
+        "skill": "intelligence",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "intelligence": 1
+      },
+      "startSpells": [
+        "stone_skin"
+      ],
+      "portrait": "../sprites/heroes/portraits/velymyr.png"
+    },
+    "kremin": {
+      "name": "Кремінь",
+      "class": "druid",
+      "description": "Веде гномів упертістю, якої в нього більше, ніж у них.",
+      "specialty": {
+        "type": "creature",
+        "unit": "dwarf",
+        "step": 2
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "earth_magic": 1
+      },
+      "startSpells": [
+        "shield"
+      ],
+      "portrait": "../sprites/heroes/portraits/kremin.png"
+    },
+    "dibrova": {
+      "name": "Діброва",
+      "class": "druid",
+      "description": "Дендроїди прокидаються, коли вона кличе ліс.",
+      "specialty": {
+        "type": "creature",
+        "unit": "dendroid_guard",
+        "step": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "bless"
+      ],
+      "portrait": "../sprites/heroes/portraits/dibrova.png"
+    },
+    "tur": {
+      "name": "Тур",
+      "class": "barbarian",
+      "description": "Любить швидкі й нищівні удари.",
+      "specialty": {
+        "type": "skill",
+        "skill": "offense",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "offense": 1,
+        "archery": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/tur.png"
+    },
+    "vovchytsia": {
+      "name": "Вовчиця",
+      "class": "barbarian",
+      "description": "Мчить на вовку попереду своїх вершників.",
+      "specialty": {
+        "type": "creature",
+        "unit": "wolf_rider",
+        "step": 2
+      },
+      "startSkills": {
+        "offense": 1,
+        "armorer": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/vovchytsia.png"
+    },
+    "velet": {
+      "name": "Велет",
+      "class": "barbarian",
+      "description": "Бегемоти визнають його ватажком зграї.",
+      "specialty": {
+        "type": "creature",
+        "unit": "behemoth",
+        "step": 7
+      },
+      "startSkills": {
+        "offense": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/velet.png"
+    },
+    "grim": {
+      "name": "Грім",
+      "class": "battle_mage",
+      "description": "Воїн, що б'є блискавками не гірше за меч.",
+      "specialty": {
+        "type": "spell",
+        "spell": "lightning_bolt",
+        "perLevel": 3
+      },
+      "startSkills": {
+        "offense": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
+        "haste"
+      ],
+      "portrait": "../sprites/heroes/portraits/grim.png"
+    },
+    "hart": {
+      "name": "Гарт",
+      "class": "battle_mage",
+      "description": "Орки-метальники під його началом не знають промаху.",
+      "specialty": {
+        "type": "creature",
+        "unit": "orc",
+        "step": 3
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
+        "precision"
+      ],
+      "portrait": "../sprites/heroes/portraits/hart.png"
+    },
+    "bryla": {
+      "name": "Брила",
+      "class": "battle_mage",
+      "description": "Огри слухаються його, бо він б'є сильніше за них.",
+      "specialty": {
+        "type": "creature",
+        "unit": "ogre",
+        "step": 4
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "fire_magic": 1
+      },
+      "startSpells": [
+        "bloodlust"
+      ],
+      "portrait": "../sprites/heroes/portraits/bryla.png"
+    },
+    "ostap": {
+      "name": "Остап",
+      "class": "alchemist",
+      "description": "Будує оборону так, що військо стоїть до останнього.",
+      "specialty": {
+        "type": "skill",
+        "skill": "armorer",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "armorer": 1,
+        "offense": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/ostap.png"
+    },
+    "koval": {
+      "name": "Коваль",
+      "class": "alchemist",
+      "description": "Сам кує й оживляє своїх големів.",
+      "specialty": {
+        "type": "creature",
+        "unit": "stone_golem",
+        "step": 3
+      },
+      "startSkills": {
+        "armorer": 1,
+        "offense": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/koval.png"
+    },
+    "berehynia": {
+      "name": "Берегиня",
+      "class": "alchemist",
+      "description": "Наги вартують її скарбниці й ідуть за нею в бій.",
+      "specialty": {
+        "type": "creature",
+        "unit": "naga",
+        "step": 6
+      },
+      "startSkills": {
+        "armorer": 1,
+        "resistance": 1
+      },
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/berehynia.png"
+    },
+    "zoryana": {
+      "name": "Зоряна",
+      "class": "wizard",
+      "description": "Сильна в бойовій магії, її закляття б'ють сильніше.",
+      "specialty": {
+        "type": "skill",
+        "skill": "sorcery",
+        "perLevel": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
         "magic_arrow"
       ],
-      "portrait": "../sprites/heroes/portraits/styha.png"
+      "portrait": "../sprites/heroes/portraits/zoryana.png"
+    },
+    "mudran": {
+      "name": "Мудрань",
+      "class": "wizard",
+      "description": "Навчив гремлінів не тільки лагодити, а й воювати.",
+      "specialty": {
+        "type": "creature",
+        "unit": "gremlin",
+        "step": 1
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "air_magic": 1
+      },
+      "startSpells": [
+        "haste"
+      ],
+      "portrait": "../sprites/heroes/portraits/mudran.png"
+    },
+    "mriia": {
+      "name": "Мрія",
+      "class": "wizard",
+      "description": "Звільнила джина, і тепер джини служать їй із вдячності.",
+      "specialty": {
+        "type": "creature",
+        "unit": "genie",
+        "step": 5
+      },
+      "startSkills": {
+        "wisdom": 1,
+        "water_magic": 1
+      },
+      "startSpells": [
+        "bless"
+      ],
+      "portrait": "../sprites/heroes/portraits/mriia.png"
     }
   }
 }

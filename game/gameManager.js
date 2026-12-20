@@ -169,6 +169,7 @@ class GameManager {
         ? "https://madestavich.github.io/stratega"
         : ""
     );
+    this.progressionRules.setRaces(this.configLoader.racesConfig);
     this.objectManager.rules = this.progressionRules;
     await this.objectManager.effectManager.loadEffectsConfig();
     await this.objectManager.initializeGame();

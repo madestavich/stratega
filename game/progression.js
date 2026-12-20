@@ -61,6 +61,38 @@ export class ProgressionRules {
     this.upgrade = this.progression.unitUpgrade || {};
     this.heroRules = this.progression.hero || {};
     this.magic = this.progression.magic || {};
+    this.unitNames = {}; // ключ юніта 1 рівня → [назва 1 рівня, назва 2 рівня]
+  }
+
+  /** Назви істот для тексту спеціальностей (races.json) */
+  setRaces(races) {
+    const format = (key) =>
+      key
+        .split("_")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+    const add = (units) => {
+      for (const [key, unit] of Object.entries(units || {})) {
+        this.unitNames[key] = [format(key), unit.upgrade?.name || null];
+      }
+    };
+    for (const [race, data] of Object.entries(races || {})) {
+      if (race === "war_machines") add(data);
+      else Object.values(data.units || {}).forEach(add);
+    }
+  }
+
+  /**
+   * Бонус спеціальності на істоту, як у Heroes 3: юніт 1 і 2 рівня отримує +1 до швидкості
+   * і +5% до атаки й захисту за кожні step рівнів героя (step - рівень істоти в Heroes 3),
+   * з округленням вгору. Повертає null, якщо спеціальність не на цей юніт.
+   */
+  creatureBonus(heroStats, unitKey) {
+    const spec = heroStats?.specialty;
+    if (spec?.type !== "creature" || spec.unit !== unitKey) return null;
+    const rules = this.heroRules.creatureSpecialty || {};
+    const steps = Math.ceil((heroStats.level || 1) / (spec.step || 1));
+    return { percent: (rules.percent ?? 5) * steps, moveSpeed: rules.moveSpeed ?? 2.5 };
   }
 
   static async load(baseUrl = "") {
@@ -334,6 +366,13 @@ export class ProgressionRules {
       return `${name}: +${s.perLevel ?? 3}% до сили закляття за кожен рівень героя`;
     }
     if (s.type === "gold") return `+${s.percent ?? 15}% до доходу за раунд`;
+    if (s.type === "creature") {
+      const names = (this.unitNames[s.unit] || [s.unit]).filter(Boolean).join(" і ");
+      const percent = this.heroRules.creatureSpecialty?.percent ?? 5;
+      const step = s.step || 1;
+      const every = step === 1 ? "кожен рівень" : `кожні ${step} ${step < 5 ? "рівні" : "рівнів"}`;
+      return `${names}: +1 до швидкості, +${percent}% до атаки й захисту за ${every} героя`;
+    }
     return s.text || "";
   }
 
@@ -381,6 +420,13 @@ export class ProgressionRules {
    */
   applyHeroBonuses(cfg, heroStats) {
     if (!heroStats) return cfg;
+    // Спеціальність на істоту - від власних атаки й захисту юніта, до бонусу героя
+    const creature = this.creatureBonus(heroStats, cfg.objectType);
+    if (creature) {
+      cfg.attack = (cfg.attack || 0) + Math.ceil(((cfg.attack || 0) * creature.percent) / 100);
+      cfg.defense = (cfg.defense || 0) + Math.ceil(((cfg.defense || 0) * creature.percent) / 100);
+      if (cfg.moveSpeed !== undefined) cfg.moveSpeed = round1(cfg.moveSpeed + creature.moveSpeed);
+    }
     cfg.attack = (cfg.attack || 0) + heroStats.attack;
     cfg.defense = (cfg.defense || 0) + heroStats.defense;
     const offense = this.skillEffect(heroStats, "offense");
