@@ -174,6 +174,7 @@ game_rooms (
 ## Development Tools
 
 - **Animation Editor**: `redactor/redactor.html` - візуальний редактор анімацій спрайтів: фракція → список юнітів (з races.json, під базовим юнітом його спрайт 2 рівня `upgrade.spriteKey`), клік відкриває конфіг, Save Config пише прямо в `/game_configs/units/<key>.json`
+- **Animation Gallery**: `redactor/animation_gallery.html` - перевірка якості анімацій: фракція → усі її юніти (з 2 рівнем) на одній сторінці грають одну обрану анімацію одночасно (12 FPS, як у грі); під юнітом видно, якщо анімація запасна або її немає
 - **Stats Editor**: `redactor/unit_stats_redactor.html` - редактор характеристик юнітів
 - **Debug Mode**: Клавіша ` для включення режиму налагодження з візуалізацією сітки
 - **Auto-deployment**: `deploy.js` script для автоматичного деплою на cPanel

@@ -16,8 +16,8 @@
             "width": 44,
             "height": 88,
             "frameCenter": {
-              "x": 712,
-              "y": 99
+              "x": 712.0,
+              "y": 98.0
             },
             "bulletPoint": null
           },
@@ -27,8 +27,8 @@
             "width": 43,
             "height": 88,
             "frameCenter": {
-              "x": 833,
-              "y": 99
+              "x": 832.0,
+              "y": 98.0
             },
             "bulletPoint": null
           },
@@ -38,8 +38,8 @@
             "width": 42,
             "height": 88,
             "frameCenter": {
-              "x": 963,
-              "y": 99
+              "x": 962.0,
+              "y": 98.0
             },
             "bulletPoint": null
           },
@@ -49,8 +49,30 @@
             "width": 41,
             "height": 88,
             "frameCenter": {
-              "x": 1092,
-              "y": 99
+              "x": 1091.0,
+              "y": 98.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 942,
+            "y": 11,
+            "width": 42,
+            "height": 88,
+            "frameCenter": {
+              "x": 962.0,
+              "y": 98.0
+            },
+            "bulletPoint": null
+          },
+          {
+            "x": 811,
+            "y": 11,
+            "width": 43,
+            "height": 88,
+            "frameCenter": {
+              "x": 832.0,
+              "y": 98.0
             },
             "bulletPoint": null
           }
@@ -65,8 +87,8 @@
             "width": 91,
             "height": 76,
             "frameCenter": {
-              "x": 299,
-              "y": 234
+              "x": 306.0,
+              "y": 234.0
             },
             "bulletPoint": null
           },
@@ -76,8 +98,8 @@
             "width": 95,
             "height": 88,
             "frameCenter": {
-              "x": 433,
-              "y": 239
+              "x": 442.0,
+              "y": 239.0
             },
             "bulletPoint": null
           },
@@ -87,8 +109,8 @@
             "width": 80,
             "height": 98,
             "frameCenter": {
-              "x": 577,
-              "y": 242
+              "x": 585.0,
+              "y": 242.0
             },
             "bulletPoint": null
           },
@@ -98,8 +120,8 @@
             "width": 67,
             "height": 97,
             "frameCenter": {
-              "x": 705,
-              "y": 238
+              "x": 709.0,
+              "y": 238.0
             },
             "bulletPoint": null
           },
@@ -109,8 +131,8 @@
             "width": 68,
             "height": 85,
             "frameCenter": {
-              "x": 829,
-              "y": 235
+              "x": 830.0,
+              "y": 235.0
             },
             "bulletPoint": null
           },
@@ -120,8 +142,8 @@
             "width": 87,
             "height": 82,
             "frameCenter": {
-              "x": 953,
-              "y": 232
+              "x": 960.0,
+              "y": 232.0
             },
             "bulletPoint": null
           },
@@ -131,8 +153,8 @@
             "width": 81,
             "height": 79,
             "frameCenter": {
-              "x": 1085,
-              "y": 235
+              "x": 1089.0,
+              "y": 235.0
             },
             "bulletPoint": null
           }
@@ -147,8 +169,8 @@
             "width": 76,
             "height": 74,
             "frameCenter": {
-              "x": 35,
-              "y": 511
+              "x": 45.0,
+              "y": 511.0
             },
             "bulletPoint": null
           },
@@ -158,8 +180,8 @@
             "width": 80,
             "height": 78,
             "frameCenter": {
-              "x": 177,
-              "y": 501
+              "x": 189.0,
+              "y": 501.0
             },
             "bulletPoint": null
           },
@@ -169,8 +191,8 @@
             "width": 78,
             "height": 84,
             "frameCenter": {
-              "x": 316,
-              "y": 495
+              "x": 318.0,
+              "y": 494.0
             },
             "bulletPoint": null
           },
@@ -180,8 +202,8 @@
             "width": 68,
             "height": 91,
             "frameCenter": {
-              "x": 447,
-              "y": 506
+              "x": 457.0,
+              "y": 506.0
             },
             "bulletPoint": null
           },
@@ -191,8 +213,8 @@
             "width": 68,
             "height": 81,
             "frameCenter": {
-              "x": 602,
-              "y": 514
+              "x": 607.0,
+              "y": 514.0
             },
             "bulletPoint": null
           },
@@ -202,8 +224,8 @@
             "width": 86,
             "height": 81,
             "frameCenter": {
-              "x": 726,
-              "y": 513
+              "x": 729.0,
+              "y": 513.0
             },
             "bulletPoint": null
           },
@@ -213,8 +235,8 @@
             "width": 88,
             "height": 79,
             "frameCenter": {
-              "x": 843,
-              "y": 508
+              "x": 843.0,
+              "y": 508.0
             },
             "bulletPoint": null
           },
@@ -224,8 +246,8 @@
             "width": 92,
             "height": 85,
             "frameCenter": {
-              "x": 963,
-              "y": 509
+              "x": 964.0,
+              "y": 509.0
             },
             "bulletPoint": null
           },
@@ -235,8 +257,8 @@
             "width": 83,
             "height": 96,
             "frameCenter": {
-              "x": 1084,
-              "y": 509
+              "x": 1085.0,
+              "y": 508.0
             },
             "bulletPoint": null
           },
@@ -246,8 +268,8 @@
             "width": 84,
             "height": 95,
             "frameCenter": {
-              "x": 1209,
-              "y": 513
+              "x": 1208.0,
+              "y": 513.0
             },
             "bulletPoint": null
           }
@@ -262,8 +284,8 @@
             "width": 63,
             "height": 86,
             "frameCenter": {
-              "x": 57,
-              "y": 1028
+              "x": 63.0,
+              "y": 1027.0
             },
             "bulletPoint": null
           },
@@ -273,8 +295,8 @@
             "width": 100,
             "height": 88,
             "frameCenter": {
-              "x": 181,
-              "y": 1031
+              "x": 197.0,
+              "y": 1031.0
             },
             "bulletPoint": null
           },
@@ -284,8 +306,8 @@
             "width": 113,
             "height": 85,
             "frameCenter": {
-              "x": 315,
-              "y": 1032
+              "x": 323.0,
+              "y": 1032.0
             },
             "bulletPoint": null
           },
@@ -295,8 +317,8 @@
             "width": 97,
             "height": 79,
             "frameCenter": {
-              "x": 456,
-              "y": 1033
+              "x": 457.0,
+              "y": 1033.0
             },
             "bulletPoint": null
           },
@@ -306,8 +328,8 @@
             "width": 66,
             "height": 69,
             "frameCenter": {
-              "x": 595,
-              "y": 1032
+              "x": 599.0,
+              "y": 1032.0
             },
             "bulletPoint": null
           },
@@ -317,8 +339,8 @@
             "width": 52,
             "height": 57,
             "frameCenter": {
-              "x": 717,
-              "y": 1031
+              "x": 724.0,
+              "y": 1031.0
             },
             "bulletPoint": null
           },
@@ -328,8 +350,8 @@
             "width": 42,
             "height": 38,
             "frameCenter": {
-              "x": 838,
-              "y": 1030
+              "x": 842.0,
+              "y": 1030.0
             },
             "bulletPoint": null
           }
@@ -340,12 +362,12 @@
         "frames": [
           {
             "x": 1158,
-            "y": 603,
+            "y": 606.0,
             "width": 58,
-            "height": 64,
+            "height": 58,
             "frameCenter": {
-              "x": 1187,
-              "y": 635
+              "x": 1187.0,
+              "y": 664.0
             },
             "bulletPoint": null
           }
