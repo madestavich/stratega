@@ -11,6 +11,7 @@ import { battleLogger } from "./battleLogger.js";
 import { DebugManager } from "../debug/debugManager.js";
 import { ProgressionRules } from "./progression.js";
 import { SpellManager } from "./spellManager.js";
+import { PerkSystem } from "./perks.js";
 import {
   advanceSimulation,
   resetBattleClock,
@@ -173,6 +174,12 @@ class GameManager {
     );
     this.progressionRules.setRaces(this.configLoader.racesConfig);
     this.objectManager.rules = this.progressionRules;
+    // Перки істот з довідника (game_configs/perks.json)
+    this.perkSystem = await PerkSystem.load(
+      window.location.hostname.includes("github.io") ? "https://madestavich.github.io/stratega" : ""
+    );
+    this.perkSystem.gameManager = this;
+    this.objectManager.perks = this.perkSystem;
     await this.objectManager.effectManager.loadEffectsConfig();
     await this.objectManager.initializeGame();
 
@@ -786,6 +793,7 @@ class GameManager {
 
     // Герої готуються кастувати (мана повна на початку кожного бою)
     this.spellManager.startBattle();
+    this.perkSystem?.startBattle();
 
     // Flag to prevent multiple battle end calls
     this.battleEndProcessing = false;

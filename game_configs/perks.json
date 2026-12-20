@@ -1,0 +1,829 @@
+{
+  "description": "Особливості істот з docs/heroes3/creatures.md, переведені в бій у реальному часі. 'Шанс' замінено детермінованим лічильником ударів (every: кожен N-й удар), щоб бій був однаковий в обох гравців. Див. game/perks.js.",
+  "units": {
+    "angel": [
+      {
+        "type": "hates",
+        "targets": [
+          "devil",
+          "archdevil"
+        ],
+        "bonus": 50
+      }
+    ],
+    "archangel": [
+      {
+        "type": "hates",
+        "targets": [
+          "devil",
+          "archdevil"
+        ],
+        "bonus": 50
+      }
+    ],
+    "devil": [
+      {
+        "type": "hates",
+        "targets": [
+          "angel",
+          "archangel"
+        ],
+        "bonus": 50
+      }
+    ],
+    "archdevil": [
+      {
+        "type": "hates",
+        "targets": [
+          "angel",
+          "archangel"
+        ],
+        "bonus": 50
+      }
+    ],
+    "genie": [
+      {
+        "type": "hates",
+        "targets": [
+          "efreeti",
+          "efreet_sultan"
+        ],
+        "bonus": 50
+      }
+    ],
+    "master_genie": [
+      {
+        "type": "hates",
+        "targets": [
+          "efreeti",
+          "efreet_sultan"
+        ],
+        "bonus": 50
+      }
+    ],
+    "efreeti": [
+      {
+        "type": "hates",
+        "targets": [
+          "genie",
+          "master_genie"
+        ],
+        "bonus": 50
+      },
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      }
+    ],
+    "efreet_sultan": [
+      {
+        "type": "hates",
+        "targets": [
+          "genie",
+          "master_genie"
+        ],
+        "bonus": 50
+      },
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      },
+      {
+        "type": "fireShield",
+        "percent": 20
+      }
+    ],
+    "titan": [
+      {
+        "type": "hates",
+        "targets": [
+          "black_dragon"
+        ],
+        "bonus": 50
+      },
+      {
+        "type": "tag",
+        "tag": "mindImmune"
+      }
+    ],
+    "black_dragon": [
+      {
+        "type": "hates",
+        "targets": [
+          "titan"
+        ],
+        "bonus": 50
+      },
+      {
+        "type": "spellImmune",
+        "maxLevel": 5
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "cavalier": [
+      {
+        "type": "jousting",
+        "perCell": 5
+      }
+    ],
+    "champion": [
+      {
+        "type": "jousting",
+        "perCell": 5
+      }
+    ],
+    "pikeman": [
+      {
+        "type": "joustImmune"
+      }
+    ],
+    "halberdier": [
+      {
+        "type": "joustImmune"
+      }
+    ],
+    "behemoth": [
+      {
+        "type": "ignoreDefense",
+        "percent": 40
+      }
+    ],
+    "ancient_behemoth": [
+      {
+        "type": "ignoreDefense",
+        "percent": 80
+      }
+    ],
+    "dwarf": [
+      {
+        "type": "spellResist",
+        "percent": 20
+      }
+    ],
+    "crystal_dragon": [
+      {
+        "type": "spellResist",
+        "percent": 20
+      }
+    ],
+    "battle_dwarf": [
+      {
+        "type": "spellResist",
+        "percent": 40
+      }
+    ],
+    "stone_golem": [
+      {
+        "type": "spellResist",
+        "percent": 50
+      },
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "iron_golem": [
+      {
+        "type": "spellResist",
+        "percent": 75
+      },
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "gold_golem": [
+      {
+        "type": "spellResist",
+        "percent": 85
+      },
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "diamond_golem": [
+      {
+        "type": "spellResist",
+        "percent": 95
+      },
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "stone_gargoyle": [
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "obsidian_gargoyle": [
+      {
+        "type": "tag",
+        "tag": "unliving"
+      }
+    ],
+    "unicorn": [
+      {
+        "type": "resistAura",
+        "percent": 20,
+        "radius": 3
+      },
+      {
+        "type": "onHit",
+        "effect": "blind",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "war_unicorn": [
+      {
+        "type": "resistAura",
+        "percent": 20,
+        "radius": 3
+      },
+      {
+        "type": "onHit",
+        "effect": "blind",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "red_dragon": [
+      {
+        "type": "spellImmune",
+        "maxLevel": 3
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "green_dragon": [
+      {
+        "type": "spellImmune",
+        "maxLevel": 3
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "azure_dragon": [
+      {
+        "type": "spellImmune",
+        "maxLevel": 3
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "gold_dragon": [
+      {
+        "type": "spellImmune",
+        "maxLevel": 4
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "magic_elemental": [
+      {
+        "type": "spellImmune",
+        "maxLevel": 5
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      },
+      {
+        "type": "attackAllAdjacent"
+      }
+    ],
+    "firebird": [
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "phoenix": [
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      },
+      {
+        "type": "breath"
+      }
+    ],
+    "air_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "meteor_shower"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "lightning_bolt",
+          "chain_lightning"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "earth_elemental",
+          "magma_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "storm_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "meteor_shower"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "lightning_bolt",
+          "chain_lightning"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "earth_elemental",
+          "magma_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "fire_elemental": [
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "ice_bolt",
+          "frost_ring"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "water_elemental",
+          "ice_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "energy_elemental": [
+      {
+        "type": "spellImmune",
+        "school": "fire"
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "ice_bolt",
+          "frost_ring"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "water_elemental",
+          "ice_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "water_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "ice_bolt",
+          "frost_ring"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "fireball",
+          "inferno"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "fire_elemental",
+          "energy_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "ice_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "ice_bolt",
+          "frost_ring"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "fireball",
+          "inferno"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "fire_elemental",
+          "energy_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "earth_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "lightning_bolt",
+          "chain_lightning"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "meteor_shower"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "air_elemental",
+          "storm_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "magma_elemental": [
+      {
+        "type": "spellImmune",
+        "spells": [
+          "lightning_bolt",
+          "chain_lightning"
+        ]
+      },
+      {
+        "type": "spellVulnerable",
+        "spells": [
+          "meteor_shower"
+        ],
+        "multiplier": 2
+      },
+      {
+        "type": "hates",
+        "targets": [
+          "air_elemental",
+          "storm_elemental"
+        ],
+        "bonus": 100
+      },
+      {
+        "type": "tag",
+        "tag": "elemental"
+      }
+    ],
+    "psychic_elemental": [
+      {
+        "type": "tag",
+        "tag": "elemental"
+      },
+      {
+        "type": "attackAllAdjacent"
+      }
+    ],
+    "rust_dragon": [
+      {
+        "type": "breath"
+      },
+      {
+        "type": "onHit",
+        "effect": "acid",
+        "every": 1,
+        "defense": 3
+      }
+    ],
+    "hydra": [
+      {
+        "type": "attackAllAdjacent"
+      }
+    ],
+    "chaos_hydra": [
+      {
+        "type": "attackAllAdjacent"
+      }
+    ],
+    "cerberus": [
+      {
+        "type": "threeHeads"
+      }
+    ],
+    "wight": [
+      {
+        "type": "regeneration",
+        "percent": 10
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "wraith": [
+      {
+        "type": "regeneration",
+        "percent": 10
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "troll": [
+      {
+        "type": "regeneration",
+        "percent": 10
+      }
+    ],
+    "vampire_lord": [
+      {
+        "type": "lifeDrain",
+        "percent": 100
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "black_knight": [
+      {
+        "type": "onHit",
+        "effect": "curse",
+        "every": 5,
+        "seconds": 4
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "mummy": [
+      {
+        "type": "onHit",
+        "effect": "curse",
+        "every": 5,
+        "seconds": 4
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "dread_knight": [
+      {
+        "type": "onHit",
+        "effect": "curse",
+        "every": 5,
+        "seconds": 4
+      },
+      {
+        "type": "deathBlow",
+        "every": 5
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "medusa": [
+      {
+        "type": "onHit",
+        "effect": "petrify",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "medusa_queen": [
+      {
+        "type": "onHit",
+        "effect": "petrify",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "basilisk": [
+      {
+        "type": "onHit",
+        "effect": "petrify",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "greater_basilisk": [
+      {
+        "type": "onHit",
+        "effect": "petrify",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "mighty_gorgon": [
+      {
+        "type": "onHit",
+        "effect": "deathStare",
+        "every": 10,
+        "percent": 20
+      }
+    ],
+    "scorpicore": [
+      {
+        "type": "onHit",
+        "effect": "paralyze",
+        "every": 5,
+        "seconds": 3
+      }
+    ],
+    "dendroid_guard": [
+      {
+        "type": "onHit",
+        "effect": "bind",
+        "every": 1,
+        "seconds": 2
+      }
+    ],
+    "dendroid_soldier": [
+      {
+        "type": "onHit",
+        "effect": "bind",
+        "every": 1,
+        "seconds": 2
+      }
+    ],
+    "wyvern_monarch": [
+      {
+        "type": "onHit",
+        "effect": "poison",
+        "every": 3,
+        "percent": 10,
+        "ticks": 3
+      }
+    ],
+    "zombie": [
+      {
+        "type": "onHit",
+        "effect": "disease",
+        "every": 5,
+        "seconds": 6
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "ghost_dragon": [
+      {
+        "type": "onHit",
+        "effect": "aging",
+        "every": 5,
+        "seconds": 6
+      },
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "serpent_fly": [
+      {
+        "type": "onHit",
+        "effect": "dispel",
+        "every": 1
+      }
+    ],
+    "dragon_fly": [
+      {
+        "type": "onHit",
+        "effect": "dispel",
+        "every": 1
+      },
+      {
+        "type": "onHit",
+        "effect": "weakness",
+        "every": 1,
+        "seconds": 6
+      }
+    ],
+    "thunderbird": [
+      {
+        "type": "onHit",
+        "effect": "lightning",
+        "every": 5,
+        "percent": 100
+      }
+    ],
+    "halfling": [
+      {
+        "type": "luck",
+        "every": 24
+      }
+    ],
+    "skeleton": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "skeleton_warrior": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "walking_dead": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "vampire": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "lich": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "power_lich": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ],
+    "bone_dragon": [
+      {
+        "type": "tag",
+        "tag": "undead"
+      }
+    ]
+  }
+}

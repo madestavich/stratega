@@ -53,6 +53,8 @@ export class GameObject {
     this.isDead = false; // Чи об'єкт мертвий
     // Атака й захист (Heroes 3): різниця змінює шкоду, див. game_objects/combat.js
     this.attack = objectConfig.attack ?? 0;
+    // Перки істоти з game_configs/perks.json (див. game/perks.js)
+    this.perks = objectConfig.perks || [];
     this.defense = objectConfig.defense ?? 0;
     // Множники отриманої шкоди (захист героя, Бронювання, Опір, закляття): 1 - без змін
     this.damageTaken = objectConfig.damageTaken ?? 1;

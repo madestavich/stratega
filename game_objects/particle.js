@@ -12,6 +12,25 @@ export class Particle {
     );
   }
 
+  /** Шкода пострілу по юніту: атака стрільця проти захисту, захисні множники, перки стрільця */
+  damageTo(unit, base) {
+    const perks = this.objectManager?.perks;
+    const src = this.source;
+    const defense = perks && src ? perks.effectiveDefense(src, unit) : unit?.defense;
+    let m =
+      attackDefenseMultiplier(this.attack, defense) *
+      (unit?.damageTaken ?? 1) *
+      (unit?.rangedDamageTaken ?? 1);
+    if (perks && src) m *= perks.hitMultiplier(src, unit);
+    return base * m;
+  }
+
+  /** Ефекти перків після влучання (отрута, скам'яніння...) */
+  afterPerkHit(unit, damage) {
+    const perks = this.objectManager?.perks;
+    if (perks && this.source) perks.afterHit(this.source, unit, damage, false);
+  }
+
   constructor(
     ctx,
     spriteConfig,
@@ -60,6 +79,7 @@ export class Particle {
 
     this.damage = particleConfig.damage;
     this.attack = particleConfig.attack || 0;
+    this.source = particleConfig.source || null; // стрілець (для перків)
     this.effectRadius = particleConfig.effectRadius || 0;
 
     // AoE parameters
@@ -160,8 +180,10 @@ export class Particle {
   applyDamageToUnit(unit, damage) {
     if (!unit || unit.isDead) return;
 
-    unit.health -= damage * Particle.rangedDefense(unit, this.attack);
+    const dealt = this.damageTo(unit, damage);
+    unit.health -= dealt;
     if (unit.health > 0 && unit.onDamaged) unit.onDamaged();
+    this.afterPerkHit(unit, dealt);
     if (unit.health <= 0) {
       unit.health = 0;
       unit.isDead = true;
@@ -418,10 +440,12 @@ export class Particle {
 
         // Apply damage to the specific target
         if (this.target.health !== undefined) {
-          this.target.health -= this.damage * Particle.rangedDefense(this.target, this.attack);
+          const dealt = this.damageTo(this.target, this.damage);
+          this.target.health -= dealt;
           if (this.target.health > 0 && this.target.onDamaged) {
             this.target.onDamaged();
           }
+          this.afterPerkHit(this.target, dealt);
 
           // Check if target is defeated
           if (this.target.health <= 0 && !this.target.isDead) {
@@ -476,8 +500,10 @@ export class Particle {
 
           // Apply damage or effects
           if (obj.health !== undefined && !obj.isDead) {
-            obj.health -= this.damage * Particle.rangedDefense(obj, this.attack);
+            const dealt = this.damageTo(obj, this.damage);
+            obj.health -= dealt;
             if (obj.health > 0 && obj.onDamaged) obj.onDamaged();
+            this.afterPerkHit(obj, dealt);
 
             // Check if target is defeated
             if (obj.health <= 0) {

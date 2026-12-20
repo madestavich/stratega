@@ -416,3 +416,15 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
 Код: `game/progression.js` (правила), `game/spellManager.js` (магія в бою),
 `input/progressionPanels.js` (панелі та кнопки).
 
+
+## Перки юнітів (game/perks.js, game_configs/perks.json)
+
+Особливості істот з docs/heroes3. Дані — `game_configs/perks.json` (ключ = unitType, у тому числі юніти 2 рівня), логіка — `PerkSystem`.
+Усе детерміновано для lockstep: замість шансу — "кожен N-й удар" (`every`), тривалість у секундах бою.
+
+- Шкода: `hates` (+50% по цілях), `jousting` (+5% за пройдену клітинку, `joustImmune` гасить), `ignoreDefense` (% захисту цілі), `deathBlow`, `luck` (подвійний удар кожен N-й).
+- Після удару (`onHit`): curse, weakness, disease, aging, petrify, blind, paralyze, bind, acid, dispel, poison, deathStare, lightning. Тимчасові ефекти — ворожі чари в `spellManager.buffs` (stun → `canAct=false`).
+- Захист: `fireShield`, `regeneration`, `spellImmune` (до рівня/школи/списку), `spellResist`, `resistAura`, `vulnerable`.
+- Атака по площі: `breath`, `attackAllAdjacent`, `threeHeads` задають `areaAttack`, якщо в конфігу юніта його нема; `lifeDrain` → вампіризм.
+- Ще не зроблено: політ, відповідь на удар, мораль, чаклування істот, воскресіння, облога.
+- Тест: `debug/desyncTest.js` порівнює бої з перками між двома світами.

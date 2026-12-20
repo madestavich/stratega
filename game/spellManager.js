@@ -87,7 +87,8 @@ export class SpellManager {
         interval,
       });
     }
-    this.active = this.casters.length > 0;
+    // Тікає весь бій: чари героїв і тимчасові ефекти перків істот (прокляття, скам'яніння...)
+    this.active = true;
     this.casters.forEach((caster) => this.loadHeroSprite(caster));
   }
 
@@ -204,11 +205,19 @@ export class SpellManager {
     return this.buffs.some((b) => b.spellId === spellId && b.units.includes(unit));
   }
 
+  get perks() {
+    return this.gameManager.perkSystem || this.objectManager?.perks || null;
+  }
+
   /** Хто може отримати цю чару (Жага крові - тільки ближній бій, Влучність - тільки стрільці) */
-  eligible(spell, units) {
-    if (spell.meleeOnly) return units.filter((u) => !u.isRanged);
-    if (spell.rangedOnly) return units.filter((u) => u.isRanged);
-    return units;
+  eligible(spell, units, spellId = null) {
+    let list = units;
+    if (spell.meleeOnly) list = list.filter((u) => !u.isRanged);
+    if (spell.rangedOnly) list = list.filter((u) => u.isRanged);
+    // Імунітет істоти до закляття (дракони, елементалі...)
+    const perks = this.perks;
+    if (perks && spellId) list = list.filter((u) => perks.spellAffects(spellId, spell, u));
+    return list;
   }
 
   findTargets(caster, spellId, spell, tier) {
@@ -236,17 +245,17 @@ export class SpellManager {
         return hit.length >= (spell.minTargets ?? 1) ? hit : [];
       }
       case "ally": {
-        const pool = this.eligible(spell, this.allies(team)).filter((u) => !this.hasBuff(u, spellId));
+        const pool = this.eligible(spell, this.allies(team), spellId).filter((u) => !this.hasBuff(u, spellId));
         const t = SpellManager.pickBy(pool, SpellManager.threat);
         return t ? [t] : [];
       }
       case "allAllies": {
         // Та сама чара на всіх не накладається вдруге, поки діє
         if (this.buffs.some((b) => b.team === team && b.spellId === spellId)) return [];
-        return this.eligible(spell, this.allies(team));
+        return this.eligible(spell, this.allies(team), spellId);
       }
       case "enemy": {
-        let pool = this.eligible(spell, this.enemies(team));
+        let pool = this.eligible(spell, this.enemies(team), spellId);
         if (!spell.stacks) pool = pool.filter((u) => !this.hasBuff(u, spellId));
         else pool = pool.filter((u) => this.buffCount(u, spellId) < (spell.maxStacks ?? 3));
         const t = SpellManager.pickBy(pool, SpellManager.threat);
@@ -254,7 +263,7 @@ export class SpellManager {
       }
       case "allEnemies": {
         if (this.buffs.some((b) => b.team === team && b.spellId === spellId)) return [];
-        return this.eligible(spell, this.enemies(team));
+        return this.eligible(spell, this.enemies(team), spellId);
       }
       case "woundedAlly": {
         const pool = this.allies(team).filter(
@@ -299,8 +308,8 @@ export class SpellManager {
     let shown = targets;
 
     if (spell.type === "damage" || spell.type === "chain") {
-      if (spell.jumps) shown = this.castChain(caster, spell, targets[0], value, tier);
-      else targets.forEach((t) => this.damage(caster, spell, t, value));
+      if (spell.jumps) shown = this.castChain(caster, spell, targets[0], value, tier, spellId);
+      else targets.forEach((t) => this.damage(caster, spell, t, value, spellId));
     } else if (spell.type === "heal") {
       for (const t of targets) {
         if (spell.dispel) this.dispel(t, caster.team);
@@ -308,7 +317,7 @@ export class SpellManager {
         this.effect(t, spell.effect);
       }
     } else if (spell.type === "buff" || spell.type === "debuff") {
-      const units = this.eligible(spell, targets);
+      const units = this.eligible(spell, targets, spellId);
       if (units.length === 0) return false;
       const seconds = this.rules.spellDuration(caster.stats);
       this.buffs.push({
@@ -332,11 +341,11 @@ export class SpellManager {
     return true;
   }
 
-  castChain(caster, spell, first, value, tier) {
+  castChain(caster, spell, first, value, tier, spellId = null) {
     const hit = [first];
     let current = first;
     let amount = value;
-    this.damage(caster, spell, current, amount);
+    this.damage(caster, spell, current, amount, spellId);
     const jumps = byTier(spell.jumps, tier) ?? 3;
     for (let i = 0; i < jumps; i++) {
       const rest = this.enemies(caster.team).filter((u) => !hit.includes(u));
@@ -344,16 +353,22 @@ export class SpellManager {
       if (!next) break;
       amount = amount * (spell.falloff ?? 0.5);
       hit.push(next);
-      this.damage(caster, spell, next, Math.round(amount));
+      this.damage(caster, spell, next, Math.round(amount), spellId);
       current = next;
     }
     return hit;
   }
 
-  damage(caster, spell, target, value) {
+  damage(caster, spell, target, value, spellId = null) {
     const attackAction = this.gameManager.actionManager?.actions?.attack;
-    // Опір героя цілі зменшує шкоду заклять; захист юніта на закляття не діє
-    const amount = value * (target.spellDamageTaken ?? 1);
+    // Опір героя цілі зменшує шкоду заклять; захист юніта на закляття не діє.
+    // Перки цілі: імунітет, опір магії, вразливість, аура опору союзного єдинорога.
+    const perks = this.perks;
+    const factor = perks
+      ? perks.spellDamageFactor(spellId, spell, target, this.allies(target.team))
+      : 1;
+    if (factor <= 0) return;
+    const amount = value * (target.spellDamageTaken ?? 1) * factor;
     const fakeAttacker = {
       id: `spell_${caster.team}`,
       name: spell.name,
@@ -376,6 +391,21 @@ export class SpellManager {
     let changed = false;
     for (const b of this.buffs) {
       if (b.team !== team && b.units.includes(unit)) {
+        b.units = b.units.filter((u) => u !== unit);
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.buffs = this.buffs.filter((b) => b.units.length > 0);
+      this.recalculateUnit(unit);
+    }
+  }
+
+  /** Знімає з юніта корисні чари його ж героя (зміїна муха, бабка) */
+  dispelBeneficial(unit) {
+    let changed = false;
+    for (const b of this.buffs) {
+      if (b.team === unit.team && !b.hostile && b.units.includes(unit)) {
         b.units = b.units.filter((u) => u !== unit);
         changed = true;
       }
@@ -412,7 +442,10 @@ export class SpellManager {
     const mult = {};
     for (const b of this.buffs) {
       if (!b.units.includes(unit)) continue;
-      for (const [k, v] of Object.entries(b.stats)) mult[k] = (mult[k] || 1) * v;
+      for (const [k, v] of Object.entries(b.stats)) {
+        if (k === "defense") continue; // додається, а не множиться
+        mult[k] = (mult[k] || 1) * v;
+      }
     }
     for (const key of SCALED_STATS) {
       const base = unit._spellBase[key];
@@ -427,6 +460,24 @@ export class SpellManager {
     for (const key of TAKEN_STATS) {
       const base = unit._spellBase[key] ?? 1;
       unit[key] = mult[key] ? Math.round(base * mult[key] * 1000) / 1000 : base;
+    }
+    // Ефекти перків: захист (кислотний подих - додається), максимум здоров'я (старіння), оглушення
+    let defenseAdd = 0;
+    let stunned = false;
+    for (const b of this.buffs) {
+      if (!b.units.includes(unit)) continue;
+      if (b.stats.defense) defenseAdd += b.stats.defense;
+      if (b.stun) stunned = true;
+    }
+    if (unit._spellBase.defense === undefined) unit._spellBase.defense = unit.defense ?? 0;
+    if (unit._spellBase.maxHealth === undefined) unit._spellBase.maxHealth = unit.maxHealth;
+    unit.defense = Math.max(0, unit._spellBase.defense + defenseAdd);
+    unit.maxHealth = Math.round(unit._spellBase.maxHealth * (mult.maxHealth || 1) * 1000) / 1000;
+    if (unit.health > unit.maxHealth) unit.health = unit.maxHealth;
+    if (!unit.isDead) unit.canAct = !stunned;
+    if (stunned) {
+      unit.isMoving = false;
+      unit.moveTarget = null;
     }
   }
 

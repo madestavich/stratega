@@ -37,7 +37,9 @@ export class ObjectManager {
     const level = this.configLoader.getUnitInfo?.(unitType)?.level || 1;
     const cfg = this.rules.levelConfig(baseConfig, level);
     const heroStats = this.rules.heroStats(progress.hero);
-    return this.rules.applyHeroBonuses(cfg, heroStats);
+    const resolved = this.rules.applyHeroBonuses(cfg, heroStats);
+    // Перки істоти (ненависть, імунітети, отрута...) - за ключем юніта, 1 і 2 рівень окремо
+    return this.perks ? this.perks.applyToConfig(resolved, unitType) : resolved;
   }
 
   /** Спрайт для юніта: окремий спрайт 2 рівня, якщо він є, інакше базовий */
@@ -526,8 +528,8 @@ export class ObjectManager {
         // Пропускаємо службові секції (_groups, _unlocked, _hero)
         if (storedType.startsWith("_")) continue;
         // Старі збереження: покращений тип означав, що всі такі юніти 2 рівня
-        // Перейменовані юніти: rider -> nomad (Кочівник)
-        let unitType = { rider: "nomad" }[storedType] || storedType;
+        // Перейменовані юніти: rider -> nomad (Кочівник), gnoll__2 -> gnoll_marauder
+        let unitType = { rider: "nomad", gnoll__2: "gnoll_marauder" }[storedType] || storedType;
         if (progress.legacyUpgrades.includes(storedType)) {
           unitType = this.configLoader.getLevel2Key?.(storedType) || storedType;
         }

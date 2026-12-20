@@ -12,6 +12,7 @@
 import { ConfigLoader, SpriteLoader, ObjectManager, GridManager, ActionManager } from "../import.js";
 import { ProgressionRules } from "../game/progression.js";
 import { SpellManager } from "../game/spellManager.js";
+import { PerkSystem } from "../game/perks.js";
 import { BATTLEFIELD } from "../game/battlefield.js";
 import {
   advanceSimulation,
@@ -176,6 +177,10 @@ export class SimWorld {
     this.objectManager.effectManager.effectsConfig = shared.effectsConfig;
     this.actionManager = new ActionManager(this.objectManager);
     this.spellManager = new SpellManager(this);
+    // у кожного світу свій стан перків (лічильники, отрута), дані спільні
+    this.perkSystem = new PerkSystem(shared.perksData || {});
+    this.perkSystem.gameManager = this;
+    this.objectManager.perks = this.perkSystem;
 
     // стан циклу, як у GameManager
     this.moveTimeStep = MOVE_TIME_STEP;
@@ -213,6 +218,7 @@ export class SimWorld {
         `anim ${u.animator?.activeAnimation?.name}:${u.animator?.frameIndex}`,
         `atk ${u.isAttacking ? u.attackTarget?.id ?? "-" : "no"} cd ${Math.round(u.attackCooldown || 0)}`,
         `move ${u.isMoving ? 1 : 0} shots ${u.remainingShots ?? "-"}`,
+        `act ${u.canAct ? 1 : 0} def ${u.defense} max ${u.maxHealth}`,
       ].join(" | ")
     );
     for (const p of [...om.particles].sort((a, b) => a.id - b.id)) {
@@ -255,6 +261,7 @@ async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop) {
   world.isPaused = false;
   resetUnitsForBattle(world.objectManager);
   world.spellManager.startBattle();
+  world.perkSystem.startBattle();
 
   let stopped = false;
   let finished = false;
@@ -361,10 +368,11 @@ export async function loadShared() {
   const spriteLoader = new SpriteLoader(configLoader);
   await configLoader.loadRacesConfig();
   const rules = await ProgressionRules.load(baseUrl);
+  const perksData = { units: (await PerkSystem.load(baseUrl)).units };
   rules.setRaces(configLoader.racesConfig);
   // ефекти завантажуються раз і спільні для світів
   const probe = new ObjectManager(ctx, new GridManager(ctx, GRID), configLoader, spriteLoader);
   await probe.effectManager.loadEffectsConfig();
   await spriteLoader.loadRaceSprites("all");
-  return { canvas, ctx, configLoader, spriteLoader, rules, effectsConfig: probe.effectManager.effectsConfig };
+  return { canvas, ctx, configLoader, spriteLoader, rules, perksData, effectsConfig: probe.effectManager.effectsConfig };
 }

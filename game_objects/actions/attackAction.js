@@ -452,6 +452,7 @@ export class AttackAction {
         ? gameObject.bulletConfig.bulletDamage
         : gameObject.attackDamage || 10;
     bulletConfig.attack = gameObject.attack || 0; // атака стрільця проти захисту цілі
+    bulletConfig.source = gameObject; // стрілець - для перків (ненависть, отрута...)
 
     // Create a particle
     const particle = new Particle(
@@ -635,13 +636,17 @@ export class AttackAction {
 
     // Apply damage
     const baseDamage = attacker.attackDamage || 10;
-    // Захист цілі (герой, Бронювання, Кам'яна шкіра, Щит). Закляття рахують свою шкоду самі.
+    // Захист цілі (герой, Бронювання, Кам'яна шкіра, Щит) і перки нападника.
+    // Закляття й ефекти перків рахують свою шкоду самі.
+    const perks = attacker.isSpell ? null : this.objectManager?.perks;
+    const targetDefense = perks ? perks.effectiveDefense(attacker, target) : target.defense;
     const defense = attacker.isSpell
       ? 1
-      : attackDefenseMultiplier(attacker.attack, target.defense) *
+      : attackDefenseMultiplier(attacker.attack, targetDefense) *
         (target.damageTaken ?? 1) *
         (target.meleeDamageTaken ?? 1);
-    const damage = baseDamage * damageMultiplier * defense;
+    const perkMultiplier = perks ? perks.hitMultiplier(attacker, target) : 1;
+    const damage = baseDamage * damageMultiplier * defense * perkMultiplier;
     const healthBefore = target.health;
     target.health -= damage;
 
@@ -686,6 +691,9 @@ export class AttackAction {
     }
 
     if (target.health > 0 && target.onDamaged) target.onDamaged();
+
+    // Перки: ефекти на ціль (прокляття, скам'яніння...) і вогняний щит цілі
+    if (perks) perks.afterHit(attacker, target, damage, true);
 
     // Check if target is defeated
     if (target.health <= 0 && !target.isDead) {

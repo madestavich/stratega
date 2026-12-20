@@ -50,6 +50,10 @@ export function advanceSimulation(sim, deltaTime) {
       if (isAnimationTick && sim.isBattleInProgress && sim.spellManager) {
         sim.spellManager.update();
       }
+      // Перки істот (регенерація, отрута, розгін для таранного удару) - теж на анімаційних тіках
+      if (isAnimationTick && sim.isBattleInProgress && sim.perkSystem) {
+        sim.perkSystem.update();
+      }
 
       // Pass isAnimationTick to actionManager so attacks only process on animation frames
       sim.actionManager.update(sim.moveTimeStep, isAnimationTick);
