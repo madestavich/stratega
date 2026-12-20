@@ -20,6 +20,9 @@ const HERO_HAND_HEIGHT = 85;
 // Політ снаряда закляття (тільки візуал): пікселів за мс і мс на кадр
 const PROJECTILE_SPEED = 1.5;
 const PROJECTILE_FRAME_MS = 60;
+// Розряди ланцюгової блискавки: скільки мс видно і як часто мерехтять
+const CHAIN_MS = 450;
+const CHAIN_FLICKER_MS = 60;
 const SCALED_STATS = ["attackSpeed", "moveSpeed", "attackDamage", "bulletDamage"];
 // множники отриманої шкоди: менше - краще для власника юніта
 const TAKEN_STATS = ["damageTaken", "meleeDamageTaken", "rangedDamageTaken"];
@@ -35,6 +38,7 @@ export class SpellManager {
     this.buffs = [];
     this.visuals = [];
     this.projectiles = [];
+    this.chains = [];
     this.tick = 0;
     this.active = false;
   }
@@ -54,6 +58,7 @@ export class SpellManager {
     this.buffs = [];
     this.visuals = [];
     this.projectiles = [];
+    this.chains = [];
     this.active = false;
     const rules = this.rules;
     const om = this.objectManager;
@@ -501,8 +506,17 @@ export class SpellManager {
       color: spell.visual?.color || (spell.type === "heal" ? "#7dff9a" : "#ffd24a"),
       text: `${caster.stats.name}: ${spell.name}`,
     });
-    if (spell.visual?.kind !== "projectile") return;
     const anchor = this.heroAnchor(caster.team);
+    if (spell.visual?.kind === "chain") {
+      this.chains.push({
+        start: now,
+        from: { x: anchor.x, y: anchor.y - HERO_HAND_HEIGHT },
+        targets,
+        effect: spell.effect,
+      });
+      return;
+    }
+    if (spell.visual?.kind !== "projectile") return;
     for (const target of targets) {
       this.projectiles.push({
         start: now,
@@ -517,6 +531,35 @@ export class SpellManager {
   static bodyCenter(unit) {
     const f = unit.animator?.activeFrame;
     return { x: unit.x, y: unit.y - (f ? f.height / 2 : 0) };
+  }
+
+  /** Розряд-спрайт від руки героя до першої цілі і далі від цілі до цілі */
+  renderChains(ctx, now) {
+    this.chains = this.chains.filter((c) => now - c.start < CHAIN_MS);
+    for (const c of this.chains) {
+      const sheet = Object.values(this.objectManager.configLoader.getConfig(c.effect) || {})[0];
+      const image = sheet?.sourceImage?.link;
+      const f = sheet?.animations?.bolt?.frames?.[0];
+      if (!image || !f) continue;
+      const elapsed = now - c.start;
+      const mirror = Math.floor(elapsed / CHAIN_FLICKER_MS) % 2 === 1;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, 2 * (1 - elapsed / CHAIN_MS));
+      let a = c.from;
+      for (const target of c.targets) {
+        const b = SpellManager.bodyCenter(target);
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        // спрайт розряду вертикальний (зверху вниз) - повертаємо вздовж відрізка
+        ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2);
+        if (mirror) ctx.scale(-1, 1);
+        ctx.drawImage(image, f.x, f.y, f.width, f.height, -f.width / 2, 0, f.width, len);
+        ctx.restore();
+        a = b;
+      }
+      ctx.restore();
+    }
   }
 
   /** Снаряди летять від руки героя; долетівши, запускають ефект влучання на цілі */
@@ -571,6 +614,7 @@ export class SpellManager {
     }
 
     this.renderProjectiles(ctx, now);
+    this.renderChains(ctx, now);
 
     // Назва закляття під героєм
     ctx.save();

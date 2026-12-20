@@ -203,5 +203,21 @@
     "loop": false,
     "animationName": "effect",
     "alpha": 1
+  },
+  "death_cloud": {
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 0.85
+  },
+  "spell_chain_lightning": {
+    "attachmentPoint": "center",
+    "offsetY": "center",
+    "zMode": "over",
+    "autoRemove": true,
+    "loop": false,
+    "animationName": "effect",
+    "alpha": 1
   }
 }

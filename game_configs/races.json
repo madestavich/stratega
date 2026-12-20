@@ -1236,7 +1236,10 @@
           "bulletConfig": {
             "bulletType": "bullet",
             "moveSpeed": 45,
-            "bulletDamage": 57.6
+            "bulletDamage": 57.6,
+            "aoeRadius": 2,
+            "aoeDamageMultiplier": 1,
+            "hitEffect": "death_cloud"
           },
           "cost": 470,
           "upgrade": {

@@ -3,8 +3,8 @@
     "name": "spell_meteor_shower",
     "sourceImage": {
       "link": "../sprites/effects/spell_meteor_shower.png",
-      "width": 1923,
-      "height": 146
+      "width": 1500,
+      "height": 130
     },
     "animations": {
       "effect": {
@@ -13,171 +13,191 @@
           {
             "x": 0,
             "y": 0,
-            "width": 52,
-            "height": 102,
+            "width": 68,
+            "height": 35,
             "frameCenter": {
-              "x": 19,
-              "y": 39
+              "x": 30,
+              "y": 62
             }
           },
           {
-            "x": 53,
+            "x": 69,
             "y": 0,
-            "width": 72,
-            "height": 115,
+            "width": 75,
+            "height": 43,
             "frameCenter": {
-              "x": 91,
-              "y": 52
+              "x": 103,
+              "y": 62
             }
           },
           {
-            "x": 126,
+            "x": 145,
             "y": 0,
-            "width": 82,
-            "height": 122,
+            "width": 78,
+            "height": 49,
             "frameCenter": {
-              "x": 169,
+              "x": 182,
+              "y": 61
+            }
+          },
+          {
+            "x": 224,
+            "y": 0,
+            "width": 80,
+            "height": 53,
+            "frameCenter": {
+              "x": 263,
               "y": 59
             }
           },
           {
-            "x": 209,
+            "x": 305,
             "y": 0,
-            "width": 110,
-            "height": 128,
+            "width": 82,
+            "height": 62,
             "frameCenter": {
-              "x": 269,
+              "x": 345,
+              "y": 62
+            }
+          },
+          {
+            "x": 388,
+            "y": 0,
+            "width": 83,
+            "height": 68,
+            "frameCenter": {
+              "x": 430,
+              "y": 62
+            }
+          },
+          {
+            "x": 472,
+            "y": 0,
+            "width": 82,
+            "height": 75,
+            "frameCenter": {
+              "x": 514,
+              "y": 63
+            }
+          },
+          {
+            "x": 555,
+            "y": 0,
+            "width": 80,
+            "height": 83,
+            "frameCenter": {
+              "x": 596,
               "y": 65
             }
           },
           {
-            "x": 320,
+            "x": 636,
             "y": 0,
-            "width": 119,
-            "height": 118,
+            "width": 79,
+            "height": 90,
             "frameCenter": {
-              "x": 386,
-              "y": 55
+              "x": 676,
+              "y": 66
             }
           },
           {
-            "x": 440,
+            "x": 716,
             "y": 0,
-            "width": 119,
-            "height": 134,
+            "width": 80,
+            "height": 97,
             "frameCenter": {
-              "x": 501,
-              "y": 71
+              "x": 757,
+              "y": 68
             }
           },
           {
-            "x": 560,
+            "x": 797,
             "y": 0,
-            "width": 126,
-            "height": 135,
+            "width": 78,
+            "height": 102,
             "frameCenter": {
-              "x": 624,
-              "y": 72
+              "x": 837,
+              "y": 68
             }
           },
           {
-            "x": 687,
+            "x": 876,
             "y": 0,
-            "width": 130,
-            "height": 133,
+            "width": 80,
+            "height": 109,
             "frameCenter": {
-              "x": 754,
-              "y": 70
+              "x": 918,
+              "y": 69
             }
           },
           {
-            "x": 818,
+            "x": 957,
             "y": 0,
-            "width": 117,
-            "height": 135,
-            "frameCenter": {
-              "x": 881,
-              "y": 72
-            }
-          },
-          {
-            "x": 936,
-            "y": 0,
-            "width": 128,
-            "height": 136,
+            "width": 80,
+            "height": 113,
             "frameCenter": {
               "x": 999,
-              "y": 73
+              "y": 68
             }
           },
           {
-            "x": 1065,
+            "x": 1038,
             "y": 0,
-            "width": 123,
-            "height": 137,
+            "width": 79,
+            "height": 117,
             "frameCenter": {
-              "x": 1130,
-              "y": 74
+              "x": 1080,
+              "y": 67
             }
           },
           {
-            "x": 1189,
+            "x": 1118,
             "y": 0,
-            "width": 125,
-            "height": 146,
+            "width": 78,
+            "height": 120,
             "frameCenter": {
-              "x": 1252,
-              "y": 71
+              "x": 1159,
+              "y": 66
             }
           },
           {
-            "x": 1315,
+            "x": 1197,
             "y": 0,
-            "width": 132,
-            "height": 136,
+            "width": 78,
+            "height": 124,
             "frameCenter": {
-              "x": 1379,
-              "y": 73
+              "x": 1238,
+              "y": 65
             }
           },
           {
-            "x": 1448,
+            "x": 1276,
             "y": 0,
-            "width": 124,
-            "height": 144,
+            "width": 76,
+            "height": 127,
             "frameCenter": {
-              "x": 1513,
-              "y": 71
+              "x": 1316,
+              "y": 63
             }
           },
           {
-            "x": 1573,
+            "x": 1353,
             "y": 0,
-            "width": 122,
-            "height": 134,
+            "width": 75,
+            "height": 130,
             "frameCenter": {
-              "x": 1639,
-              "y": 71
+              "x": 1392,
+              "y": 62
             }
           },
           {
-            "x": 1696,
+            "x": 1429,
             "y": 0,
-            "width": 116,
-            "height": 135,
+            "width": 70,
+            "height": 129,
             "frameCenter": {
-              "x": 1763,
-              "y": 70
-            }
-          },
-          {
-            "x": 1813,
-            "y": 0,
-            "width": 109,
-            "height": 133,
-            "frameCenter": {
-              "x": 1878,
-              "y": 70
+              "x": 1465,
+              "y": 61
             }
           }
         ]

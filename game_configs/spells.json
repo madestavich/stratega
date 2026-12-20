@@ -222,7 +222,7 @@
     ],
     "falloff": 0.5,
     "visual": {
-      "kind": "effect",
+      "kind": "chain",
       "color": "#c9b8ff"
     },
     "description": [
@@ -230,7 +230,7 @@
       "Б'є найсильнішого ворога на {value} шкоди й перескакує ще на 4 ворогів, щоразу вдвічі слабше.",
       "Б'є найсильнішого ворога на {value} шкоди й перескакує ще на 4 ворогів, щоразу вдвічі слабше."
     ],
-    "effect": "spell_lightning_bolt"
+    "effect": "spell_chain_lightning"
   },
   "slow": {
     "name": "Сповільнення",

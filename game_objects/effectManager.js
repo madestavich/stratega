@@ -106,6 +106,10 @@ export class EffectManager {
    * @returns {Effect} Створений ефект
    */
   createEffectAtPosition(x, y, spriteConfigOrType, options = {}) {
+    const defaults =
+      typeof spriteConfigOrType === "string"
+        ? this.effectsConfig?.[spriteConfigOrType] || {}
+        : {};
     const effectConfig = {
       x: x,
       y: y,
@@ -115,7 +119,8 @@ export class EffectManager {
       loop: options.loop || false,
       autoRemove: options.autoRemove !== undefined ? options.autoRemove : true,
       duration: options.duration || null,
-      animationName: options.animationName || null,
+      animationName: options.animationName || defaults.animationName || null,
+      alpha: options.alpha ?? defaults.alpha,
     };
 
     // Якщо передано рядок - отримуємо конфіг (вже завантажений через spriteLoader)
