@@ -368,6 +368,12 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
   магія Повітря/Землі/Вогню/Води, Маєтки, Навчання.
 - Спеціальність (`specialty.type`): `skill` (+5% до бонусу навички за рівень героя),
   `spell` (+3% до сили закляття за рівень), `gold` (+% до доходу за раунд).
+- Портрет героя - `portrait` у `heroes.json` (`/sprites/heroes/portraits/<id>.png`), видно в панелі героя
+  і в списку найму.
+- Спрайт у бою - один на клас, як у Heroes 3: `/game_configs/hero_sprites/<клас>.json` +
+  `/sprites/heroes/<клас>.png` (ключ спрайта `hero_<клас>`). Анімації: `idle`, `cast` (грає при касті
+  й повертається в idle), `victory`, `defeat`. Герой стоїть у верхньому куті поля на межі неба
+  (лівий дивиться праворуч, правий - дзеркально), над ним ім'я й мана.
 
 ### Магія (`/game_configs/spells.json`)
 

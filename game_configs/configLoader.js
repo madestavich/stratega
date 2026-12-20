@@ -70,7 +70,8 @@ export class ConfigLoader {
         config[defaultId].sourceImage.link = img;
         normalizeSpriteConfig(config);
         const missing = config[defaultId].missingAnimations || [];
-        if (missing.length > 0 && !path.includes("/effects/")) {
+        // герої не ходять і не б'ють: їм вистачає idle/cast/victory/defeat
+        if (missing.length > 0 && !path.includes("/effects/") && !path.includes("/hero_sprites/")) {
           console.warn(
             `Sprite "${key}": немає анімацій [${missing.join(", ")}], використано запасні`
           );

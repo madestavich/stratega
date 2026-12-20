@@ -12,8 +12,11 @@
  */
 
 import { scaleStat } from "./progression.js";
+import { Animator, Renderer } from "../import.js";
 
 const TICKS_PER_SECOND = 12;
+// Висота руки героя над ногами (кадри каста Heroes 3): звідти летять закляття
+const HERO_HAND_HEIGHT = 85;
 const SCALED_STATS = ["attackSpeed", "moveSpeed", "attackDamage", "bulletDamage"];
 // множники отриманої шкоди: менше - краще для власника юніта
 const TAKEN_STATS = ["damageTaken", "meleeDamageTaken", "rangedDamageTaken"];
@@ -80,6 +83,21 @@ export class SpellManager {
       });
     }
     this.active = this.casters.length > 0;
+    this.casters.forEach((caster) => this.loadHeroSprite(caster));
+  }
+
+  /** Спрайт героя на коні (тільки візуал): вантажиться у фоні, до того видно лише HUD */
+  async loadHeroSprite(caster) {
+    const { spriteLoader, configLoader } = this.gameManager;
+    if (!caster.stats.heroClass || !spriteLoader) return;
+    const key = `hero_${caster.stats.heroClass}`;
+    await spriteLoader.loadSprites(key);
+    const config = configLoader.getConfig(key);
+    if (!config || !this.casters.includes(caster)) return;
+    const animator = new Animator(config);
+    animator.setSpritesheet(Object.keys(config)[0]);
+    animator.setAnimation("idle");
+    caster.animator = animator;
   }
 
   stopBattle() {
@@ -90,6 +108,7 @@ export class SpellManager {
   update() {
     if (!this.active) return;
     this.tick++;
+    for (const caster of this.casters) caster.animator?.nextFrame();
 
     // Завершуємо чари, у яких скінчився час
     const expired = this.buffs.filter((b) => b.endTick <= this.tick);
@@ -112,6 +131,7 @@ export class SpellManager {
         if (cost > caster.mana) continue;
         if (this.cast(caster, spellId, spell)) {
           caster.mana -= cost;
+          caster.animator?.setAnimation("cast", false);
           caster.nextSpell = (index + 1) % caster.spells.length;
           break;
         }
@@ -403,10 +423,13 @@ export class SpellManager {
 
   // ---------- Візуал (не впливає на бій) ----------
 
+  /** Ноги героя: верхній кут поля, на межі неба й землі (як у Heroes 3) */
   heroAnchor(team) {
     const canvas = this.gameManager.canvas || this.objectManager.ctx?.canvas;
     const width = canvas?.width || 1200;
-    return team === 1 ? { x: 60, y: 70 } : { x: width - 60, y: 70 };
+    const grid = this.gameManager.gridManager;
+    const y = grid ? grid.skyRows * grid.cellHeight : 160;
+    return team === 1 ? { x: 60, y } : { x: width - 60, y };
   }
 
   addVisual(caster, spell, targets) {
@@ -430,6 +453,17 @@ export class SpellManager {
     const now = typeof performance !== "undefined" ? performance.now() : 0;
     this.visuals = this.visuals.filter((v) => now - v.start < v.duration);
 
+    // Герої на конях: лівий дивиться праворуч, правий - дзеркально
+    for (const c of this.casters) {
+      const f = c.animator?.activeFrame;
+      if (!f) continue;
+      const a = this.heroAnchor(c.team);
+      c.renderer ||= new Renderer(ctx, c.animator);
+      c.renderer.draw(a.x - (f.frameCenter.x - f.x), a.y - (f.frameCenter.y - f.y), {
+        dx: c.team === 1 ? 1 : -1,
+      });
+    }
+
     ctx.save();
     for (const v of this.visuals) {
       const t = (now - v.start) / v.duration;
@@ -446,7 +480,7 @@ export class SpellManager {
           ctx.stroke();
         }
       } else {
-        let from = anchor;
+        let from = { x: anchor.x, y: anchor.y - HERO_HAND_HEIGHT };
         for (const u of v.targets) {
           if (u.x === undefined) continue;
           ctx.beginPath();
@@ -458,17 +492,17 @@ export class SpellManager {
       }
       ctx.font = "bold 14px Arial";
       ctx.textAlign = v.team === 1 ? "left" : "right";
-      ctx.fillText(v.text, anchor.x + (v.team === 1 ? -40 : 40), anchor.y + 26 + 18 * t);
+      ctx.fillText(v.text, anchor.x + (v.team === 1 ? -40 : 40), anchor.y + 18 + 18 * t);
     }
     ctx.restore();
 
-    // HUD героїв: ім'я і мана
+    // HUD героїв над головою: ім'я і мана
     ctx.save();
     for (const c of this.casters) {
       const a = this.heroAnchor(c.team);
       const w = 120;
       const x = c.team === 1 ? a.x - 40 : a.x + 40 - w;
-      const y = a.y - 40;
+      const y = 4;
       ctx.globalAlpha = 0.75;
       ctx.fillStyle = "#1b1410";
       ctx.fillRect(x, y, w, 34);

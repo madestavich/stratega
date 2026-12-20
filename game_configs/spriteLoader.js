@@ -90,10 +90,12 @@ export class SpriteLoader {
    * Явна реєстрація в spriteConfigMap більше не обов'язкова:
    * якщо ключа немає, береться /game_configs/units/<key>.json.
    * Ключі *_icon пропускаються: іконка береться з анімації "icon" самого юніта.
+   * Герої в бою: hero_<клас> → /game_configs/hero_sprites/<клас>.json.
    */
   resolveConfigPath(key) {
     if (this.spriteConfigMap[key]) return this.spriteConfigMap[key];
     if (key.endsWith("_icon")) return null;
+    if (key.startsWith("hero_")) return `/game_configs/hero_sprites/${key.slice(5)}.json`;
     return `/game_configs/units/${key}.json`;
   }
 

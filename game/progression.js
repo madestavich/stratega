@@ -348,6 +348,8 @@ export class ProgressionRules {
     const stats = {
       id: state.id,
       name: def.name,
+      heroClass: def.class || null,
+      portrait: def.portrait || null,
       title: cls?.title || def.title || "",
       className: cls?.name || "",
       kind: cls?.kind || "",

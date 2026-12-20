@@ -30,6 +30,19 @@ function el(tag, className, text) {
   return node;
 }
 
+/** Портрет героя поруч із заголовком; без портрета - лише заголовок */
+function heroHeader(portrait, titleNode) {
+  const head = el("div", "prog-hero-head");
+  if (portrait) {
+    const img = el("img", "prog-portrait");
+    img.src = portrait;
+    img.alt = "";
+    head.appendChild(img);
+  }
+  head.appendChild(titleNode);
+  return head;
+}
+
 export class ProgressionPanels {
   constructor(gameManager, interfaceManager) {
     this.gm = gameManager;
@@ -229,10 +242,12 @@ export class ProgressionPanels {
 
     const stats = this.rules.heroStats(hero);
     const levelUp = this.gm.heroLevelUp;
-    box.appendChild(el("div", "prog-title", stats.name));
-    box.appendChild(
+    const titleBlock = el("div");
+    titleBlock.appendChild(el("div", "prog-title", stats.name));
+    titleBlock.appendChild(
       el("div", "prog-note", `${stats.title} (${stats.className}), ${stats.kind === "magic" ? "маг" : "воїн"}`)
     );
+    box.appendChild(heroHeader(stats.portrait, titleBlock));
     if (levelUp) {
       box.appendChild(el("div", "prog-levelup", `Новий рівень: ${levelUp}!`));
       this.gm.heroLevelUp = null;
@@ -307,7 +322,7 @@ export class ProgressionPanels {
     for (const [id, def] of this.rules.heroesForRace(this.player?.race)) {
       const cls = this.rules.classOf(def);
       const card = el("div", "prog-card");
-      card.appendChild(el("div", "prog-card-title", `${def.name}, ${cls?.title || ""}`));
+      card.appendChild(heroHeader(def.portrait, el("div", "prog-card-title", `${def.name}, ${cls?.title || ""}`)));
       card.appendChild(el("div", "prog-note", def.description || ""));
       card.appendChild(el("div", "prog-spec", this.rules.specialtyText(def)));
       const s = cls?.start || {};

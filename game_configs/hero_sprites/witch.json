@@ -1,0 +1,316 @@
+{
+  "hero_witch": {
+    "name": "hero_witch",
+    "sourceImage": {
+      "link": "../sprites/heroes/witch.png",
+      "width": 1274,
+      "height": 113
+    },
+    "animations": {
+      "idle": {
+        "name": "idle",
+        "frames": [
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 29,
+              "y": 112
+            }
+          },
+          {
+            "x": 62,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 91,
+              "y": 112
+            }
+          },
+          {
+            "x": 124,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 153,
+              "y": 112
+            }
+          },
+          {
+            "x": 186,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 215,
+              "y": 112
+            }
+          },
+          {
+            "x": 186,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 215,
+              "y": 112
+            }
+          },
+          {
+            "x": 124,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 153,
+              "y": 112
+            }
+          },
+          {
+            "x": 62,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 91,
+              "y": 112
+            }
+          }
+        ]
+      },
+      "cast": {
+        "name": "cast",
+        "loop": false,
+        "returnToIdle": true,
+        "frames": [
+          {
+            "x": 760,
+            "y": 0,
+            "width": 61,
+            "height": 112,
+            "frameCenter": {
+              "x": 789,
+              "y": 112
+            }
+          },
+          {
+            "x": 823,
+            "y": 0,
+            "width": 62,
+            "height": 111,
+            "frameCenter": {
+              "x": 854,
+              "y": 112
+            }
+          },
+          {
+            "x": 887,
+            "y": 0,
+            "width": 66,
+            "height": 108,
+            "frameCenter": {
+              "x": 921,
+              "y": 112
+            }
+          },
+          {
+            "x": 955,
+            "y": 0,
+            "width": 64,
+            "height": 113,
+            "frameCenter": {
+              "x": 986,
+              "y": 112
+            }
+          },
+          {
+            "x": 1021,
+            "y": 0,
+            "width": 66,
+            "height": 112,
+            "frameCenter": {
+              "x": 1053,
+              "y": 112
+            }
+          },
+          {
+            "x": 1089,
+            "y": 0,
+            "width": 61,
+            "height": 112,
+            "frameCenter": {
+              "x": 1118,
+              "y": 112
+            }
+          },
+          {
+            "x": 1152,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 1181,
+              "y": 112
+            }
+          },
+          {
+            "x": 1214,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 1243,
+              "y": 112
+            }
+          }
+        ]
+      },
+      "victory": {
+        "name": "victory",
+        "loop": false,
+        "frames": [
+          {
+            "x": 500,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 529,
+              "y": 112
+            }
+          },
+          {
+            "x": 562,
+            "y": 0,
+            "width": 59,
+            "height": 112,
+            "frameCenter": {
+              "x": 591,
+              "y": 112
+            }
+          },
+          {
+            "x": 623,
+            "y": 0,
+            "width": 65,
+            "height": 111,
+            "frameCenter": {
+              "x": 657,
+              "y": 112
+            }
+          },
+          {
+            "x": 690,
+            "y": 0,
+            "width": 68,
+            "height": 111,
+            "frameCenter": {
+              "x": 727,
+              "y": 112
+            }
+          }
+        ]
+      },
+      "defeat": {
+        "name": "defeat",
+        "loop": false,
+        "frames": [
+          {
+            "x": 248,
+            "y": 0,
+            "width": 61,
+            "height": 112,
+            "frameCenter": {
+              "x": 277,
+              "y": 112
+            }
+          },
+          {
+            "x": 311,
+            "y": 0,
+            "width": 61,
+            "height": 112,
+            "frameCenter": {
+              "x": 340,
+              "y": 112
+            }
+          },
+          {
+            "x": 374,
+            "y": 0,
+            "width": 60,
+            "height": 112,
+            "frameCenter": {
+              "x": 403,
+              "y": 112
+            }
+          },
+          {
+            "x": 436,
+            "y": 0,
+            "width": 62,
+            "height": 112,
+            "frameCenter": {
+              "x": 465,
+              "y": 112
+            }
+          }
+        ]
+      }
+    }
+  }
+}

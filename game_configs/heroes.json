@@ -718,7 +718,8 @@
         "offense": 1,
         "armorer": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/yarema.png"
     },
     "dobrava": {
       "name": "Добрава",
@@ -735,7 +736,8 @@
       },
       "startSpells": [
         "cure"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/dobrava.png"
     },
     "myroslava": {
       "name": "Мирослава",
@@ -750,7 +752,8 @@
         "archery": 1,
         "resistance": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/myroslava.png"
     },
     "velymyr": {
       "name": "Велимир",
@@ -767,7 +770,8 @@
       },
       "startSpells": [
         "stone_skin"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/velymyr.png"
     },
     "ostap": {
       "name": "Остап",
@@ -782,7 +786,8 @@
         "armorer": 1,
         "offense": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/ostap.png"
     },
     "zoryana": {
       "name": "Зоряна",
@@ -799,7 +804,8 @@
       },
       "startSpells": [
         "magic_arrow"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/zoryana.png"
     },
     "zhar": {
       "name": "Жар",
@@ -813,7 +819,8 @@
         "offense": 1,
         "estates": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/zhar.png"
     },
     "ognyana": {
       "name": "Огняна",
@@ -830,7 +837,8 @@
       },
       "startSpells": [
         "bloodlust"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/ognyana.png"
     },
     "mor": {
       "name": "Мор",
@@ -845,7 +853,8 @@
         "resistance": 1,
         "offense": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/mor.png"
     },
     "navia": {
       "name": "Навія",
@@ -862,7 +871,8 @@
       },
       "startSpells": [
         "slow"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/navia.png"
     },
     "voron": {
       "name": "Ворон",
@@ -877,7 +887,8 @@
         "offense": 1,
         "learning": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/voron.png"
     },
     "moroka": {
       "name": "Морока",
@@ -894,7 +905,8 @@
       },
       "startSpells": [
         "magic_arrow"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/moroka.png"
     },
     "tur": {
       "name": "Тур",
@@ -909,7 +921,8 @@
         "offense": 1,
         "archery": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/tur.png"
     },
     "grim": {
       "name": "Грім",
@@ -926,7 +939,8 @@
       },
       "startSpells": [
         "haste"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/grim.png"
     },
     "vepr": {
       "name": "Вепр",
@@ -941,7 +955,8 @@
         "armorer": 1,
         "resistance": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/vepr.png"
     },
     "yagyna": {
       "name": "Ягина",
@@ -958,7 +973,8 @@
       },
       "startSpells": [
         "weakness"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/yagyna.png"
     },
     "vyhor": {
       "name": "Вихор",
@@ -972,7 +988,8 @@
         "offense": 1,
         "archery": 1
       },
-      "startSpells": []
+      "startSpells": [],
+      "portrait": "../sprites/heroes/portraits/vyhor.png"
     },
     "styha": {
       "name": "Стиха",
@@ -989,7 +1006,8 @@
       },
       "startSpells": [
         "magic_arrow"
-      ]
+      ],
+      "portrait": "../sprites/heroes/portraits/styha.png"
     }
   }
 }
