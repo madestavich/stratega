@@ -1,0 +1,289 @@
+/**
+ * Рушій ботів: гра без браузера (Node 18+).
+ *
+ * Завантажує ті самі конфіги й той самий бій, що й гра (game/battleSimulation.js через
+ * debug/desyncTest.js), і дає ботам:
+ *  - каталог юнітів з цінами, характеристиками й ознаками для рішень;
+ *  - runBattle(p1, p2) - бій двох армій у форматі БД (як player1_objects / player2_objects).
+ *
+ * Канвас і картинки підмінено заглушками: нічого не малюється, бій рахується так само.
+ * Баланс (ціни) можна підмінити накладкою без зміни файлів: applyOverlay().
+ */
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+let quietConsole = null;
+
+function installBrowserStubs() {
+  if (globalThis.__strategaStubs) return;
+  globalThis.__strategaStubs = true;
+  const ctx = new Proxy(
+    {},
+    {
+      get: (t, k) => (k in t ? t[k] : () => ({ data: new Uint8ClampedArray(4) })),
+      set: (t, k, v) => ((t[k] = v), true),
+    }
+  );
+  globalThis.window = globalThis.window || {
+    location: { hostname: "localhost" },
+    addEventListener() {},
+    devicePixelRatio: 1,
+  };
+  globalThis.document = globalThis.document || {
+    createElement: () => ({ getContext: () => ctx, width: 0, height: 0, style: {} }),
+    getElementById: () => null,
+    querySelector: () => null,
+    addEventListener() {},
+  };
+  globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.Image = class {
+    set src(v) {
+      this._src = v;
+      try {
+        const b = fs.readFileSync(path.join(ROOT, String(v).replace(/^(\.\.\/|\/)+/, "")));
+        this.width = b.readUInt32BE(16);
+        this.height = b.readUInt32BE(20);
+      } catch {
+        this.width = this.height = 0;
+      }
+      setTimeout(() => this.onload && this.onload(), 0);
+    }
+    get src() {
+      return this._src;
+    }
+  };
+  globalThis.fetch = async (url) => {
+    const p = path.join(ROOT, String(url).replace(/^https?:\/\/[^/]+/, "").replace(/^(\.\.\/|\/)+/, ""));
+    try {
+      const t = fs.readFileSync(p, "utf8");
+      return { ok: true, status: 200, json: async () => JSON.parse(t), text: async () => t };
+    } catch {
+      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+    }
+  };
+}
+
+/** Гра пише багато логів; боти їх глушать (print лишається для власного виводу) */
+export function silenceGameLogs() {
+  if (quietConsole) return quietConsole;
+  const print = console.log.bind(console);
+  const printErr = console.error.bind(console);
+  console.log = console.warn = console.info = console.debug = console.error = console.trace = () => {};
+  quietConsole = { print, printErr };
+  return quietConsole;
+}
+
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function hashString(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+// Значення за замовчуванням з server/room.php (create_room)
+export const GAME_DEFAULTS = { startingMoney: 1000, roundIncome: 200, maxUnitLimit: 40 };
+
+const STATE = {};
+
+/**
+ * Завантажує гру один раз на процес. Повертає engine:
+ * { shared, rules, cl, BATTLEFIELD, units, races, runBattle, applyOverlay, ... }
+ */
+export async function loadEngine() {
+  if (STATE.engine) return STATE.engine;
+  installBrowserStubs();
+  silenceGameLogs();
+  const { loadShared, SimWorld, runWorld } = await import("../debug/desyncTest.js");
+  const { BATTLEFIELD } = await import("../game/battlefield.js");
+  const { GridManager } = await import("../import.js");
+  const shared = await loadShared();
+  const cl = shared.configLoader;
+  const rules = shared.rules;
+
+  // Початкові ціни (до накладки балансу), щоб накладка завжди рахувалась від них
+  const originalCosts = {};
+  forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
+    originalCosts[key] = { cost: cfg.cost, l2: cfg.upgrade?.cost ?? null, unlock: cfg.upgrade?.unlockCost ?? null };
+  });
+
+  const engine = {
+    shared,
+    cl,
+    rules,
+    BATTLEFIELD,
+    GridManager,
+    SimWorld,
+    runWorld,
+    originalCosts,
+    overlay: {},
+    units: {},
+    races: [],
+  };
+  engine.applyOverlay = (overlay) => applyOverlay(engine, overlay);
+  engine.runBattle = (p1, p2, opts) => runBattle(engine, p1, p2, opts);
+  engine.applyOverlay({});
+  STATE.engine = engine;
+  return engine;
+}
+
+function forEachBase(races, fn) {
+  for (const [race, data] of Object.entries(races)) {
+    if (race === "war_machines") {
+      for (const [key, cfg] of Object.entries(data)) fn(race, "war_machines", key, cfg);
+      continue;
+    }
+    for (const [tier, units] of Object.entries(data.units || {})) {
+      for (const [key, cfg] of Object.entries(units)) fn(race, tier, key, cfg);
+    }
+  }
+}
+
+/**
+ * Накладка балансу: { costs: { ключ: ціна } } - ключ 1 рівня (pikeman) або 2 рівня (halberdier).
+ * Змінює конфіги в пам'яті (бій цін не читає, ними користуються лише боти) і перебудовує каталог.
+ */
+function applyOverlay(engine, overlay = {}) {
+  const costs = overlay.costs || {};
+  const { cl, rules, originalCosts } = engine;
+  forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
+    const orig = originalCosts[key];
+    cfg.cost = costs[key] ?? orig.cost;
+    if (cfg.upgrade) {
+      const l2Key = cl.getLevel2Key(key);
+      if (orig.l2 !== null || costs[l2Key] !== undefined) cfg.upgrade.cost = costs[l2Key] ?? orig.l2;
+      if (orig.unlock === null) delete cfg.upgrade.unlockCost;
+    }
+  });
+  engine.overlay = overlay;
+  buildCatalog(engine);
+  return engine;
+}
+
+const TIERS = { tier_one: 1, tier_two: 2, tier_three: 3, tier_four: 4, war_machines: 0 };
+
+/** Каталог: усе, що бот може купити, з ціною і ознаками для рішень */
+function buildCatalog(engine) {
+  const { cl, rules } = engine;
+  const units = {};
+  const byRace = {};
+  for (const [key, info] of Object.entries(cl.unitLookup)) {
+    const base =
+      info.race === "war_machines"
+        ? cl.racesConfig.war_machines[key]
+        : cl.racesConfig[info.race].units[info.tier][info.baseKey || key];
+    if (!base) continue;
+    const level = info.level || 1;
+    const cfg = info.race === "war_machines" ? { ...base } : rules.levelConfig(base, level);
+    const cost = info.race === "war_machines" ? base.cost || 0 : rules.unitCost(base, level);
+    if (!(cost > 0)) continue;
+    const hp = cfg.health || 1;
+    const ranged = !!cfg.isRanged;
+    const dmg = ranged ? cfg.bulletConfig?.bulletDamage || cfg.attackDamage || 0 : cfg.attackDamage || 0;
+    const pause = Math.max(0.3, cfg.attackSpeed || 1);
+    const heal = cfg.auraConfig?.healAmount ? cfg.auraConfig.healAmount / ((cfg.auraConfig.auraCooldown || 2000) / 1000) : 0;
+    const dps = dmg / pause + heal * 0.5;
+    const ad = 1 + 0.03 * (((cfg.attack || 0) + (cfg.defense || 0)) / 2);
+    // "Сила" за законом Ланчестера: сила армії ~ N^2 * hp * dps, тобто юніт важить sqrt(hp*dps)
+    const power = Math.sqrt(hp * Math.max(0.1, dps)) * ad;
+    const u = {
+      key,
+      race: info.race,
+      tier: TIERS[info.tier] ?? 1,
+      baseKey: info.baseKey || key,
+      level,
+      level2Key: info.level2Key || null,
+      cost,
+      unlockCost: level === 2 ? rules.unlockCost(base) : 0,
+      upgradeDiff: level === 2 ? rules.upgradeDiff(base) : 0,
+      w: base.gridWidth || 1,
+      h: base.gridHeight || 1,
+      hp,
+      dps,
+      power,
+      ranged,
+      speed: cfg.moveSpeed || 0,
+      stationary: !(cfg.moveSpeed > 0),
+      caster: !!(base.casts || cfg.casts || base.spellcaster),
+      // ознаки для "контр-матриці" бота (0..1)
+      feat: [
+        ranged ? 1 : 0,
+        Math.min(1, (cfg.moveSpeed || 0) / 30),
+        Math.min(1, ((base.gridWidth || 1) * (base.gridHeight || 1)) / 9),
+        Math.min(1, hp / (hp + dps * 8)),
+      ],
+    };
+    units[key] = u;
+    (byRace[info.race] ||= []).push(key);
+  }
+  for (const list of Object.values(byRace)) list.sort();
+  engine.units = units;
+  engine.byRace = byRace;
+  engine.races = Object.keys(cl.racesConfig).filter((r) => r !== "war_machines" && r !== "neutral");
+}
+
+/** Що може купити гравець раси (свої юніти + бойові машини; "all" - усі) */
+export function shopFor(engine, race) {
+  if (race === "all") return Object.keys(engine.units).sort();
+  return [...(engine.byRace[race] || []), ...(engine.byRace.war_machines || [])];
+}
+
+const TICKS_PER_SECOND = 36;
+
+/**
+ * Бій двох армій. p1 - творець кімнати (ліва половина), p2 - гість (права).
+ * Повертає { winner: 1|2|0, ticks, timeout, alive: [n1, n2], killedHp: [hp, вбите гравцем 1, вбите гравцем 2],
+ *            valueLeft: [частка вартості армії 1, армії 2] }.
+ */
+async function runBattle(engine, p1, p2, { maxSeconds = 120 } = {}) {
+  const w = new engine.SimWorld(engine.shared, true);
+  await w.load({ p1, p2 });
+  const maxTicks = maxSeconds * TICKS_PER_SECOND;
+  const res = await engine.runWorld(
+    w,
+    () => 1000 / 60,
+    0,
+    (world) => world.tick < maxTicks,
+    () => false
+  );
+  const om = w.objectManager;
+  const own = om.objects;
+  const enemy = om.enemyObjects;
+  const units = engine.units;
+  const value = (list, alive) =>
+    list.reduce((s, u) => {
+      const c = units[u.unitType]?.cost || 50;
+      if (u.isSummoned || u.isClone) return s;
+      return s + (alive ? (u.isDead ? 0 : c * Math.max(0, u.health) / (u.maxHealth || 1)) : c);
+    }, 0);
+  const killed = (list) =>
+    list.filter((u) => (u.isDead || u.health <= 0) && !u.isSummoned).reduce((s, u) => s + (u.maxHealth || 0), 0);
+  const v1 = value(own, true) / Math.max(1, value(own, false));
+  const v2 = value(enemy, true) / Math.max(1, value(enemy, false));
+  let winner = w.outcome?.winnerId === "current_player" ? 1 : w.outcome?.winnerId === "other_player" ? 2 : 0;
+  const timeout = !w.outcome;
+  // Нічия за часом: перемагає той, у кого лишилась більша частка вартості армії
+  if (timeout) winner = v1 > v2 + 0.02 ? 1 : v2 > v1 + 0.02 ? 2 : 0;
+  w.spellManager?.stopBattle?.();
+  return {
+    winner,
+    ticks: w.tick,
+    timeout,
+    status: res,
+    alive: [own.filter((u) => !u.isDead).length, enemy.filter((u) => !u.isDead).length],
+    killedHp: [killed(enemy), killed(own)],
+    valueLeft: [v1, v2],
+  };
+}

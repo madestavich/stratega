@@ -2,10 +2,14 @@
  * Арена для балансу (Node, без браузера): армії однакової вартості б'ються між собою,
  * на виході - вінрейт кожного юніта ("сила за золото").
  *
- *   node debug/arena.mjs [боїв на юніт=10] [бюджет=3000] [фільтр-ключів] [--json файл]
+ *   node debug/arena.mjs [боїв на юніт=10] [бюджет=3000] [фільтр-ключів] [--json файл] [--cap 40] [--balance файл]
+ *
+ * --cap N: не більше N юнітів в армії (у грі ліміт 40 покупок, тому за замовчуванням 40;
+ *          --cap 60 - стара поведінка, коли рої дешевих юнітів не обмежені).
+ * --balance файл: накладка цін ботів (bots-data/balance.json), щоб порівняти "до" і "після".
  *
  * Кожен бій: армія з одного типу юніта на бюджет проти армії іншого типу на той самий бюджет.
- * Бюджет бою - не менше ціни дорожчого юніта і не більше 60 дешевших (стільки влазить на поле);
+ * Бюджет бою - не менше ціни дорожчого юніта і не більше --cap дешевших (ліміт юнітів гри);
  * дробова частина армії - останній юніт з відповідною часткою здоров'я, тож золото рівне. Суперники обираються детерміновано за сідом, тож прогін повторюється.
  * Бій той самий, що в грі (game/battleSimulation.js, перки, магії героїв немає).
  */
@@ -58,6 +62,10 @@ const { BATTLEFIELD } = await import("../game/battlefield.js");
 const args = process.argv.slice(2);
 const jsonAt = args.indexOf("--json");
 const jsonFile = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
+const capAt = args.indexOf("--cap");
+const cap = capAt >= 0 ? +args.splice(capAt, 2)[1] : 40;
+const balAt = args.indexOf("--balance");
+const balanceFile = balAt >= 0 ? args.splice(balAt, 2)[1] : null;
 const perUnit = +(args[0] || 10);
 const budget = +(args[1] || 3000);
 const filter = args[2] || "";
@@ -65,6 +73,20 @@ const filter = args[2] || "";
 const shared = await loadShared();
 const cl = shared.configLoader;
 const rules = shared.rules;
+if (balanceFile) {
+  // ціни з накладки: ключ 1 рівня -> cost, ключ 2 рівня -> upgrade.cost
+  const costs = JSON.parse(fs.readFileSync(balanceFile, "utf8")).costs || {};
+  for (const [key, cost] of Object.entries(costs)) {
+    const info = cl.getUnitInfo(key);
+    if (!info) continue;
+    if (info.race === "war_machines") cl.racesConfig.war_machines[key].cost = cost;
+    else {
+      const cfg = cl.racesConfig[info.race].units[info.tier][info.baseKey || key];
+      if (info.level === 2) cfg.upgrade.cost = cost;
+      else cfg.cost = cost;
+    }
+  }
+}
 
 function baseConfig(key) {
   const info = cl.getUnitInfo(key);
@@ -95,7 +117,7 @@ function rng(seed) {
 function battleBudget(a, b) {
   const ca = unitCost(a);
   const cb = unitCost(b);
-  return Math.min(Math.max(budget, ca, cb), 60 * Math.min(ca, cb));
+  return Math.min(Math.max(budget, ca, cb), cap * Math.min(ca, cb));
 }
 
 /** Армія одного типу в шеренгах біля свого краю */
@@ -161,7 +183,7 @@ const rows = Object.values(stats)
   .filter((s) => s.games > 0)
   .map((s) => ({ ...s, winrate: s.score / s.games, margin: s.margin / s.games }))
   .sort((a, b) => b.winrate - a.winrate || b.margin - a.margin);
-print(`Арена: ${n} боїв, бюджет ${budget}, ${((Date.now() - t0) / 1000).toFixed(0)} с`);
+print(`Арена: ${n} боїв, бюджет ${budget}, ліміт ${cap} юнітів, ${((Date.now() - t0) / 1000).toFixed(0)} с`);
 print("юніт".padEnd(20), "ціна".padStart(6), "боїв".padStart(5), "вінрейт".padStart(8), "запас".padStart(7));
 for (const s of rows) {
   print(s.key.padEnd(20), String(s.cost).padStart(6), String(s.games).padStart(5), `${Math.round(s.winrate * 100)}%`.padStart(8), s.margin.toFixed(2).padStart(7));

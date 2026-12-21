@@ -1,0 +1,42 @@
+# Навчання ботів у GitHub Actions за розкладом (альтернатива хостингу).
+# Щоб увімкнути: скопіюйте файл у .github/workflows/bots-train.yml у гілці main.
+# Розклад працює лише з основної гілки. Для приватного репозиторію GitHub дає обмежену кількість
+# безкоштовних хвилин на місяць (перевірте свій ліміт у налаштуваннях GitHub → Billing), тому тут 2 запуски
+# на добу по ~50 хвилин; для публічного репозиторію хвилини не рахуються.
+# Стан зберігається в кеші Actions між запусками, звіт і ціни - в артефакті запуску.
+name: bots-train
+on:
+  schedule:
+    - cron: "17 3,15 * * *"
+  workflow_dispatch:
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: bots-data
+          key: bots-state-${{ github.run_id }}
+          restore-keys: bots-state-
+      - name: Train
+        run: node bots/train.mjs --state bots-data/state.json --minutes 50 --workers 4 --tune
+      - name: Report
+        run: node bots/report.mjs --state bots-data/state.json
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: bots-data
+          key: bots-state-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bots-report
+          path: |
+            bots-data/report.md
+            bots-data/balance.json
