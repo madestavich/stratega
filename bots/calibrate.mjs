@@ -11,8 +11,8 @@
  *
  * Ціна змінюється в межах 0,45-2 від початкової. Якщо юніту цього мало - змінюється його сила
  * (здоров'я і шкода разом, 0,8-1,3): так характеристики лишаються близькими до Heroes 3, а
- * рівновага досягається насамперед ціною. Юніти підтримки (намет, візок з набоями) не б'ються,
- * тож їх тут не оцінюємо - їхню ціну підбирає самогра за популярністю.
+ * рівновага досягається насамперед ціною. Бойові машини (намет, візок, баліста, катапульта)
+ * тут не оцінюємо - вони працюють лише за спинами інших; їхню ціну підбирає самогра.
  *
  *   node bots/calibrate.mjs --state bots-data/state.json [--iterations 5] [--battles 18] [--workers 4]
  *
@@ -80,8 +80,9 @@ export async function calibrate(argv) {
   const pool = workers > 1 ? new Pool(workers) : null;
   if (pool) await pool.ready;
   const history = [];
-  // лише ті, хто б'є сам (намет і візок з набоями - підтримка)
-  const keysAll = Object.keys(engine.units).filter((k) => engine.units[k].attacks);
+  // лише ті, хто б'є сам і ходить: намет і візок - підтримка, а нерухомі машини (балісту,
+  // катапульту) армією самих машин не оцінити - вони стоять за спинами інших; їх підбирає самогра
+  const keysAll = Object.keys(engine.units).filter((k) => engine.units[k].attacks && !engine.units[k].stationary);
 
   for (let it = 0; it < iterations; it++) {
     Object.assign(overlay, deriveCosts(engine, overlay));
@@ -166,6 +167,8 @@ export async function calibrate(argv) {
   Object.assign(overlay, deriveCosts(engine, overlay));
   state.overlay = overlay;
   state.overlayVersion = (state.overlayVersion || 0) + 1;
+  // статистика рас зібрана за старими цінами: наступний крок самогри - лише після свіжих матчів
+  if (state.tune) state.tune.last = state.matches;
   const prevCal = args.reset ? null : state.calibration;
   const hist = [...(prevCal?.history || []), ...history.map((h) => ({ at: new Date().toISOString(), avgDev: h.avgDev, moved: h.moved, battles: h.battles }))].slice(-200);
   state.calibration = {
