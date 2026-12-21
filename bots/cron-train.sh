@@ -39,6 +39,8 @@ fi
 TUNE_FLAG=""
 [ "$TUNE" = "1" ] && TUNE_FLAG="--tune"
 cd "$REPO" || exit 1
+# перший запуск: стартові боти, вже навчені самогрою (bots/seed-state.json)
+[ -f "$DATA/state.json" ] || cp "$REPO/bots/seed-state.json" "$DATA/state.json"
 # раз на добу - коротке уточнення калібрування цін за силою (~3 хв), щоб ціни встигали за змінами гри
 if [ "$TUNE" = "1" ] && [ -f "$DATA/state.json" ]; then
   if [ ! -f "$DATA/.calibrated" ] || [ -n "$(find "$DATA/.calibrated" -mmin +1440 2>/dev/null)" ]; then

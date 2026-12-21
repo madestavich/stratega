@@ -5,6 +5,7 @@
  *
  *   node bots/apply-balance.mjs [--from bots-data/balance.json | --state bots-data/state.json] [--write]
  *
+ * З --state і --write накладка в стані обнуляється (баланс уже в грі), навчені боти лишаються.
  * Без --write лише показує, що зміниться. З --write міняє тільки потрібні числа в races.json
  * (форматування файлу лишається як було) і поле learnCost у spells.json; далі - коміт і деплой.
  */
@@ -199,6 +200,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
     fs.writeFileSync(racesFile, racesText);
     fs.writeFileSync(spellsFile, spellsText);
     out(`Записано ${edits.length} змін у game_configs/races.json і spells.json`);
+    if (args.state) {
+      // баланс тепер у самій грі: накладку обнуляємо, щоб навчання не застосувало її вдруге
+      const state = JSON.parse(fs.readFileSync(args.state, "utf8"));
+      state.appliedOverlays = [...(state.appliedOverlays || []), { at: new Date().toISOString(), overlay: state.overlay }].slice(-10);
+      state.overlay = {};
+      state.overlayVersion = (state.overlayVersion || 0) + 1;
+      fs.writeFileSync(args.state, JSON.stringify(state));
+      out(`Накладку в ${args.state} обнулено (ціни вже в грі), боти збережені.`);
+    }
   } else {
     out(`${edits.length} значень зміниться. Додайте --write, щоб записати.`);
   }
