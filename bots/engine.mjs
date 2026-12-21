@@ -109,10 +109,32 @@ export async function loadEngine() {
   const { loadShared, SimWorld, runWorld } = await import("../debug/desyncTest.js");
   const { BATTLEFIELD } = await import("../game/battlefield.js");
   const { GridManager } = await import("../import.js");
+  // журнал бою для налагодження розсинхрону пише кожну атаку в пам'ять (у грі сторінка
+  // перезавантажується щораунду, а боти грають тисячі боїв в одному процесі) - вимикаємо
+  const { battleLogger } = await import("../game/battleLogger.js");
+  battleLogger.isEnabled = false;
+  battleLogger.reset();
   const shared = await loadShared();
   const cl = shared.configLoader;
   const rules = shared.rules;
 
+  // Початкові характеристики, які може змінювати накладка (strength): здоров'я і шкода
+  const originalStats = {};
+  forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
+    originalStats[key] = {
+      health: cfg.health,
+      attackDamage: cfg.attackDamage,
+      bulletDamage: cfg.bulletConfig?.bulletDamage,
+      up: cfg.upgrade
+        ? {
+            health: cfg.upgrade.stats?.health,
+            attackDamage: cfg.upgrade.stats?.attackDamage,
+            bulletDamage: cfg.upgrade.stats?.bulletDamage,
+            bullet: cfg.upgrade.bulletConfig?.bulletDamage,
+          }
+        : null,
+    };
+  });
   // Початкові ціни (до накладки балансу), щоб накладка завжди рахувалась від них
   const originalCosts = {};
   forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
@@ -128,13 +150,22 @@ export async function loadEngine() {
     SimWorld,
     runWorld,
     originalCosts,
+    originalStats,
     overlay: {},
     units: {},
     races: [],
   };
+  // початкові ціни вивчення заклять (поле learnCost у spells.json або таблиця за рівнем)
+  engine.spellHadLearnCost = {};
+  engine.originalSpellCosts = {};
+  for (const [id, sp] of Object.entries(rules.spells)) {
+    engine.spellHadLearnCost[id] = sp.learnCost;
+    engine.originalSpellCosts[id] = rules.learnCost(sp);
+  }
   engine.applyOverlay = (overlay) => applyOverlay(engine, overlay);
   engine.runBattle = (p1, p2, opts) => runBattle(engine, p1, p2, opts);
   engine.applyOverlay({});
+  engine.originalUnitCost = Object.fromEntries(Object.entries(engine.units).map(([k, u]) => [k, u.cost]));
   STATE.engine = engine;
   return engine;
 }
@@ -152,12 +183,38 @@ function forEachBase(races, fn) {
 }
 
 /**
- * Накладка балансу: { costs: { ключ: ціна } } - ключ 1 рівня (pikeman) або 2 рівня (halberdier).
+ * Накладка балансу: { costs: { ключ: ціна }, spellCosts: { закляття: ціна вивчення } } -
+ * ключ 1 рівня (pikeman) або 2 рівня (halberdier). Множники (raceFactor, unitFactor) - для bots/balance.mjs.
  * Змінює конфіги в пам'яті (бій цін не читає, ними користуються лише боти) і перебудовує каталог.
  */
 function applyOverlay(engine, overlay = {}) {
   const costs = overlay.costs || {};
-  const { cl, rules, originalCosts } = engine;
+  const strength = overlay.strength || {};
+  const { cl, rules, originalCosts, originalStats } = engine;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  // Сила (strength): множник здоров'я і шкоди юніта 1 або 2 рівня. Спершу - початкові значення.
+  forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
+    const o = originalStats[key];
+    const f1 = strength[key] ?? 1;
+    if (o.health !== undefined) cfg.health = f1 === 1 ? o.health : Math.round(o.health * f1);
+    if (o.attackDamage !== undefined) cfg.attackDamage = f1 === 1 ? o.attackDamage : r1(o.attackDamage * f1);
+    if (o.bulletDamage !== undefined) cfg.bulletConfig.bulletDamage = f1 === 1 ? o.bulletDamage : r1(o.bulletDamage * f1);
+    if (!cfg.upgrade || !o.up) return;
+    const l2Key = cl.getLevel2Key(key);
+    const f2 = (l2Key && strength[l2Key]) ?? 1;
+    if (!cfg.upgrade.stats && f2 === 1) return;
+    const st = (cfg.upgrade.stats ||= {});
+    // 2 рівень без явного значення бере його з 1 рівня (уже зі своєю силою) - тоді f2 множить і його
+    for (const k of ["health", "attackDamage", "bulletDamage"]) {
+      const orig = o.up[k];
+      if (orig !== undefined) st[k] = f2 === 1 ? orig : k === "health" ? Math.round(orig * f2) : r1(orig * f2);
+      else if (f2 !== 1 && k !== "bulletDamage") {
+        const v1 = k === "health" ? o.health : o.attackDamage;
+        if (v1 !== undefined) st[k] = k === "health" ? Math.round(v1 * f2) : r1(v1 * f2);
+      } else delete st[k];
+    }
+    if (o.up.bullet !== undefined) cfg.upgrade.bulletConfig.bulletDamage = f2 === 1 ? o.up.bullet : r1(o.up.bullet * f2);
+  });
   forEachBase(cl.racesConfig, (race, tier, key, cfg) => {
     const orig = originalCosts[key];
     cfg.cost = costs[key] ?? orig.cost;
@@ -167,6 +224,12 @@ function applyOverlay(engine, overlay = {}) {
       if (orig.unlock === null) delete cfg.upgrade.unlockCost;
     }
   });
+  const spellCosts = overlay.spellCosts || {};
+  for (const [id, sp] of Object.entries(rules.spells)) {
+    if (spellCosts[id] !== undefined) sp.learnCost = spellCosts[id];
+    else if (engine.spellHadLearnCost?.[id] !== undefined) sp.learnCost = engine.spellHadLearnCost[id];
+    else delete sp.learnCost;
+  }
   engine.overlay = overlay;
   buildCatalog(engine);
   return engine;

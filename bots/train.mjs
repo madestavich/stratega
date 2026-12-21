@@ -34,7 +34,7 @@ import { fileURLToPath } from "url";
 import { loadEngine, mulberry32, silenceGameLogs, hashString } from "./engine.mjs";
 import { randomGenome, mutate, crossover } from "./bot.mjs";
 import { playMatch } from "./match.mjs";
-import { tuneCosts } from "./balance.mjs";
+import { tuneStep } from "./balance.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { print } = silenceGameLogs();
@@ -148,6 +148,12 @@ export function recordStats(st, result, s, countRaces = true) {
       add(st.heroes, p.hero, "g", 1);
       add(st.heroes, p.hero, "w", v);
     }
+  }
+  // чи вирішує перший раунд матч (сніжний ком: досвід героя за вбивства)
+  st.firstRound ||= { n: 0, same: 0 };
+  if (result.winner && result.rounds[0]?.winner) {
+    st.firstRound.n++;
+    if (result.rounds[0].winner === result.winner) st.firstRound.same++;
   }
   for (const r of result.rounds) {
     st.rounds++;
@@ -358,12 +364,12 @@ export async function train(argv = process.argv.slice(2)) {
       runInfo.matches++;
       for (const race of state.settings.races) evolve(engine, state, race, rng, gamesPerGen);
       if (args.tune && state.matches - state.tune.last >= tuneEvery) {
-        const { costs, changes } = tuneCosts(engine, state);
+        const { overlay, changes } = tuneStep(engine, state);
         state.tune.last = state.matches;
+        state.overlay = overlay;
+        state.overlayVersion++;
+        engine.applyOverlay(state.overlay);
         if (changes.length) {
-          state.overlay = { costs };
-          state.overlayVersion++;
-          engine.applyOverlay(state.overlay);
           const wr = Object.fromEntries(
             Object.entries(state.stats.races).map(([r, v]) => [r, Math.round((v.w / Math.max(1e-9, v.g)) * 1000) / 10])
           );

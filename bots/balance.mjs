@@ -1,170 +1,209 @@
 /**
  * Підбір балансу за статистикою самогри.
  *
- * Важіль - ціни юнітів (1 і 2 рівня, бойових машин). Ціна - найчесніший важіль: не змінює,
- * як юніт виглядає й поводиться в бою, а лише скільки він коштує за свою силу.
- *
- * Сигнали (за останніми матчами, старі матчі важать менше):
- *  1. Раса виграє частіше за 50% - усі її юніти трохи дорожчають, і навпаки.
- *  2. Юніт, на якого найкращі боти витрачають набагато більше золота, ніж на середнього юніта
- *     раси, дорожчає; юніт, якого майже не купують, дешевшає. Мета - різноманітні армії.
- *  3. Юніт, гроші на якого частіше опиняються в армії переможця, ніж у середньому по расі,
- *     дорожчає (і навпаки).
- * Кожен крок змінює ціну не більше ніж на maxStep, а загалом ціна лишається в межах
- * [minMult, maxMult] від початкової. Ціни округлюються до 5.
+ * Принцип - узгоджені, м'які зміни замість точкових латок:
+ *  - ціна юніта = початкова ціна × множник раси × множник юніта, округлена до "охайного" числа
+ *    (до 5 до 100 золота, до 10 до 250, до 25 до 1000, до 50 до 2500, далі до 100);
+ *  - множник раси вирівнює раси між собою: раса, що виграє частіше за 50%, дорожчає вся
+ *    однаково, тож співвідношення цін усередині раси не ламається;
+ *  - множник юніта вирівнює юнітів усередині раси: юніт, на якого найкращі боти витрачають
+ *    набагато більше золота, ніж на середнього, або чиє золото частіше в армії переможця,
+ *    дорожчає; юніт, якого майже не купують, дешевшає. Мета - щоб кожен юніт мав свою нішу;
+ *  - кожен крок малий (до maxStep), а множники юнітів щокроку трохи тягнуться назад до 1:
+ *    зміна лишається, лише якщо статистика підтверджує її знову і знову;
+ *  - 2 рівень завжди помітно дорожчий за 1 рівень (не менше ×1,1), інакше прокачка втрачає сенс;
+ *  - те саме для заклять: ціна вивчення = базова ціна рівня × множник закляття;
+ *  - якщо ціна вже на межі, а юніт і далі ігнорують (або навпаки, беруть усі), проблема не в ціні,
+ *    а в самому юніті: тоді змінюється його сила - здоров'я і шкода разом, на 4% за крок
+ *    (у межах 0,75-1,35). Коли юніт стає корисним, ціна сама повертається ближче до початкової.
+ * Межі: множник раси 0,8-1,25, множник юніта і закляття 0,6-1,6.
  */
 
 export const TUNE_DEFAULTS = {
-  maxStep: 0.08,
-  minMult: 0.5,
-  maxMult: 2.0,
-  raceRate: 0.6, // на скільки змінити ціни раси за кожен 1% відхилення вінрейту (0.6 => 1% -> 0.6%)
+  maxStep: 0.06,
+  raceRate: 0.5, // 1% відхилення вінрейту раси -> 0,5% до цін раси за крок
   popRate: 0.05,
-  perfRate: 0.5,
+  perfRate: 0.4,
+  shrink: 0.985, // множники юнітів щокроку тягнуться до 1
+  raceRange: [0.8, 1.25],
+  unitRange: [0.6, 1.6],
   minRaceGames: 60,
+  strengthStep: 0.04,
+  strengthRange: [0.75, 1.35],
 };
 
-const round5 = (v) => Math.max(5, Math.round(v / 5) * 5);
+/** Охайне число за величиною: 5, 10, 25, 50, 100 */
+export function niceRound(v) {
+  const step = v < 100 ? 5 : v < 250 ? 10 : v < 1000 ? 25 : v < 2500 ? 50 : 100;
+  return Math.max(step, Math.round(v / step) * step);
+}
+
+const clamp = (v, [a, b]) => Math.max(a, Math.min(b, v));
+const clampLog = (l, m) => Math.max(-m, Math.min(m, l));
+
+/** Початкова ціна юніта за ключем 1 або 2 рівня */
+export function originalCost(engine, key) {
+  const info = engine.units[key];
+  if (!info) return null;
+  return engine.originalUnitCost?.[key] ?? null;
+}
 
 /**
- * state.stats: { races: {race: {g, w}}, units: {key: {win, lose}}, raceGold: {race: gold} }
- * Повертає { costs (нова накладка), changes: [{key, from, to, why}] }.
+ * Ціни з множників (накладка зберігає і множники, і готові ціни: гра й арена читають ціни).
+ * Повертає { costs, spellCosts } - лише ті, що відрізняються від початкових.
  */
-export function tuneCosts(engine, state, opts = {}) {
+export function deriveCosts(engine, overlay) {
+  const rf = overlay.raceFactor || {};
+  const uf = overlay.unitFactor || {};
+  const costs = {};
+  const price = {};
+  for (const [key, info] of Object.entries(engine.units)) {
+    const base = originalCost(engine, key);
+    if (!base) continue;
+    const race = info.race === "war_machines" || info.race === "neutral" ? null : info.race;
+    const f = (race ? rf[race] ?? 1 : 1) * (uf[key] ?? 1);
+    price[key] = Math.abs(f - 1) < 0.004 ? base : niceRound(base * f);
+  }
+  for (const [key, info] of Object.entries(engine.units)) {
+    if (info.level !== 2 || price[key] === undefined) continue;
+    const l1 = price[info.baseKey];
+    if (l1 && price[key] < l1 * 1.1) price[key] = niceRound(Math.max(l1 * 1.1, l1 + 5));
+  }
+  for (const [key, p] of Object.entries(price)) if (p !== originalCost(engine, key)) costs[key] = p;
+
+  const sf = overlay.spellFactor || {};
+  const spellCosts = {};
+  for (const [id, f] of Object.entries(sf)) {
+    const base = engine.originalSpellCosts?.[id];
+    if (!base || Math.abs(f - 1) < 0.004) continue;
+    const c = niceRound(base * f);
+    if (c !== base) spellCosts[id] = c;
+  }
+  return { costs, spellCosts };
+}
+
+/**
+ * Один крок підбору. state.stats - статистика train.mjs, state.overlay - поточна накладка.
+ * Повертає { overlay (нова), changes: [{key, from, to, why}] }.
+ */
+export function tuneStep(engine, state, opts = {}) {
   const o = { ...TUNE_DEFAULTS, ...opts };
-  const costs = { ...(state.overlay?.costs || {}) };
+  const prev = state.overlay || {};
+  const overlay = {
+    raceFactor: { ...(prev.raceFactor || {}) },
+    unitFactor: { ...(prev.unitFactor || {}) },
+    spellFactor: { ...(prev.spellFactor || {}) },
+    strength: { ...(prev.strength || {}) },
+  };
   const st = state.stats;
-  const changes = [];
-  const races = engine.races;
-  const orig = (key) => {
-    const info = engine.units[key];
-    const oc = engine.originalCosts[info.baseKey];
-    return info.level === 2 ? oc.l2 ?? info.cost : oc.cost;
+  const strengthNotes = {};
+  const why = {};
+  const note = (key, text) => (why[key] ||= []).push(text);
+
+  // м'яке повернення до 1: зміна тримається, лише поки її підтверджує статистика
+  for (const sec of ["unitFactor", "spellFactor"]) {
+    for (const k of Object.keys(overlay[sec])) overlay[sec][k] = Math.exp(Math.log(overlay[sec][k]) * o.shrink);
+  }
+
+  const signal = (u, gold, groupGold, groupWin, nKeys, cost) => {
+    const share = gold / groupGold;
+    const ratio = (share + 0.002) / (1 / nKeys);
+    let l = 0;
+    const text = [];
+    if (ratio > 2) {
+      l += o.popRate * Math.log(ratio / 2) * 2;
+      text.push(`купують у ${ratio.toFixed(1)}× частіше за середнього`);
+    } else if (ratio < 0.3) {
+      l -= o.popRate * Math.log(0.3 / ratio);
+      text.push(ratio < 0.05 ? "майже не купують" : `купують у ${(1 / ratio).toFixed(1)}× рідше за середнього`);
+    }
+    if (gold > cost * 30) {
+      const perf = u.win / gold - groupWin;
+      l += o.perfRate * perf;
+      if (Math.abs(perf) > 0.04) text.push(`золото на нього ${perf > 0 ? "частіше" : "рідше"} в армії переможця (${perf > 0 ? "+" : ""}${Math.round(perf * 100)}%)`);
+    }
+    return { l: clampLog(l, o.maxStep), text };
   };
 
-  for (const race of races) {
+  // 1. раси
+  for (const race of engine.races) {
     const rs = st.races[race];
     if (!rs || rs.g < o.minRaceGames) continue;
     const wr = rs.w / rs.g;
-    const keys = (engine.byRace[race] || []).filter((k) => engine.units[k]);
-    const raceGold = keys.reduce((s, k) => s + (st.units[k]?.win || 0) + (st.units[k]?.lose || 0), 0);
-    if (raceGold <= 0) continue;
-    const expectedShare = 1 / keys.length;
-    // середня "частка перемог" золота раси
-    const raceWin = keys.reduce((s, k) => s + (st.units[k]?.win || 0), 0) / raceGold;
+    overlay.raceFactor[race] = clamp((overlay.raceFactor[race] ?? 1) * Math.exp(clampLog(o.raceRate * (wr - 0.5), o.maxStep)), o.raceRange);
+    if (Math.abs(wr - 0.5) > 0.02) note(`race:${race}`, `вінрейт ${Math.round(wr * 100)}%`);
+  }
 
+  // 2. юніти всередині раси; бойові машини і нейтрали - проти всього золота свого режиму
+  const groups = [...engine.races.map((r) => [r, st.units, false]), ["war_machines", st.units, true], ["neutral", st.unitsAll || {}, true]];
+  for (const [group, bucket, wide] of groups) {
+    const keys = (engine.byRace[group] || []).filter((k) => engine.units[k]);
+    if (!keys.length) continue;
+    const pool = wide ? Object.keys(bucket) : keys;
+    const groupGold = pool.reduce((s, k) => s + (bucket[k]?.win || 0) + (bucket[k]?.lose || 0), 0);
+    if (groupGold <= 0) continue;
+    const groupWin = pool.reduce((s, k) => s + (bucket[k]?.win || 0), 0) / groupGold;
+    // для машин: "середній" - середній юніт усього магазину раси (~18 позицій)
+    const nKeys = wide ? (group === "war_machines" ? 18 : Math.max(keys.length, pool.length)) : keys.length;
     for (const key of keys) {
-      const u = st.units[key] || { win: 0, lose: 0 };
-      const gold = u.win + u.lose;
-      const share = gold / raceGold;
-      const why = [];
-      let logF = 0;
-      // 1. раса
-      logF += o.raceRate * (wr - 0.5);
-      if (Math.abs(wr - 0.5) > 0.02) why.push(`раса ${Math.round(wr * 100)}%`);
-      // 2. популярність
-      const ratio = (share + 0.002) / expectedShare;
-      if (ratio > 2) {
-        logF += o.popRate * Math.log(ratio / 2) * 2;
-        why.push(`купують у ${ratio.toFixed(1)}× частіше за середнього`);
-      } else if (ratio < 0.3) {
-        logF += -o.popRate * Math.log(0.3 / ratio);
-        why.push(ratio < 0.02 ? "майже не купують" : `купують у ${(1 / ratio).toFixed(1)}× рідше`);
-      }
-      // 3. результативність (тільки коли даних досить)
-      const unitCost = engine.units[key].cost;
-      if (gold > unitCost * 30) {
-        const perf = u.win / gold - raceWin;
-        logF += o.perfRate * perf;
-        if (Math.abs(perf) > 0.04) why.push(`перемоги ${perf > 0 ? "+" : ""}${Math.round(perf * 100)}%`);
-      }
-      logF = Math.max(-o.maxStep, Math.min(o.maxStep, logF));
-      const base = orig(key);
-      const cur = costs[key] ?? base;
-      let next = cur * Math.exp(logF);
-      next = Math.max(base * o.minMult, Math.min(base * o.maxMult, next));
-      next = round5(next);
-      if (next !== cur) {
-        costs[key] = next;
-        changes.push({ key, from: cur, to: next, why: why.join(", ") });
+      const u = bucket[key] || { win: 0, lose: 0 };
+      const { l, text } = signal(u, u.win + u.lose, groupGold, groupWin, nKeys, engine.units[key].cost);
+      if (!l) continue;
+      const uf = clamp((overlay.unitFactor[key] ?? 1) * Math.exp(l), o.unitRange);
+      overlay.unitFactor[key] = uf;
+      text.forEach((t) => note(key, t));
+      // ціна вперлась у межу - міняємо силу юніта
+      const sNow = overlay.strength[key] ?? 1;
+      if (l < 0 && uf <= o.unitRange[0] * 1.04 && sNow < o.strengthRange[1]) {
+        overlay.strength[key] = Math.min(o.strengthRange[1], sNow * Math.exp(o.strengthStep));
+        strengthNotes[key] = `навіть за ${Math.round(uf * 100)}% ціни ${text.join(", ")}`;
+      } else if (l > 0 && uf >= o.unitRange[1] * 0.96 && sNow > o.strengthRange[0]) {
+        overlay.strength[key] = Math.max(o.strengthRange[0], sNow * Math.exp(-o.strengthStep));
+        strengthNotes[key] = `навіть за ${Math.round(uf * 100)}% ціни ${text.join(", ")}`;
       }
     }
   }
-  // бойові машини - спільні для всіх рас: лише популярність
-  const wm = (engine.byRace.war_machines || []).filter((k) => engine.units[k]);
-  const raceGoldAll = Object.values(st.units).reduce((s, u) => s + u.win + u.lose, 0);
-  for (const key of wm) {
-    const u = st.units[key] || { win: 0, lose: 0 };
-    const share = (u.win + u.lose) / Math.max(1, raceGoldAll);
-    let logF = 0;
-    let why = "";
-    if (share < 0.002) {
-      logF = -o.popRate;
-      why = "майже не купують";
-    } else if (share > 0.04) {
-      logF = o.popRate * Math.log(share / 0.04) * 2;
-      why = `${Math.round(share * 100)}% усього золота`;
-    }
-    logF = Math.max(-o.maxStep, Math.min(o.maxStep, logF));
-    const base = engine.originalCosts[key].cost;
-    const cur = costs[key] ?? base;
-    const next = round5(Math.max(base * o.minMult, Math.min(base * o.maxMult, cur * Math.exp(logF))));
-    if (next !== cur) {
-      costs[key] = next;
-      changes.push({ key, from: cur, to: next, why });
+
+  // 3. закляття: порівняння з іншими закляттями того ж рівня
+  const byLevel = {};
+  for (const [id, sp] of Object.entries(engine.rules.spells)) (byLevel[sp.level] ||= []).push(id);
+  for (const ids of Object.values(byLevel)) {
+    const gold = ids.reduce((s, id) => s + (st.spells[id]?.win || 0) + (st.spells[id]?.lose || 0), 0);
+    if (gold <= 0) continue;
+    const win = ids.reduce((s, id) => s + (st.spells[id]?.win || 0), 0) / gold;
+    for (const id of ids) {
+      const u = st.spells[id] || { win: 0, lose: 0 };
+      const { l, text } = signal(u, u.win + u.lose, gold, win, ids.length, engine.originalSpellCosts?.[id] || 300);
+      if (!l) continue;
+      overlay.spellFactor[id] = clamp((overlay.spellFactor[id] ?? 1) * Math.exp(l), o.unitRange);
+      text.forEach((t) => note(`spell:${id}`, t.replace("купують", "вивчають")));
     }
   }
-  // нейтральні юніти є лише в режимі "Всі раси": популярність і результативність там
-  const allStats = st.unitsAll || {};
-  const allGold = Object.values(allStats).reduce((s, u) => s + u.win + u.lose, 0);
-  const allKeys = Object.keys(engine.units).filter((k) => engine.units[k].race !== "war_machines");
-  if (allGold > 0) {
-    const allWin = Object.values(allStats).reduce((s, u) => s + u.win, 0) / allGold;
-    for (const key of engine.byRace.neutral || []) {
-      if (!engine.units[key]) continue;
-      const u = allStats[key] || { win: 0, lose: 0 };
-      const gold = u.win + u.lose;
-      const ratio = (gold / allGold + 0.0005) / (1 / allKeys.length);
-      let logF = 0;
-      const why = [];
-      if (ratio > 2) {
-        logF += o.popRate * Math.log(ratio / 2) * 2;
-        why.push(`у режимі «Всі раси» купують у ${ratio.toFixed(1)}× частіше за середнього`);
-      } else if (ratio < 0.3) {
-        logF -= o.popRate * Math.log(0.3 / ratio);
-        why.push("у режимі «Всі раси» майже не купують");
-      }
-      if (gold > engine.units[key].cost * 30) {
-        const perf = u.win / gold - allWin;
-        logF += o.perfRate * perf;
-        if (Math.abs(perf) > 0.04) why.push(`перемоги ${perf > 0 ? "+" : ""}${Math.round(perf * 100)}%`);
-      }
-      logF = Math.max(-o.maxStep, Math.min(o.maxStep, logF));
-      const base = engine.originalCosts[key].cost;
-      const cur = costs[key] ?? base;
-      const next = round5(Math.max(base * o.minMult, Math.min(base * o.maxMult, cur * Math.exp(logF))));
-      if (next !== cur) {
-        costs[key] = next;
-        changes.push({ key, from: cur, to: next, why: why.join(", ") });
-      }
+
+  const before = { costs: prev.costs || {}, spellCosts: prev.spellCosts || {} };
+  Object.assign(overlay, deriveCosts(engine, overlay));
+  const changes = [];
+  const cur = (map, key, base) => map[key] ?? base;
+  for (const key of Object.keys(engine.units)) {
+    const base = originalCost(engine, key);
+    const a = cur(before.costs, key, base);
+    const b = cur(overlay.costs, key, base);
+    if (a !== b) {
+      const race = engine.units[key].race;
+      const reasons = [...(why[`race:${race}`] || []).map((t) => `раса: ${t}`), ...(why[key] || [])];
+      changes.push({ key, from: a, to: b, why: reasons.join("; ") || "повернення до початкової ціни" });
     }
   }
-  // 2 рівень не дешевший за 1 рівень (+5%), інакше покращення втрачає сенс
-  for (const [key, info] of Object.entries(engine.units)) {
-    if (info.level !== 2) continue;
-    const l1 = costs[info.baseKey] ?? engine.originalCosts[info.baseKey].cost;
-    const l2 = costs[key] ?? engine.originalCosts[info.baseKey].l2 ?? info.cost;
-    if (l2 < l1 * 1.05) {
-      costs[key] = round5(l1 * 1.05 + 4);
-      changes.push({ key, from: l2, to: costs[key], why: "2 рівень не дешевший за 1" });
-    }
+  for (const id of Object.keys(engine.rules.spells)) {
+    const base = engine.originalSpellCosts?.[id];
+    const a = cur(before.spellCosts, id, base);
+    const b = cur(overlay.spellCosts, id, base);
+    if (a !== b) changes.push({ key: `spell:${id}`, from: a, to: b, why: (why[`spell:${id}`] || []).join("; ") || "повернення до початкової ціни" });
   }
-  // прибрати записи, що збігаються з початковою ціною
-  for (const [key, v] of Object.entries(costs)) {
-    const info = engine.units[key];
-    if (!info) continue;
-    const base = info.level === 2 ? engine.originalCosts[info.baseKey].l2 : engine.originalCosts[key]?.cost;
-    if (v === base) delete costs[key];
+  for (const [key, note2] of Object.entries(strengthNotes)) {
+    const a = prev.strength?.[key] ?? 1;
+    const b = overlay.strength[key];
+    if (Math.abs(a - b) > 1e-6) changes.push({ key: `strength:${key}`, from: Math.round(a * 100) / 100, to: Math.round(b * 100) / 100, why: note2 });
   }
-  return { costs, changes };
+  return { overlay, changes };
 }

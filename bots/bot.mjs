@@ -406,7 +406,7 @@ function placeUnit(engine, player, info, rng, view) {
     if (c < 0 || c > maxCol || r < z.top || r + h - 1 > z.bottom) return null;
     const realCol = player.side === 1 ? c : z.cols - 1 - c - (w - 1);
     if (!grid.canPlaceAt(shape, realCol, r)) return null;
-    // клітинка між юнітами, щоб не злипались у суцільну стіну
+    // займаємо клітинки, щоб наступний юніт не став на це місце
     for (let rr = r; rr < r + h; rr++) for (let cc = realCol; cc < realCol + w; cc++) grid.grid[rr][cc].occupied = true;
     return [realCol, r];
   }

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Переносить ціни, підібрані навчанням, у гру (game_configs/races.json).
+ * Переносить баланс, підібраний навчанням, у гру: ціни і силу юнітів (game_configs/races.json),
+ * ціни вивчення заклять (game_configs/spells.json).
  *
  *   node bots/apply-balance.mjs [--from bots-data/balance.json | --state bots-data/state.json] [--write]
  *
- * Без --write лише показує, що зміниться. З --write міняє тільки числа цін у races.json
- * (форматування файлу лишається як було), далі - звичайний коміт і деплой.
+ * Без --write лише показує, що зміниться. З --write міняє тільки потрібні числа в races.json
+ * (форматування файлу лишається як було) і поле learnCost у spells.json; далі - коміт і деплой.
  */
 import fs from "fs";
 import path from "path";
@@ -121,20 +122,85 @@ export function applyCosts(text, costs) {
   return { text: out, edits, missing };
 }
 
+/**
+ * Значення з накладки (ціни, сила, ціни заклять), записані у races.json і spells.json.
+ * Повертає { racesText, spellsText, edits, missing }.
+ */
+export async function applyOverlayToFiles(overlay) {
+  const { loadEngine } = await import("./engine.mjs");
+  const engine = await loadEngine();
+  engine.applyOverlay(overlay);
+  const racesFile = path.join(ROOT, "game_configs", "races.json");
+  const text = fs.readFileSync(racesFile, "utf8");
+  const spans = numberSpans(text);
+  const at = (p) => spans.find((s) => s.path.length === p.length && s.path.every((x, i) => x === p[i]));
+  const fields = [
+    ["cost"],
+    ["health"],
+    ["attackDamage"],
+    ["bulletConfig", "bulletDamage"],
+    ["upgrade", "cost"],
+    ["upgrade", "stats", "health"],
+    ["upgrade", "stats", "attackDamage"],
+    ["upgrade", "stats", "bulletDamage"],
+    ["upgrade", "bulletConfig", "bulletDamage"],
+  ];
+  const get = (obj, p) => p.reduce((o, k) => (o == null ? undefined : o[k]), obj);
+  const edits = [];
+  const missing = [];
+  const races = engine.cl.racesConfig;
+  const visit = (prefix, key, cfg) => {
+    for (const f of fields) {
+      const want = get(cfg, f);
+      if (want === undefined) continue;
+      const span = at([...prefix, key, ...f]);
+      if (!span) {
+        missing.push(`${key}.${f.join(".")}`);
+        continue;
+      }
+      if (span.value !== want) edits.push({ key: `${key}.${f.join(".")}`, from: span.value, to: want, span });
+    }
+  };
+  for (const [race, data] of Object.entries(races)) {
+    if (race === "war_machines") for (const [k, cfg] of Object.entries(data)) visit(["war_machines"], k, cfg);
+    else for (const [tier, units] of Object.entries(data.units || {})) for (const [k, cfg] of Object.entries(units)) visit([race, "units", tier], k, cfg);
+  }
+  let racesText = text;
+  for (const e of [...edits].sort((a, b) => b.span.start - a.span.start)) {
+    racesText = racesText.slice(0, e.span.start) + String(e.to) + racesText.slice(e.span.end);
+  }
+  JSON.parse(racesText);
+
+  // закляття: поле learnCost (spells.json форматований стандартно - переписуємо цілком)
+  const spellsFile = path.join(ROOT, "game_configs", "spells.json");
+  const spells = JSON.parse(fs.readFileSync(spellsFile, "utf8"));
+  const spellCosts = overlay.spellCosts || {};
+  for (const [id, sp] of Object.entries(spells)) {
+    const want = spellCosts[id];
+    if (want !== undefined && sp.learnCost !== want) {
+      edits.push({ key: `spell:${id}.learnCost`, from: sp.learnCost ?? engine.originalSpellCosts[id], to: want });
+      sp.learnCost = want;
+    }
+  }
+  const spellsText = JSON.stringify(spells, null, 2) + "\n";
+  return { racesText, spellsText, edits, missing, racesFile, spellsFile };
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const args = parseArgs(process.argv.slice(2));
-  let costs;
-  if (args.state) costs = JSON.parse(fs.readFileSync(args.state, "utf8")).overlay?.costs || {};
-  else costs = JSON.parse(fs.readFileSync(args.from || path.join(ROOT, "bots-data", "balance.json"), "utf8")).costs || {};
-  const file = path.join(ROOT, "game_configs", "races.json");
-  const { text, edits, missing } = applyCosts(fs.readFileSync(file, "utf8"), costs);
-  for (const e of edits) process.stdout.write(`${e.key.padEnd(22)} ${String(e.from).padStart(6)} -> ${e.to}\n`);
-  if (missing.length) process.stdout.write(`Не знайдено в races.json: ${missing.join(", ")}\n`);
+  let overlay;
+  if (args.state) overlay = JSON.parse(fs.readFileSync(args.state, "utf8")).overlay || {};
+  else overlay = JSON.parse(fs.readFileSync(args.from || path.join(ROOT, "bots-data", "balance.json"), "utf8"));
+  const { racesText, spellsText, edits, missing, racesFile, spellsFile } = await applyOverlayToFiles(overlay);
+  const out = (s) => process.stdout.write(s + "\n");
+  for (const e of edits) out(`${e.key.padEnd(40)} ${String(e.from).padStart(7)} -> ${e.to}`);
+  if (missing.length) out(`Не знайдено в races.json (не змінено): ${missing.join(", ")}`);
   if (args.write) {
-    JSON.parse(text); // перевірка, що JSON цілий
-    fs.writeFileSync(file, text);
-    process.stdout.write(`Записано ${edits.length} цін у game_configs/races.json\n`);
+    fs.writeFileSync(racesFile, racesText);
+    fs.writeFileSync(spellsFile, spellsText);
+    out(`Записано ${edits.length} змін у game_configs/races.json і spells.json`);
   } else {
-    process.stdout.write(`${edits.length} цін зміниться. Додайте --write, щоб записати.\n`);
+    out(`${edits.length} значень зміниться. Додайте --write, щоб записати.`);
   }
+  process.exit(0);
 }
