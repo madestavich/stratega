@@ -8,6 +8,9 @@
  *    сторони поля по черзі). Вихід - вінрейт рас і розкид між найсильнішою і найслабшою.
  * 2. Навчання: найкращий бот кожної раси проти випадкових (ненавчених) ботів тієї ж раси.
  * --balance none - початкові ціни гри, state - ціни зі стану навчання, або шлях до balance.json.
+ * --apply-race K: за результатом поправити множники цін рас у стані (K - сила поправки, 0,5 = половина
+ *   відхилення: раса з 60% дорожчає на ~5%). Точніше за поточну статистику навчання, бо тут сотні
+ *   матчів на расу між найкращими ботами.
  */
 import fs from "fs";
 import os from "os";
@@ -122,5 +125,23 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   print(`Розкид: ${Math.round(out.spread * 100)} в.п., відхилення від 50%: ${(out.sd * 100).toFixed(1)} в.п.`);
   print(`Навчений бот проти випадкових: ${out.learnRows.map((r) => `${r.race} ${Math.round(r.winrate * 100)}%`).join(", ")}`);
   if (args.json) fs.writeFileSync(args.json, JSON.stringify(out, null, 2));
+  if (args["apply-race"]) {
+    const { deriveCosts } = await import("./balance.mjs");
+    const engine = await loadEngine();
+    const file = path.resolve(args.state);
+    const state = JSON.parse(fs.readFileSync(file, "utf8"));
+    const k = +args["apply-race"];
+    state.overlay ||= {};
+    state.overlay.raceFactor ||= {};
+    for (const r of out.rows) {
+      const f = (state.overlay.raceFactor[r.race] ?? 1) * Math.exp(k * (r.winrate - 0.5));
+      state.overlay.raceFactor[r.race] = Math.max(0.8, Math.min(1.25, f));
+    }
+    Object.assign(state.overlay, deriveCosts(engine, state.overlay));
+    state.overlayVersion = (state.overlayVersion || 0) + 1;
+    if (state.tune) state.tune.last = state.matches;
+    fs.writeFileSync(file, JSON.stringify(state));
+    print(`Множники рас: ${Object.entries(state.overlay.raceFactor).map(([r, f]) => `${r} ${f.toFixed(3)}`).join(", ")}`);
+  }
   process.exit(0);
 }
