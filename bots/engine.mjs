@@ -224,6 +224,9 @@ function applyOverlay(engine, overlay = {}) {
       if (orig.unlock === null) delete cfg.upgrade.unlockCost;
     }
   });
+  // множник плати за відкриття 2 рівня (progression.json unitUpgrade.unlockCostMultiplier)
+  if (engine.originalUnlockMultiplier === undefined) engine.originalUnlockMultiplier = rules.upgrade.unlockCostMultiplier ?? 2;
+  rules.upgrade.unlockCostMultiplier = overlay.unlockMultiplier ?? engine.originalUnlockMultiplier;
   const spellCosts = overlay.spellCosts || {};
   for (const [id, sp] of Object.entries(rules.spells)) {
     if (spellCosts[id] !== undefined) sp.learnCost = spellCosts[id];

@@ -184,7 +184,18 @@ export async function applyOverlayToFiles(overlay) {
     }
   }
   const spellsText = JSON.stringify(spells, null, 2) + "\n";
-  return { racesText, spellsText, edits, missing, racesFile, spellsFile };
+
+  // плата за відкриття 2 рівня (множник від ціни юніта 2 рівня)
+  const progressionFile = path.join(ROOT, "game_configs", "progression.json");
+  let progressionText = fs.readFileSync(progressionFile, "utf8");
+  if (overlay.unlockMultiplier !== undefined) {
+    const span = numberSpans(progressionText).find((s) => s.path.join(".") === "unitUpgrade.unlockCostMultiplier");
+    if (span && span.value !== overlay.unlockMultiplier) {
+      edits.push({ key: "progression.unlockCostMultiplier", from: span.value, to: overlay.unlockMultiplier });
+      progressionText = progressionText.slice(0, span.start) + String(overlay.unlockMultiplier) + progressionText.slice(span.end);
+    }
+  }
+  return { racesText, spellsText, progressionText, edits, missing, racesFile, spellsFile, progressionFile };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
@@ -192,13 +203,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   let overlay;
   if (args.state) overlay = JSON.parse(fs.readFileSync(args.state, "utf8")).overlay || {};
   else overlay = JSON.parse(fs.readFileSync(args.from || path.join(ROOT, "bots-data", "balance.json"), "utf8"));
-  const { racesText, spellsText, edits, missing, racesFile, spellsFile } = await applyOverlayToFiles(overlay);
+  const { racesText, spellsText, progressionText, edits, missing, racesFile, spellsFile, progressionFile } = await applyOverlayToFiles(overlay);
   const out = (s) => process.stdout.write(s + "\n");
   for (const e of edits) out(`${e.key.padEnd(40)} ${String(e.from).padStart(7)} -> ${e.to}`);
   if (missing.length) out(`Не знайдено в races.json (не змінено): ${missing.join(", ")}`);
   if (args.write) {
     fs.writeFileSync(racesFile, racesText);
     fs.writeFileSync(spellsFile, spellsText);
+    fs.writeFileSync(progressionFile, progressionText);
     out(`Записано ${edits.length} змін у game_configs/races.json і spells.json`);
     if (args.state) {
       // баланс тепер у самій грі: накладку обнуляємо, щоб навчання не застосувало її вдруге
