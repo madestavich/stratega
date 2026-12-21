@@ -2,20 +2,20 @@
 # Короткий сеанс навчання ботів для cron на хостингу (cPanel).
 # Кожен запуск грає кілька хвилин і зберігає стан; наступний продовжує з того ж місця.
 #
-# Приклад рядка для cPanel → Cron Jobs (кожні 10 хвилин):
-#   */10 * * * * /bin/sh $HOME/repositories/stratega/bots/cron-train.sh
+# Приклад рядка для cPanel → Cron Jobs (кожні 15 хвилин):
+#   */15 * * * * /bin/sh $HOME/repositories/stratega/bots/cron-train.sh
 #
 # Налаштування через змінні середовища (можна дописати перед командою в рядку cron):
 #   BOTS_DATA     де зберігати стан і звіти (за замовчуванням $HOME/stratega-bots, поза public_html)
 #   BOTS_MINUTES  скільки хвилин грати за запуск (4: менше за інтервал cron і ліміти хостингу)
-#   BOTS_REST     частка часу на паузи між матчами, 0..0.9 (0.3 - процесор зайнятий ~70% часу)
+#   BOTS_REST     частка часу на паузи між матчами, 0..0.9 (0.5 - процесор зайнятий половину сеансу)
 #   BOTS_TUNE     1 - підбирати ціни, 0 - тільки вчити ботів (1)
 #   NODE_BIN      шлях до node, якщо автопошук не знайшов
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 DATA="${BOTS_DATA:-$HOME/stratega-bots}"
 MINUTES="${BOTS_MINUTES:-4}"
-REST="${BOTS_REST:-0.3}"
+REST="${BOTS_REST:-0.5}"
 TUNE="${BOTS_TUNE:-1}"
 mkdir -p "$DATA"
 
