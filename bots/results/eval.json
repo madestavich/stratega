@@ -58,5 +58,31 @@
       "rampart": 39,
       "stronghold": 37
     }
+  },
+  "after4": {
+    "spread": 39.6,
+    "sd": 10.7,
+    "races": {
+      "tower": 70,
+      "conflux": 59,
+      "necropolis": 55,
+      "stronghold": 52,
+      "dungeon": 49,
+      "fortress": 48,
+      "castle": 48,
+      "rampart": 39,
+      "inferno": 31
+    }
+  },
+  "after_average": {
+    "fortress": 48.5,
+    "dungeon": 52.5,
+    "rampart": 50.8,
+    "stronghold": 43.2,
+    "inferno": 50.8,
+    "conflux": 49.5,
+    "necropolis": 53.5,
+    "tower": 53.2,
+    "castle": 48.5
   }
 }

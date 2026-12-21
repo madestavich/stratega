@@ -1753,7 +1753,7 @@
           "attackDamage": 3.8,
           "attackSpeed": 1,
           "health": 14,
-          "cost": 55,
+          "cost": 45,
           "isRanged": true,
           "maxShots": 20,
           "minRangeDistance": 6,
@@ -1776,7 +1776,7 @@
           "attackDamage": 12,
           "attackSpeed": 1,
           "health": 68,
-          "cost": 55,
+          "cost": 50,
           "attack": 6,
           "defense": 5
         },
@@ -1790,7 +1790,7 @@
           "attackDamage": 14.4,
           "attackSpeed": 0.8,
           "health": 45,
-          "cost": 70,
+          "cost": 60,
           "attack": 8,
           "defense": 3
         }
@@ -1806,7 +1806,7 @@
           "attackDamage": 19.2,
           "attackSpeed": 0.8,
           "health": 135,
-          "cost": 130,
+          "cost": 110,
           "attack": 9,
           "defense": 8
         },
@@ -1820,7 +1820,7 @@
           "attackDamage": 19.2,
           "attackSpeed": 1,
           "health": 135,
-          "cost": 120,
+          "cost": 100,
           "attack": 7,
           "defense": 7
         },
@@ -1834,7 +1834,7 @@
           "attackDamage": 21.6,
           "attackSpeed": 1,
           "health": 68,
-          "cost": 250,
+          "cost": 210,
           "isRanged": true,
           "maxShots": 27,
           "minRangeDistance": 6,
@@ -1859,7 +1859,7 @@
           "attackDamage": 60,
           "attackSpeed": 1,
           "health": 180,
-          "cost": 300,
+          "cost": 250,
           "attack": 14,
           "defense": 7
         },
@@ -1873,7 +1873,7 @@
           "attackDamage": 43.2,
           "attackSpeed": 1.2,
           "health": 225,
-          "cost": 240,
+          "cost": 210,
           "attack": 11,
           "defense": 12
         },
@@ -1887,7 +1887,7 @@
           "attackDamage": 57.6,
           "attackSpeed": 1.2,
           "health": 270,
-          "cost": 300,
+          "cost": 250,
           "attack": 13,
           "defense": 12
         },
@@ -1901,7 +1901,7 @@
           "attackDamage": 67.2,
           "attackSpeed": 1,
           "health": 135,
-          "cost": 675,
+          "cost": 575,
           "isRanged": true,
           "maxShots": 27,
           "minRangeDistance": 4,
@@ -1926,7 +1926,7 @@
           "attackDamage": 156,
           "attackSpeed": 0.8,
           "health": 2925,
-          "cost": 3400,
+          "cost": 2900,
           "attack": 20,
           "defense": 20
         },
@@ -1940,7 +1940,7 @@
           "attackDamage": 285.9,
           "attackSpeed": 1,
           "health": 4021,
-          "cost": 5100,
+          "cost": 4400,
           "attack": 30,
           "defense": 30
         },
@@ -1954,7 +1954,7 @@
           "attackDamage": 421.2,
           "attackSpeed": 1.1,
           "health": 4680,
-          "cost": 6800,
+          "cost": 5800,
           "attack": 40,
           "defense": 40
         },
@@ -1968,7 +1968,7 @@
           "attackDamage": 394.3,
           "attackSpeed": 1,
           "health": 4929,
-          "cost": 10100,
+          "cost": 8700,
           "attack": 50,
           "defense": 50
         }
@@ -2214,7 +2214,7 @@
       "attackDamage": 0,
       "attackSpeed": 0,
       "health": 150,
-      "cost": 250,
+      "cost": 210,
       "auraConfig": {
         "auraRange": 10,
         "auraCooldown": 2000,
@@ -2236,7 +2236,7 @@
       "attackDamage": 0,
       "attackSpeed": 0,
       "health": 100,
-      "cost": 210,
+      "cost": 180,
       "auraConfig": {
         "auraRange": 5,
         "auraCooldown": 3000,
@@ -2267,7 +2267,7 @@
         "moveSpeed": 50,
         "bulletDamage": 120
       },
-      "cost": 500,
+      "cost": 425,
       "attack": 10,
       "defense": 10
     },
@@ -2294,7 +2294,7 @@
         "aoeDamageMultiplier": 0.5,
         "hitEffect": "huge_explosion"
       },
-      "cost": 600,
+      "cost": 500,
       "attack": 10,
       "defense": 10
     }
