@@ -39,6 +39,14 @@ fi
 TUNE_FLAG=""
 [ "$TUNE" = "1" ] && TUNE_FLAG="--tune"
 cd "$REPO" || exit 1
+# раз на добу - коротке уточнення калібрування цін за силою (~3 хв), щоб ціни встигали за змінами гри
+if [ "$TUNE" = "1" ] && [ -f "$DATA/state.json" ]; then
+  if [ ! -f "$DATA/.calibrated" ] || [ -n "$(find "$DATA/.calibrated" -mmin +1440 2>/dev/null)" ]; then
+    touch "$DATA/.calibrated"
+    nice -n 19 "$NODE" bots/calibrate.mjs --state "$DATA/state.json" --iterations 1 --battles 8 >> "$DATA/train.log" 2>&1
+    exit 0
+  fi
+fi
 # nice: найнижчий пріоритет, сайт завжди отримує процесор першим
 nice -n 19 "$NODE" bots/train.mjs --state "$DATA/state.json" --minutes "$MINUTES" --rest "$REST" $TUNE_FLAG --workers 1 >> "$DATA/train.log" 2>&1
 # звіт і накладка цін (balance.json) після кожного сеансу

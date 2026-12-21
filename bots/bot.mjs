@@ -365,7 +365,7 @@ function zone(engine) {
 }
 
 /** Клітинка для юніта: бажане місце за генами + найближча вільна в межах своєї половини */
-function placeUnit(engine, player, info, rng, view) {
+export function placeUnit(engine, player, info, rng, view) {
   const g = player.genome.g;
   const z = zone(engine);
   const w = info.w;

@@ -20,6 +20,8 @@
  *   --workers N       потоків (ядер) для матчів; 1 - без потоків (для слабкого хостингу)
  *   --tune            підбирати ціни (інакше ціни не змінюються)
  *   --tune-every N    крок підбору цін кожні N матчів (600)
+ *   --tune-step X     найбільший крок зміни за раз (0.06); менший - плавніше, для доведення
+ *   --tune-race-rate X  чутливість цін раси до її вінрейту (0.5)
  *   --pop N           ботів у популяції раси (10)
  *   --rounds N|A-B    раундів у матчі: число або діапазон, напр. 8-16 (8-16)
  *   --rest P          частка часу на відпочинок між матчами, 0..0.9 (0) - менше навантаження на сервер
@@ -245,7 +247,7 @@ function saveState(file, state) {
 }
 
 /** Захист від двох одночасних запусків (cron може запустити новий, поки старий ще грає) */
-function takeLock(file, staleMs) {
+export function takeLock(file, staleMs) {
   const lock = `${file}.lock`;
   try {
     const st = fs.statSync(lock);
@@ -364,7 +366,10 @@ export async function train(argv = process.argv.slice(2)) {
       runInfo.matches++;
       for (const race of state.settings.races) evolve(engine, state, race, rng, gamesPerGen);
       if (args.tune && state.matches - state.tune.last >= tuneEvery) {
-        const { overlay, changes } = tuneStep(engine, state);
+        const tuneOpts = {};
+        if (args["tune-step"]) tuneOpts.maxStep = +args["tune-step"];
+        if (args["tune-race-rate"]) tuneOpts.raceRate = +args["tune-race-rate"];
+        const { overlay, changes } = tuneStep(engine, state, tuneOpts);
         state.tune.last = state.matches;
         state.overlay = overlay;
         state.overlayVersion++;
@@ -373,7 +378,14 @@ export async function train(argv = process.argv.slice(2)) {
           const wr = Object.fromEntries(
             Object.entries(state.stats.races).map(([r, v]) => [r, Math.round((v.w / Math.max(1e-9, v.g)) * 1000) / 10])
           );
-          state.tune.history.push({ at: state.matches, time: new Date().toISOString(), raceWinrate: wr, changes });
+          const r2 = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Math.round(v * 1000) / 1000]));
+          state.tune.history.push({
+            at: state.matches,
+            time: new Date().toISOString(),
+            raceWinrate: wr,
+            factors: { raceFactor: r2(overlay.raceFactor), unitFactor: r2(overlay.unitFactor), spellFactor: r2(overlay.spellFactor), strength: r2(overlay.strength) },
+            changes,
+          });
           if (state.tune.history.length > 200) state.tune.history.shift();
           log(`Баланс: змінено ${changes.length} цін (матч ${state.matches}).`);
         }

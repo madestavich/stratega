@@ -277,6 +277,7 @@ function buildCatalog(engine) {
       dps,
       power,
       ranged,
+      attacks: dmg > 0,
       speed: cfg.moveSpeed || 0,
       stationary: !(cfg.moveSpeed > 0),
       caster: !!(base.casts || cfg.casts || base.spellcaster),

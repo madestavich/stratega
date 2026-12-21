@@ -12,7 +12,7 @@ parentPort.on("message", async (job) => {
       engine.applyOverlay(job.overlay);
       overlayVersion = job.overlayVersion;
     }
-    const result = await playMatch(engine, job.a, job.b, job.opts);
+    const result = job.kind === "battle" ? await engine.runBattle(job.p1, job.p2, job.opts) : await playMatch(engine, job.a, job.b, job.opts);
     parentPort.postMessage({ id: job.id, result });
   } catch (e) {
     parentPort.postMessage({ id: job.id, error: String(e?.stack || e) });

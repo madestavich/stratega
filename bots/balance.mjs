@@ -20,15 +20,15 @@
  */
 
 export const TUNE_DEFAULTS = {
-  maxStep: 0.06,
-  raceRate: 0.5, // 1% відхилення вінрейту раси -> 0,5% до цін раси за крок
-  popRate: 0.05,
-  perfRate: 0.4,
-  shrink: 0.985, // множники юнітів щокроку тягнуться до 1
+  maxStep: 0.04,
+  raceRate: 0.4, // 1% відхилення вінрейту раси -> 0,4% до цін раси за крок
+  popRate: 0.02,
+  perfRate: 0.25,
+  shrink: 0.97, // уточнюючі множники юнітів щокроку тягнуться до 1
   raceRange: [0.8, 1.25],
-  unitRange: [0.6, 1.6],
+  unitRange: [0.85, 1.18], // поверх калібрування (baseFactor) - лише невелике уточнення
   minRaceGames: 60,
-  strengthStep: 0.04,
+  strengthStep: 0, // силу змінює калібрування (bots/calibrate.mjs); тут - лише ціни
   strengthRange: [0.75, 1.35],
 };
 
@@ -55,13 +55,14 @@ export function originalCost(engine, key) {
 export function deriveCosts(engine, overlay) {
   const rf = overlay.raceFactor || {};
   const uf = overlay.unitFactor || {};
+  const bf = overlay.baseFactor || {}; // калібрування (bots/calibrate.mjs): ціна за силою юніта
   const costs = {};
   const price = {};
   for (const [key, info] of Object.entries(engine.units)) {
     const base = originalCost(engine, key);
     if (!base) continue;
     const race = info.race === "war_machines" || info.race === "neutral" ? null : info.race;
-    const f = (race ? rf[race] ?? 1 : 1) * (uf[key] ?? 1);
+    const f = (race ? rf[race] ?? 1 : 1) * (uf[key] ?? 1) * (bf[key] ?? 1);
     price[key] = Math.abs(f - 1) < 0.004 ? base : niceRound(base * f);
   }
   for (const [key, info] of Object.entries(engine.units)) {
@@ -90,6 +91,7 @@ export function tuneStep(engine, state, opts = {}) {
   const o = { ...TUNE_DEFAULTS, ...opts };
   const prev = state.overlay || {};
   const overlay = {
+    baseFactor: { ...(prev.baseFactor || {}) },
     raceFactor: { ...(prev.raceFactor || {}) },
     unitFactor: { ...(prev.unitFactor || {}) },
     spellFactor: { ...(prev.spellFactor || {}) },
@@ -154,6 +156,7 @@ export function tuneStep(engine, state, opts = {}) {
       text.forEach((t) => note(key, t));
       // ціна вперлась у межу - міняємо силу юніта
       const sNow = overlay.strength[key] ?? 1;
+      if (!o.strengthStep) continue;
       if (l < 0 && uf <= o.unitRange[0] * 1.04 && sNow < o.strengthRange[1]) {
         overlay.strength[key] = Math.min(o.strengthRange[1], sNow * Math.exp(o.strengthStep));
         strengthNotes[key] = `навіть за ${Math.round(uf * 100)}% ціни ${text.join(", ")}`;

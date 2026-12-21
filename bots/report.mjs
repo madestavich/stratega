@@ -169,6 +169,24 @@ export function buildReport(engine, state) {
     })
     .filter((x) => x.from)
     .sort((a, b) => b.d - a.d);
+  const cal = state.calibration;
+  if (cal?.history?.length) {
+    const h = cal.history;
+    L(`## Калібрування цін за силою`);
+    L();
+    L(
+      `Кожен юніт б'ється армією свого типу проти випадкових армій усіх рас на рівне золото (ліміт 40, бюджети ${cal.budgets.join(", ")}). ` +
+        `Середнє відхилення сили від ціни: ${(h[0].avgDev * 100).toFixed(1)} в.п. на першій ітерації, ${(h[h.length - 1].avgDev * 100).toFixed(1)} в.п. на останній (${cal.at}).`
+    );
+    L();
+  }
+  const strength = Object.entries(state.overlay?.strength || {}).filter(([, f]) => Math.abs(f - 1) > 0.005);
+  if (strength.length) {
+    L(`## Сила юнітів (здоров'я і шкода), де однієї ціни замало`);
+    L();
+    L(strength.sort((a, b) => a[1] - b[1]).map(([k, f]) => `${k} ${f > 1 ? "+" : ""}${Math.round((f - 1) * 100)}%`).join(", "));
+    L();
+  }
   const rf = state.overlay?.raceFactor || {};
   if (Object.keys(rf).length) {
     L(`## Множники цін рас`);
