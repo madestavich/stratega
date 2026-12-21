@@ -248,7 +248,13 @@ export class AttackAction {
           gameObject.useShot();
         } else {
           // For melee attack, deal damage directly
-          this.dealDamage(gameObject, gameObject.attackTarget);
+          const meleeTarget = gameObject.attackTarget;
+          this.dealDamage(gameObject, meleeTarget);
+          // Подвійна атака (Хрестоносець, Вовк-рейдер): другий удар тієї ж атаки
+          const strikes = this.objectManager?.perks?.strikes(gameObject, false) || 1;
+          for (let i = 1; i < strikes && meleeTarget && !meleeTarget.isDead; i++) {
+            this.dealDamage(gameObject, meleeTarget);
+          }
 
           // ПРИКЛАД: Створення ефекту попадання при melee атаці
           // if (this.objectManager.effectManager) {
@@ -454,10 +460,15 @@ export class AttackAction {
     bulletConfig.attack = gameObject.attack || 0; // атака стрільця проти захисту цілі
     bulletConfig.source = gameObject; // стрілець - для перків (ненависть, отрута...)
 
+    // Снаряд з окремого спрайту (у покращених стрільців без кадру bullet - чарівна стріла тощо)
+    const bulletSprite = gameObject.bulletConfig?.bulletSprite;
+    const bulletSpriteConfig =
+      (bulletSprite && this.objectManager?.configLoader?.getConfig(bulletSprite)) || gameObject.spriteConfig;
+
     // Create a particle
     const particle = new Particle(
       gameObject.ctx,
-      gameObject.spriteConfig,
+      bulletSpriteConfig,
       bulletConfig,
       bulletX,
       bulletY,
@@ -489,7 +500,7 @@ export class AttackAction {
   findEnemiesCloserThan(gameObject, maxDistance) {
     for (const obj of this.getAllObjects()) {
       // Skip if dead, no team, or same team
-      if (obj.isDead || !obj.team || obj.team === gameObject.team) {
+      if (obj.isDead || !obj.team || !this.isHostile(gameObject, obj)) {
         continue;
       }
       const distance = this.getMinDistanceBetweenObjects(gameObject, obj);
@@ -506,7 +517,7 @@ export class AttackAction {
     let bestScore = Infinity; // Lower score is better
     for (const obj of this.getAllObjects()) {
       // Skip if dead, no team, or same team
-      if (obj.isDead || !obj.team || obj.team === gameObject.team) {
+      if (obj.isDead || !obj.team || !this.isHostile(gameObject, obj)) {
         continue;
       }
       const distance = this.getMinDistanceBetweenObjects(gameObject, obj);
@@ -550,6 +561,12 @@ export class AttackAction {
     }
   }
 
+  /** Чи може юніт бити цього: ворог, а під Берсерком - будь-хто, крім себе */
+  isHostile(gameObject, obj) {
+    if (obj === gameObject) return false;
+    return obj.team !== gameObject.team || !!gameObject.berserk;
+  }
+
   findNearestEnemy(gameObject) {
     let nearestEnemy = null;
     let minDistance = Infinity;
@@ -557,7 +574,7 @@ export class AttackAction {
 
     for (const obj of this.getAllObjects()) {
       // Skip if dead, no team, or same team
-      if (obj.isDead || !obj.team || obj.team === gameObject.team) {
+      if (obj.isDead || !obj.team || !this.isHostile(gameObject, obj)) {
         continue;
       }
       const distance = this.getMinDistanceBetweenObjects(gameObject, obj);
@@ -646,7 +663,9 @@ export class AttackAction {
         (target.damageTaken ?? 1) *
         (target.meleeDamageTaken ?? 1);
     const perkMultiplier = perks ? perks.hitMultiplier(attacker, target) : 1;
-    const damage = baseDamage * damageMultiplier * defense * perkMultiplier;
+    let damage = baseDamage * damageMultiplier * defense * perkMultiplier;
+    // Двійник (Клон) зникає від будь-якої шкоди
+    if (target.isClone && damage > 0) damage = Math.max(damage, target.health);
     const healthBefore = target.health;
     target.health -= damage;
 

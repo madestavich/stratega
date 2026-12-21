@@ -382,7 +382,7 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
 
 ### Магія (`/game_configs/spells.json`)
 
-- 22 бойові закляття чотирьох шкіл (Air, Earth, Fire, Water) і рівнів 1-5 з довідника.
+- 40 бойових заклять чотирьох шкіл (Air, Earth, Fire, Water) і рівнів 1-5 з довідника.
   Рівні 1-2 доступні одразу, 3/4/5 - з Мудрістю Basic/Advanced/Expert. Вивчаються за золото
   (`magic.learnCostByLevel`).
 - Навичка школи здешевлює закляття (`mana: [без навички, з навичкою]`) і на Advanced/Expert
@@ -391,10 +391,21 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
 - Шкода = (`base` + `perPower` × сила) × `magic.spellDamageScale` × Чаклунство; тривалість чар -
   1 раунд (`magic.roundSeconds`) за очко сили. Атака/захист/швидкість у закляттях переведено
   в множники: +1 атаки = +5% шкоди, +1 захисту = −2,5% отриманої шкоди, +1 швидкості ≈ +1/7 руху.
-- Типи: `damage`, `heal`, `buff`, `debuff`; цілі: `weakestEnemy`, `strongestEnemy`,
-  `densestEnemyArea`, `ally`, `allAllies`, `enemy`, `allEnemies`, `woundedAlly`, `allWoundedAllies`.
+- Типи: `damage`, `heal`, `buff`, `debuff`, `dispel`, `resurrect`, `clone`, `summon`; цілі: `weakestEnemy`, `strongestEnemy`,
+  `densestEnemyArea`, `ally`, `allAllies`, `enemy`, `allEnemies`, `woundedAlly`, `allWoundedAllies`,
+  `allNonUndead` і `allUnits` (обидві сторони, `friendlyFire`: каст лише коли ворогам болить у 1,5 раза більше),
+  `deadAlly` (`undeadOnly` - Підняття мертвих), `cloneAlly` (`maxTier`), `summon` (`unit`, раз за бій, одна стихія),
+  `dispelAlly` / `dispelAny` / `dispelAll`.
+- Стани від чар у `stats` (не множники): `fireShield` (%), `frenzy` (частка захисту в атаку), `slayer` (рівень 1-3),
+  `antiMagic` (макс. рівень заклять), `mirror` (скільки заклять відбити), `blind` (стоїть, удар знімає),
+  `berserk` (б'є найближчого, свого чи чужого, до першої атаки), `noShoot` (стрілець іде врукопаш).
+  `mind: true` - закляття розуму: нежить, елементалі, неживі й `mindImmune` не піддаються.
+  `durationRounds` - фіксована тривалість у раундах замість «1 раунд за силу».
+- Виклик: кількість юнітів = (`perPower` × сила) / `magic.summonCreaturesPerUnit` (5), не більше `magic.summonMaxUnits` (5).
+  Викликані й двійники живуть до кінця бою (двійник - до кінця чар), у базу не пишуться (`isSummoned`).
+- `effectFallback` - спрайт, який грає, поки немає власного `effect` нового закляття.
 - У бою герой сам кастує вибрані закляття по черзі: перший каст через 2 с, далі кожні 4 с
-  (один каст за «раунд»), поки є мана.
+  (один каст за «раунд»), поки є мана; якщо цілі немає - пробує знову через 1 с.
 - Вигляд: `effect` закляття - спрайт ефекту `spell_<id>` (`game_configs/effects/spell_*.json`,
   `sprites/effects/spell_*.png`, ефекти Heroes 3), грає на кожному юніті, якого зачепило
   закляття. `visual.kind: "projectile"` (чарівна стріла, крижана стріла) - снаряд летить від героя
@@ -423,8 +434,15 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
 Усе детерміновано для lockstep: замість шансу — "кожен N-й удар" (`every`), тривалість у секундах бою.
 
 - Шкода: `hates` (+50% по цілях), `jousting` (+5% за пройдену клітинку, `joustImmune` гасить), `ignoreDefense` (% захисту цілі), `deathBlow`, `luck` (подвійний удар кожен N-й).
+- Подвійний удар: `strikesTwice` (Хрестоносець, Вовк-рейдер), `shootsTwice` (Стрілець, Великий ельф) - другий удар тієї ж атаки з тими самими перками.
+- Мана: `manaDrain {amount, every}` (Примара забирає ману ворожого героя), `magicChannel {percent}` (Фамільяр: свій герой отримує % мани, витраченої ворожим).
+- Снаряд по площі (races.json `bulletConfig`): `aoeRadius`, `aoeDamageMultiplier`, `hitEffect`, `aoeHitsAllies` (б'є й своїх), `aoeSkipUndead` (нежить не чіпає) - хмара Ліча, куля Магога. У покращення можна задати `upgrade.bulletConfig`, він доповнює снаряд базового юніта. `upgrade.stats` може вмикати стрільбу (`isRanged`, `maxShots`, `minRangeDistance`, `maxRangeDistance`) - так стріляють Майстер-гремлін, Титан, Штормовий і Крижаний елементалі. Якщо в спрайті юніта немає кадру `bullet`, снаряд береться з `bulletSprite` (ефект) і `bulletAnimation` (напр. `spell_magic_arrow` / `fly0`), а постріл грає анімацію `attack`.
+- "Раунд" Heroes 3 = `progression.magic.roundSeconds` (4 с): регенерація, отрута, тривалість чар.
 - Після удару (`onHit`): curse, weakness, disease, aging, petrify, blind, paralyze, bind, acid, dispel, poison, deathStare, lightning. Тимчасові ефекти — ворожі чари в `spellManager.buffs` (stun → `canAct=false`).
 - Захист: `fireShield`, `regeneration`, `spellImmune` (до рівня/школи/списку), `spellResist`, `resistAura`, `vulnerable`.
 - Атака по площі: `breath`, `attackAllAdjacent`, `threeHeads` задають `areaAttack`, якщо в конфігу юніта його нема; `lifeDrain` → вампіризм.
 - Ще не зроблено: політ, відповідь на удар, мораль, чаклування істот, воскресіння, облога.
 - Тест: `debug/desyncTest.js` порівнює бої з перками між двома світами.
+- Баланс: `node debug/arena.mjs [боїв на юніт] [бюджет] [фільтр]` - армії одного типу на рівне золото б'ються між собою (без героїв), на виході вінрейт кожного юніта. Працює в Node без браузера.
+- Істоти-чаклуни: `caster {spells, mastery, power, casts}` - Огр-маг (Жага крові), Майстер-джин і Чарівник (корисні чари по черзі), Феєричний дракон (бойові закляття + `naturalMirror`). Каст без мани героя, раз на раунд, `casts` разів за бій.
+- Повернення в бій: `rebirth` (Фенікс), `resurrectAlly` (Архангел), `summonDemon` (Пітлорд). Відроджений юніт той самий (той самий id); новий юніт - `ObjectManager.spawnBattleUnit` (id = найбільший + 1, `isSummoned`, у базу не пишеться).

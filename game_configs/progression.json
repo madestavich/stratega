@@ -58,7 +58,7 @@
     ],
     "spellDamageScale": 0.6,
     "healScale": 2,
-    "roundSeconds": 2,
+    "roundSeconds": 4,
     "minDurationSeconds": 4,
     "baseMaxSpellLevel": 2
   }

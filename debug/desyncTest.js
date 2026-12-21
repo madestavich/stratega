@@ -248,7 +248,7 @@ export class SimWorld {
  * Проганяє світ так само, як startGame: мережеві очікування (цикл крутиться на паузі), потім бій.
  * onTick повертає false, щоб зупинити прогін.
  */
-async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop) {
+export async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop) {
   world.isBattleInProgress = true;
   let waited = 0;
   while (waited < preBattleMs) {

@@ -25,10 +25,35 @@
  *  onHit {effect, every, ...}        ефект на ціль: curse, petrify, blind, paralyze, bind,
  *                                    poison, disease, aging, acid, dispel, weakness,
  *                                    deathStare, lightning
+ *  strikesTwice                      б'є двічі за атаку (другий удар - з тими самими перками)
+ *  shootsTwice                       стріляє двічі за постріл
+ *  manaDrain {amount, every}         кожен N-й удар забирає ману ворожого героя
+ *  magicChannel {percent}            свій герой отримує % мани, витраченої ворожим (раз на сторону)
+ *  rebirth {percent, delaySeconds}   раз за бій відроджується з % здоров'я (Фенікс)
+ *  resurrectAlly {percent, delaySeconds}  раз за бій воскрешає найсильнішого полеглого союзника (Архангел)
+ *  summonDemon {unit, delaySeconds}  раз за бій піднімає полеглого союзника як Демона (Пітлорд)
+ *  caster {spells, mastery, power, casts, firstSeconds}  чаклує сам (SpellManager.updateUnitCasters)
+ *  naturalMirror {every}             кожне N-те вороже закляття відбивається (Феєричний дракон)
  *  tag {tag}                         undead / unliving / elemental / mindImmune (для довідки й заклять)
+ *
+ * Юніти посеред бою: воскресіння повертає того самого юніта (той самий id); викликаний
+ * Демон створюється через ObjectManager.spawnBattleUnit з id = найбільший + 1.
+ * Снаряд по площі (races.json bulletConfig): aoeRadius, aoeDamageMultiplier, hitEffect,
+ * aoeHitsAllies (б'є і своїх), aoeSkipUndead (нежить не зачіпає) - хмара Ліча, куля Магога.
+ * "Раунд" Heroes 3 = progression.magic.roundSeconds секунд бою.
  */
 
 const TICKS_PER_SECOND = 12;
+
+// Закляття Вбивця: проти кого діє на рівнях 1/2/3 (Basic/Advanced/Expert)
+const SLAYER_TARGETS = [
+  ["behemoth", "ancient_behemoth", "red_dragon", "black_dragon", "green_dragon", "gold_dragon", "bone_dragon",
+    "ghost_dragon", "rust_dragon", "crystal_dragon", "azure_dragon", "faerie_dragon", "hydra", "chaos_hydra",
+    "firebird", "phoenix"],
+  ["angel", "archangel", "devil", "archdevil"],
+  ["giant", "titan"],
+];
+const MIND_IMMUNE_TAGS = ["undead", "unliving", "elemental", "mindImmune"];
 
 export class PerkSystem {
   constructor(data = {}) {
@@ -55,6 +80,42 @@ export class PerkSystem {
 
   static find(unit, type) {
     return (unit?.perks || []).find((p) => p.type === type) || null;
+  }
+
+  static hasTag(unit, tag) {
+    return (unit?.perks || []).some((p) => p.type === "tag" && p.tag === tag);
+  }
+
+  /** Скільки ударів за одну атаку (подвійна атака / подвійний постріл) */
+  strikes(unit, ranged) {
+    if (!unit?.perks?.length) return 1;
+    return PerkSystem.find(unit, ranged ? "shootsTwice" : "strikesTwice") ? 2 : 1;
+  }
+
+  /** Тривалість "раунду" Heroes 3 у тіках бою */
+  roundTicks() {
+    const sec = this.gameManager?.progressionRules?.magic?.roundSeconds ?? 4;
+    return Math.max(1, Math.round(sec * TICKS_PER_SECOND));
+  }
+
+  casterOf(team) {
+    return (this.spells?.casters || []).find((c) => c.team === team) || null;
+  }
+
+  /** Ворожий герой витратив ману: Фамільяри (магічний канал) повертають частку своєму герою */
+  onManaSpent(caster, cost) {
+    if (!caster || !(cost > 0)) return;
+    const om = this.gameManager?.objectManager;
+    if (!om) return;
+    let percent = 0;
+    for (const u of [...om.objects, ...om.enemyObjects]) {
+      if (u.isDead || u.team === caster.team) continue;
+      const ch = PerkSystem.find(u, "magicChannel");
+      if (ch) percent = Math.max(percent, ch.percent ?? 20);
+    }
+    if (!percent) return;
+    const own = this.casterOf(caster.team === 1 ? 2 : 1);
+    if (own) own.mana = Math.min(own.maxMana, own.mana + Math.floor((cost * percent) / 100));
   }
 
   static all(unit, type) {
@@ -109,7 +170,7 @@ export class PerkSystem {
    * Рахує удари (для "кожен N-й удар"), тому викликати рівно раз на удар.
    */
   hitMultiplier(attacker, target) {
-    if (!attacker?.perks?.length) return 1;
+    if (!attacker?.perks?.length && !attacker?.slayerLevel) return 1;
     attacker._perkHits = (attacker._perkHits || 0) + 1;
     const n = attacker._perkHits;
     let mult = 1;
@@ -123,6 +184,11 @@ export class PerkSystem {
         mult *= 1 + Math.min(0.75, ((joust.perCell ?? 5) * Math.floor(hexes)) / 100);
       }
       attacker._joustCells = 0;
+    }
+    // Вбивця (закляття): атака +8 ≈ +40% шкоди проти великих істот
+    if (attacker.slayerLevel) {
+      const level = SLAYER_TARGETS.findIndex((list) => list.includes(target?.unitType));
+      if (level >= 0 && level < attacker.slayerLevel) mult *= 1.4;
     }
     const blow = PerkSystem.find(attacker, "deathBlow");
     if (blow && n % (blow.every || 5) === 0) mult *= 2;
@@ -140,9 +206,18 @@ export class PerkSystem {
         if (n % (p.every || 1) === 0) this.applyOnHit(attacker, target, p);
       }
     }
+    const drain = PerkSystem.find(attacker, "manaDrain");
+    if (drain && n % (drain.every || 1) === 0) {
+      const enemy = this.casterOf(target.team);
+      if (enemy) enemy.mana = Math.max(0, enemy.mana - (drain.amount ?? 2));
+    }
+    // Сліпота спадає від удару; берсерк - після своєї атаки
+    if (!target.isDead) this.spells?.breakOnHit(target);
+    if (attacker.berserk) this.spells?.endBerserk(attacker);
     const shield = PerkSystem.find(target, "fireShield");
-    if (shield && isMelee && !attacker.isDead && damage > 0) {
-      this.pureDamage(attacker, (damage * (shield.percent ?? 20)) / 100, target.team);
+    const shieldPercent = Math.max(shield ? shield.percent ?? 20 : 0, target.fireShieldPercent || 0);
+    if (shieldPercent > 0 && isMelee && !attacker.isDead && damage > 0) {
+      this.pureDamage(attacker, (damage * shieldPercent) / 100, target.team);
     }
   }
 
@@ -194,7 +269,7 @@ export class PerkSystem {
           unit: target,
           amount: ((p.percent ?? 10) / 100) * (target.maxHealth || 0),
           left: p.ticks ?? 3,
-          next: this.tick + 2 * TICKS_PER_SECOND,
+          next: this.tick + this.roundTicks(),
         });
         return;
       case "deathStare":
@@ -229,6 +304,10 @@ export class PerkSystem {
 
   /** Чи діє закляття на юніта (імунітети) */
   spellAffects(spellId, spell, unit) {
+    // Антимагія: закляття до цього рівня не діють
+    if (unit?.antiMagicLevel && (spell?.level || 1) <= unit.antiMagicLevel) return false;
+    // Закляття розуму (Сліпота, Берсерк, Забудькуватість)
+    if (spell?.mind && MIND_IMMUNE_TAGS.some((t) => PerkSystem.hasTag(unit, t))) return false;
     for (const p of PerkSystem.all(unit, "spellImmune")) {
       if (p.maxLevel && (spell?.level || 1) <= p.maxLevel) return false;
       if (p.school && spell?.school === p.school) return false;
@@ -257,6 +336,148 @@ export class PerkSystem {
     return f;
   }
 
+  // ---------- Юніти, що повертаються в бій ----------
+
+  secondsToTicks(sec) {
+    return Math.max(1, Math.round(sec * TICKS_PER_SECOND));
+  }
+
+  /**
+   * Кожен тік бою, перед перевіркою кінця бою: помічає нові смерті й планує відродження,
+   * щоб останній Фенікс на полі не закінчував бій.
+   */
+  resolveDeaths() {
+    const om = this.gameManager?.objectManager;
+    if (!om) return;
+    const units = [...om.objects, ...om.enemyObjects].sort((a, b) => a.id - b.id);
+    for (const u of units) {
+      if (!u.isDead || u._deathTick !== undefined) continue;
+      u._deathTick = this.tick;
+      const rb = PerkSystem.find(u, "rebirth");
+      if (rb && !u._rebirthUsed) {
+        u._rebirthUsed = true;
+        u._reviveAt = this.tick + this.secondsToTicks(rb.delaySeconds ?? 2);
+        u._revivePercent = rb.percent ?? 30;
+      }
+    }
+  }
+
+  /** Полеглий союзник, якого можна повернути (живі істоти, не нежить/елементалі/неживі) */
+  canRaise(dead, team, delayTicks) {
+    return (
+      dead.team === team &&
+      dead.isDead &&
+      !dead._consumed &&
+      dead._reviveAt === undefined &&
+      dead._deathTick !== undefined &&
+      this.tick - dead._deathTick >= delayTicks &&
+      !PerkSystem.hasTag(dead, "undead") &&
+      !PerkSystem.hasTag(dead, "elemental") &&
+      !PerkSystem.hasTag(dead, "unliving")
+    );
+  }
+
+  /** Найсильніший: дорожчий, потім більше здоров'я, потім менший id */
+  static strongest(list) {
+    return [...list].sort((a, b) => (b.cost || 0) - (a.cost || 0) || (b.maxHealth || 0) - (a.maxHealth || 0) || a.id - b.id)[0] || null;
+  }
+
+  updateRevivals(units) {
+    for (const u of units) {
+      if (u.isDead && u._reviveAt !== undefined && this.tick >= u._reviveAt) {
+        if (!this.revive(u, u._revivePercent ?? 30)) u._reviveAt = this.tick + 1; // нема місця - пробуємо далі
+      }
+    }
+    for (const a of units) {
+      if (a.isDead) continue;
+      const res = PerkSystem.find(a, "resurrectAlly");
+      if (res && !a._resurrectUsed) {
+        const target = PerkSystem.strongest(units.filter((d) => this.canRaise(d, a.team, this.secondsToTicks(res.delaySeconds ?? 1))));
+        if (target && this.revive(target, res.percent ?? 50)) a._resurrectUsed = true;
+      }
+      const sum = PerkSystem.find(a, "summonDemon");
+      if (sum && !a._summonUsed) {
+        const corpse = PerkSystem.strongest(units.filter((d) => this.canRaise(d, a.team, this.secondsToTicks(sum.delaySeconds ?? 1))));
+        if (corpse && this.raiseAs(corpse, sum.unit || "demon")) a._summonUsed = true;
+      }
+    }
+  }
+
+  /** Найближча вільна клітинка для юніта (кільцями, детермінований порядок) */
+  freeCellNear(unit, col, row) {
+    const grid = this.gameManager?.objectManager?.gridManager || unit.gridManager;
+    if (!grid?.canPlaceAt) return { col, row };
+    const shape = { gridWidth: unit.gridWidth || 1, gridHeight: unit.gridHeight || 1, expansionDirection: unit.expansionDirection };
+    for (let r = 0; r <= 10; r++) {
+      for (let dr = -r; dr <= r; dr++) {
+        for (let dc = -r; dc <= r; dc++) {
+          if (Math.max(Math.abs(dc), Math.abs(dr)) !== r) continue;
+          if (grid.canPlaceAt(shape, col + dc, row + dr)) return { col: col + dc, row: row + dr };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Повертає полеглого юніта в бій з % здоров'я (без чар і станів) */
+  revive(u, percent, hp = null) {
+    const om = this.gameManager?.objectManager;
+    const cell = this.freeCellNear(u, u.gridCol, u.gridRow);
+    if (!cell) return false;
+    const sm = this.spells;
+    if (sm) {
+      for (const b of sm.buffs) b.units = b.units.filter((x) => x !== u);
+      sm.buffs = sm.buffs.filter((b) => b.units.length > 0);
+      u.isDead = false; // щоб перерахунок не лишив canAct = false
+      sm.recalculateUnit(u);
+    }
+    this.dots = this.dots.filter((d) => d.unit !== u);
+    u.gridCol = cell.col;
+    u.gridRow = cell.row;
+    u.updatePositionFromGrid?.();
+    u.isDead = false;
+    u.canAct = true;
+    u.health = Math.max(1, Math.min(u.maxHealth, hp ?? (u.maxHealth * percent) / 100));
+    u.isAttacking = false;
+    u.isRangedAttack = false;
+    u.attackTarget = null;
+    u.attackDamageDealt = false;
+    u.isMoving = false;
+    u.currentPath = null;
+    u.nextGridPosition = null;
+    u.moveTarget = u.groupMoveTarget ? { ...u.groupMoveTarget } : null;
+    u.attackCooldown = 0;
+    u._joustPos = { col: u.gridCol, row: u.gridRow };
+    u._joustCells = 0;
+    delete u._deathTick;
+    delete u._reviveAt;
+    const anims = u.animator?.activeSpritesheet?.animations;
+    if (anims) u.animator.restartAnimation(anims.idle ? "idle" : Object.keys(anims)[0]);
+    om?.updateGridWithAllObjects();
+    sm?.effect(u, "healing");
+    return true;
+  }
+
+  /** Тіло полеглого союзника стає новим юнітом (Демон Пітлорда) */
+  raiseAs(corpse, unitType) {
+    const om = this.gameManager?.objectManager;
+    if (!om?.spawnBattleUnit) return false;
+    const probe = { gridWidth: 2, gridHeight: 2, ...(om.baseConfigFor?.(unitType) || {}) };
+    const cell = this.freeCellNear(probe, corpse.gridCol, corpse.gridRow);
+    if (!cell) return false;
+    const unit = om.spawnBattleUnit(unitType, corpse.team, cell.col, cell.row);
+    if (!unit) return false;
+    corpse._consumed = true;
+    corpse.hidden = true;
+    unit.health = Math.min(unit.maxHealth, corpse.maxHealth || unit.maxHealth);
+    unit._perkHits = 0;
+    unit._joustCells = 0;
+    unit._joustPos = { col: unit.gridCol, row: unit.gridRow };
+    unit.attackCooldown = 0;
+    this.spells?.effect(unit, "healing");
+    return true;
+  }
+
   // ---------- Тік бою ----------
 
   startBattle() {
@@ -267,6 +488,13 @@ export class PerkSystem {
     for (const u of [...(om?.objects || []), ...(om?.enemyObjects || [])]) {
       u._perkHits = 0;
       u._joustCells = 0;
+      delete u._deathTick;
+      delete u._reviveAt;
+      u._rebirthUsed = false;
+      u._resurrectUsed = false;
+      u._summonUsed = false;
+      delete u._castsLeft;
+      u._mirrorCount = 0;
       u._joustPos = { col: u.gridCol, row: u.gridRow };
     }
   }
@@ -278,6 +506,9 @@ export class PerkSystem {
     if (!om) return;
     const units = [...om.objects, ...om.enemyObjects].sort((a, b) => a.id - b.id);
 
+    // Повернення в бій: відродження, воскресіння, виклик Демонів
+    this.updateRevivals(units);
+
     // Розгін для таранного удару
     for (const u of units) {
       if (u.isDead || !PerkSystem.find(u, "jousting")) continue;
@@ -286,8 +517,8 @@ export class PerkSystem {
       u._joustPos = { col: u.gridCol, row: u.gridRow };
     }
 
-    // Регенерація - раз на "раунд" (2 с)
-    if (this.tick - this.lastRegenTick >= 2 * TICKS_PER_SECOND) {
+    // Регенерація - раз на "раунд"
+    if (this.tick - this.lastRegenTick >= this.roundTicks()) {
       this.lastRegenTick = this.tick;
       for (const u of units) {
         const regen = PerkSystem.find(u, "regeneration");
@@ -300,7 +531,7 @@ export class PerkSystem {
     for (const d of this.dots) {
       if (d.left <= 0 || this.tick < d.next) continue;
       d.left--;
-      d.next = this.tick + 2 * TICKS_PER_SECOND;
+      d.next = this.tick + this.roundTicks();
       this.pureDamage(d.unit, d.amount, d.team);
     }
     this.dots = this.dots.filter((d) => d.left > 0 && !d.unit.isDead);

@@ -57,8 +57,8 @@
               "attack": 6,
               "defense": 3,
               "moveSpeed": 15,
-              "bulletDamage": 21.6,
-              "attackDamage": 10.8,
+              "bulletDamage": 12,
+              "attackDamage": 6,
               "maxShots": 20
             }
           },
@@ -264,7 +264,19 @@
               "attack": 9,
               "defense": 9,
               "moveSpeed": 20,
-              "attackDamage": 24
+              "attackDamage": 12,
+              "isRanged": true,
+              "maxShots": 20,
+              "minRangeDistance": 6,
+              "maxRangeDistance": 25
+            },
+            "bulletConfig": {
+              "bulletType": "bullet",
+              "moveSpeed": 45,
+              "bulletDamage": 24,
+              "bulletSprite": "spell_magic_arrow",
+              "bulletAnimation": "fly0",
+              "hitEffect": "spell_lightning_bolt"
             }
           },
           "attack": 9,
@@ -318,7 +330,19 @@
               "attack": 8,
               "defense": 10,
               "moveSpeed": 15,
-              "attackDamage": 24
+              "attackDamage": 12,
+              "isRanged": true,
+              "maxShots": 20,
+              "minRangeDistance": 6,
+              "maxRangeDistance": 25
+            },
+            "bulletConfig": {
+              "bulletType": "bullet",
+              "moveSpeed": 45,
+              "bulletDamage": 24,
+              "bulletSprite": "spell_ice_bolt",
+              "bulletAnimation": "fly0",
+              "hitEffect": "spell_ice_bolt"
             }
           },
           "attack": 8,
@@ -388,15 +412,6 @@
           "moveSpeed": 37.5,
           "availableActions": ["move", "attack"],
           "attackDamage": 168,
-          "areaAttack": true,
-          "areaAttackParameters": {
-            "pattern": "triangle",
-            "damageMultiplier": 1,
-            "range": {
-              "horizontal": 2,
-              "vertical": 1
-            }
-          },
           "attackSpeed": 1,
           "health": 675,
           "cost": 1275,
@@ -918,6 +933,13 @@
               "bulletDamage": 14.4,
               "attackDamage": 7.2,
               "maxShots": 20
+            },
+            "bulletConfig": {
+              "aoeRadius": 2,
+              "aoeDamageMultiplier": 1,
+              "aoeHitsAllies": true,
+              "aoeSkipUndead": true,
+              "hitEffect": "spell_fireball"
             }
           },
           "attack": 6,
@@ -986,15 +1008,6 @@
           "actionPriorities": ["attack", "move"],
           "moveSpeed": 22.5,
           "availableActions": ["move", "attack"],
-          "areaAttack": true,
-          "areaAttackParameters": {
-            "pattern": "triangle",
-            "damageMultiplier": 1,
-            "range": {
-              "horizontal": 2,
-              "vertical": 2
-            }
-          },
           "attackDamage": 96,
           "attackSpeed": 0.8,
           "health": 405,
@@ -1051,15 +1064,6 @@
           "availableActions": ["teleport", "attack"],
           "movementType": "teleport",
           "attackDamage": 168,
-          "areaAttack": true,
-          "areaAttackParameters": {
-            "pattern": "adjacent",
-            "damageMultiplier": 0.2,
-            "range": {
-              "horizontal": 1,
-              "vertical": 1
-            }
-          },
           "attackSpeed": 0.9,
           "health": 720,
           "cost": 2295,
@@ -1239,6 +1243,8 @@
             "bulletDamage": 57.6,
             "aoeRadius": 2,
             "aoeDamageMultiplier": 1,
+            "aoeHitsAllies": true,
+            "aoeSkipUndead": true,
             "hitEffect": "death_cloud"
           },
           "cost": 470,
@@ -1402,8 +1408,8 @@
               "attack": 9,
               "defense": 5,
               "moveSpeed": 17.5,
-              "bulletDamage": 34.6,
-              "attackDamage": 17.3,
+              "bulletDamage": 19.2,
+              "attackDamage": 9.6,
               "maxShots": 20
             }
           },
@@ -1992,7 +1998,18 @@
               "attack": 4,
               "defense": 4,
               "moveSpeed": 12.5,
-              "attackDamage": 7.2
+              "attackDamage": 3.6,
+              "isRanged": true,
+              "maxShots": 7,
+              "minRangeDistance": 6,
+              "maxRangeDistance": 25
+            },
+            "bulletConfig": {
+              "bulletType": "bullet",
+              "moveSpeed": 40,
+              "bulletDamage": 7.2,
+              "bulletSprite": "spell_magic_arrow",
+              "bulletAnimation": "fly0"
             }
           },
           "attack": 3,
@@ -2165,7 +2182,19 @@
               "attack": 24,
               "defense": 24,
               "moveSpeed": 27.5,
-              "attackDamage": 240
+              "attackDamage": 240,
+              "isRanged": true,
+              "maxShots": 20,
+              "minRangeDistance": 4,
+              "maxRangeDistance": 26
+            },
+            "bulletConfig": {
+              "bulletType": "bullet",
+              "moveSpeed": 50,
+              "bulletDamage": 240,
+              "bulletSprite": "spell_magic_arrow",
+              "bulletAnimation": "fly0",
+              "hitEffect": "spell_lightning_bolt"
             }
           },
           "attack": 19,

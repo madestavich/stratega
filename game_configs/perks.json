@@ -19,6 +19,11 @@
           "archdevil"
         ],
         "bonus": 50
+      },
+      {
+        "type": "resurrectAlly",
+        "percent": 50,
+        "delaySeconds": 1
       }
     ],
     "devil": [
@@ -59,6 +64,26 @@
           "efreet_sultan"
         ],
         "bonus": 50
+      },
+      {
+        "type": "caster",
+        "spells": [
+          "bless",
+          "haste",
+          "stone_skin",
+          "shield",
+          "air_shield",
+          "bloodlust",
+          "precision",
+          "prayer",
+          "fire_shield",
+          "slayer",
+          "anti_magic",
+          "cure"
+        ],
+        "mastery": 2,
+        "power": 3,
+        "casts": 3
       }
     ],
     "efreeti": [
@@ -317,6 +342,11 @@
       },
       {
         "type": "breath"
+      },
+      {
+        "type": "rebirth",
+        "percent": 20,
+        "delaySeconds": 2
       }
     ],
     "air_elemental": [
@@ -579,7 +609,7 @@
     "wight": [
       {
         "type": "regeneration",
-        "percent": 10
+        "percent": 20
       },
       {
         "type": "tag",
@@ -589,7 +619,12 @@
     "wraith": [
       {
         "type": "regeneration",
-        "percent": 10
+        "percent": 20
+      },
+      {
+        "type": "manaDrain",
+        "amount": 2,
+        "every": 3
       },
       {
         "type": "tag",
@@ -599,7 +634,7 @@
     "troll": [
       {
         "type": "regeneration",
-        "percent": 10
+        "percent": 20
       }
     ],
     "vampire_lord": [
@@ -823,6 +858,86 @@
       {
         "type": "tag",
         "tag": "undead"
+      }
+    ],
+    "crusader": [
+      {
+        "type": "strikesTwice"
+      }
+    ],
+    "wolf_raider": [
+      {
+        "type": "strikesTwice"
+      }
+    ],
+    "marksman": [
+      {
+        "type": "shootsTwice"
+      }
+    ],
+    "grand_elf": [
+      {
+        "type": "shootsTwice"
+      }
+    ],
+    "familiar": [
+      {
+        "type": "magicChannel",
+        "percent": 20
+      }
+    ],
+    "pit_lord": [
+      {
+        "type": "summonDemon",
+        "unit": "demon",
+        "delaySeconds": 1
+      }
+    ],
+    "ogre_magi": [
+      {
+        "type": "caster",
+        "spells": [
+          "bloodlust"
+        ],
+        "mastery": 2,
+        "power": 3,
+        "casts": 3
+      }
+    ],
+    "enchanter": [
+      {
+        "type": "caster",
+        "spells": [
+          "bless",
+          "slow",
+          "air_shield",
+          "stone_skin",
+          "haste",
+          "cure"
+        ],
+        "mastery": 3,
+        "power": 4,
+        "casts": 3
+      }
+    ],
+    "faerie_dragon": [
+      {
+        "type": "caster",
+        "spells": [
+          "lightning_bolt",
+          "ice_bolt",
+          "fireball",
+          "frost_ring",
+          "meteor_shower",
+          "chain_lightning"
+        ],
+        "mastery": 3,
+        "power": 5,
+        "casts": 5
+      },
+      {
+        "type": "naturalMirror",
+        "every": 5
       }
     ]
   }

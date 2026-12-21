@@ -352,6 +352,8 @@ export class ObjectManager {
     const activeGroups = {};
 
     for (const obj of this.objects) {
+      // викликані в бою (Демони Пітлорда) живуть лише до кінця бою
+      if (obj.isSummoned) continue;
       const unitType = obj.unitType || obj.config?.objectType || "unknown";
 
       if (!grouped[unitType]) {
@@ -581,6 +583,80 @@ export class ObjectManager {
     console.log(
       `Loaded ${this.objects.length} player objects and ${this.enemyObjects.length} enemy objects`
     );
+    await this.preloadBattleSummons();
+  }
+
+  /** Базовий конфіг юніта з races.json за ключем (для 2 рівня - конфіг базового юніта) */
+  baseConfigFor(unitType) {
+    const info = this.configLoader.getUnitInfo(unitType);
+    if (!info) return null;
+    const races = this.configLoader.racesConfig;
+    if (info.race === "war_machines") return races.war_machines?.[unitType] || null;
+    return races[info.race]?.units?.[info.tier]?.[info.baseKey || unitType] || null;
+  }
+
+  /**
+   * Спрайти істот, яких можуть викликати посеред бою (Демони Пітлорда), вантажимо заздалегідь:
+   * у бою юніт створюється синхронно, без очікувань, однаково в обох гравців.
+   */
+  async preloadBattleSummons() {
+    const types = new Set();
+    for (const u of [...this.objects, ...this.enemyObjects]) {
+      for (const p of u.perks || []) if (p.unit) types.add(p.unit);
+    }
+    // Виклик елементалів героєм
+    for (const progress of [this.playerProgress, this.enemyProgress]) {
+      for (const id of progress?.activeSpells?.() || []) {
+        const unit = this.rules?.spells?.[id]?.unit;
+        if (unit) types.add(unit);
+      }
+    }
+    // Спрайти снарядів (bulletConfig.bulletSprite)
+    const bullets = new Set();
+    for (const u of [...this.objects, ...this.enemyObjects]) {
+      if (u.bulletConfig?.bulletSprite) bullets.add(u.bulletConfig.bulletSprite);
+    }
+    for (const key of [...bullets].sort()) {
+      if (!this.configLoader.getConfig(key)) await this.spriteLoader.loadSprites(key);
+    }
+    for (const type of [...types].sort()) {
+      const base = this.baseConfigFor(type);
+      if (!base) continue;
+      for (const isPlayer of [true, false]) {
+        await this.getSpriteConfigFor(type, this.resolveUnitConfig(type, base, isPlayer));
+      }
+    }
+  }
+
+  /**
+   * Новий юніт посеред бою (виклик, підняття): синхронно, з id = найбільший + 1.
+   * Такий юніт живе лише до кінця бою і в базу не зберігається (isSummoned).
+   */
+  spawnBattleUnit(unitType, team, gridCol, gridRow) {
+    const base = this.baseConfigFor(unitType);
+    if (!base) return null;
+    const playerTeam = this.isCreator === true ? 1 : 2;
+    const isPlayer = team === playerTeam;
+    const cfg = this.resolveUnitConfig(unitType, base, isPlayer);
+    const key = cfg.spriteKey && this.configLoader.getConfig(cfg.spriteKey) ? cfg.spriteKey : unitType;
+    const spriteConfig = this.configLoader.getConfig(key);
+    if (!spriteConfig) return null;
+    cfg.team = team;
+    const obj = new GameObject(this.ctx, spriteConfig, cfg, gridCol, gridRow, this.gridManager);
+    let maxId = -1;
+    for (const u of [...this.objects, ...this.enemyObjects]) maxId = Math.max(maxId, u.id);
+    obj.id = maxId + 1;
+    obj.team = team;
+    obj.isSummoned = true;
+    obj.startingGridCol = gridCol;
+    obj.startingGridRow = gridRow;
+    obj.unitType = unitType;
+    const info = this.configLoader.getUnitInfo(unitType);
+    obj.unitInfo = { unitType, unitTier: info?.tier, race: info?.race };
+    obj.setLookDirectionByTeam();
+    (isPlayer ? this.objects : this.enemyObjects).push(obj);
+    this.updateGridWithAllObjects();
+    return obj;
   }
 
   // Create object from serialized data using races config and lookup table

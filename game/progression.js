@@ -175,6 +175,8 @@ export class ProgressionRules {
       if (key === "bulletDamage" && cfg.bulletConfig) cfg.bulletConfig.bulletDamage = value;
       else cfg[key] = value;
     }
+    // Снаряд покращеної істоти: доповнює або вмикає стрільбу (куля Магога, стрільба Титана)
+    if (up.bulletConfig) cfg.bulletConfig = { ...(cfg.bulletConfig || {}), ...deepClone(up.bulletConfig) };
     cfg.cost = this.unitCost(baseConfig, 2);
     if (up.name) cfg.displayName = up.name;
     if (up.spriteKey) cfg.spriteKey = up.spriteKey;
@@ -495,11 +497,15 @@ export class ProgressionRules {
     if (typeof stats === "number") stats = { power: stats, level: 1, skills: {} };
     stats = stats || { power: 1, level: 1, skills: {} };
     const tier = this.spellTier(stats, spell);
-    let v = byTier(spell.base || 0, tier) + (spell.perPower || 0) * (stats.power || 0);
+    let v = byTier(spell.base || 0, tier) + (byTier(spell.perPower, tier) || 0) * (stats.power || 0);
+    // Виклик елементалів: (сила × 2/3/4) істот Heroes 3 -> кілька наших юнітів
+    if (spell.type === "summon") {
+      return Math.max(1, Math.min(this.magic.summonMaxUnits ?? 5, Math.round(v / (this.magic.summonCreaturesPerUnit ?? 5))));
+    }
     if (spell.type === "damage") {
       v *= this.magic.spellDamageScale ?? 1;
       v *= 1 + this.skillEffect(stats, "sorcery") / 100;
-    } else if (spell.type === "heal") {
+    } else if (spell.type === "heal" || spell.type === "resurrect") {
       v *= this.magic.healScale ?? 1;
     }
     const spec = stats.specialty;
@@ -510,8 +516,10 @@ export class ProgressionRules {
   }
 
   /** Тривалість чар у секундах: 1 раунд за 1 очко сили магії */
-  spellDuration(stats) {
-    const perRound = this.magic.roundSeconds ?? 2;
+  spellDuration(stats, spell = null) {
+    const perRound = this.magic.roundSeconds ?? 4;
+    // Шаленство, Берсерк: фіксовано N раундів, а не 1 раунд за 1 силу
+    if (spell?.durationRounds) return spell.durationRounds * perRound;
     return Math.max(this.magic.minDurationSeconds ?? 4, (stats?.power || 1) * perRound);
   }
 
@@ -523,7 +531,7 @@ export class ProgressionRules {
     const text = byTier(s.description || "", tier);
     return text
       .replace("{value}", this.spellValue(s, stats, spellId))
-      .replace("{duration}", this.spellDuration(stats));
+      .replace("{duration}", this.spellDuration(stats, s));
   }
 }
 

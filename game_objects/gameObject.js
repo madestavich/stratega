@@ -55,6 +55,7 @@ export class GameObject {
     this.attack = objectConfig.attack ?? 0;
     // Перки істоти з game_configs/perks.json (див. game/perks.js)
     this.perks = objectConfig.perks || [];
+    this.cost = objectConfig.cost || 0; // для вибору "найсильнішого" (воскресіння)
     this.defense = objectConfig.defense ?? 0;
     // Множники отриманої шкоди (захист героя, Бронювання, Опір, закляття): 1 - без змін
     this.damageTaken = objectConfig.damageTaken ?? 1;
@@ -133,6 +134,8 @@ export class GameObject {
   }
 
   render() {
+    // Тіло, з якого Пітлорд підняв Демона, зникає
+    if (this.hidden) return;
     // Мертвий юніт без анімації смерті просто тьмяніє
     const fadeDead = this.isDead && !this.hasRealAnimation("death");
     if (fadeDead) {

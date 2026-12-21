@@ -1,6 +1,7 @@
 import { attackDefenseMultiplier } from "./combat.js";
 import { Animator } from "../import.js";
 import { Renderer } from "../import.js";
+import { PerkSystem } from "../game/perks.js";
 
 export class Particle {
   /** Множник шкоди від пострілу: атака стрільця проти захисту цілі, Бронювання, Повітряний щит */
@@ -22,6 +23,8 @@ export class Particle {
       (unit?.damageTaken ?? 1) *
       (unit?.rangedDamageTaken ?? 1);
     if (perks && src) m *= perks.hitMultiplier(src, unit);
+    // Двійник (Клон) зникає від будь-якої шкоди
+    if (unit?.isClone && base * m > 0) return Math.max(base * m, unit.health);
     return base * m;
   }
 
@@ -87,7 +90,10 @@ export class Particle {
     this.aoeDamageMultiplier = particleConfig.aoeDamageMultiplier || 0.5; // Множник пошкодження для AoE
 
     // Hit effect parameters
-    this.hitEffect = particleConfig.hitEffect || null; // Назва ефекту при попаданні
+    this.hitEffect = particleConfig.hitEffect || null;
+    // Хмара смерті / вогняна куля: б'є і своїх; нежить не зачіпає
+    this.aoeHitsAllies = !!particleConfig.aoeHitsAllies;
+    this.aoeSkipUndead = !!particleConfig.aoeSkipUndead; // Назва ефекту при попаданні
     console.log(
       "[PARTICLE CREATED] hitEffect from config:",
       this.hitEffect,
@@ -99,7 +105,11 @@ export class Particle {
     this.animator = new Animator(this.spriteConfig);
 
     this.animator.setSpritesheet(Object.keys(spriteConfig)[0]);
-    this.animator.setAnimation("bullet");
+    // Кадр снаряда: bulletAnimation з конфігу, інакше "bullet"; без кадру снаряд невидимий (логіка та сама)
+    const anims = spriteConfig[Object.keys(spriteConfig)[0]]?.animations || {};
+    const animName = [particleConfig.bulletAnimation, "bullet"].find((n) => n && anims[n]);
+    this.invisible = !animName;
+    if (animName) this.animator.setAnimation(animName);
 
     this.renderer = new Renderer(this.ctx, this.animator);
 
@@ -132,24 +142,9 @@ export class Particle {
 
     // Check if we've completed the trajectory (progress reached 1)
     if (this.progress >= 1) {
-      this.hasReachedTarget = true;
-      console.log(
-        "[PARTICLE] Reached target, calling spawnHitEffect. hitEffect:",
-        this.hitEffect
-      );
+      this.impact(this.target);
 
-      // Spawn hit effect at impact location
-      this.spawnHitEffect();
-
-      // Apply damage to primary target if it exists
-      if (this.target && !this.target.isDead) {
-        this.applyDamageToUnit(this.target, this.damage);
-      }
-
-      // Apply AoE damage if configured
       if (this.aoeRadius > 0 && this.objectManager) {
-        this.applyAoeDamage();
-
         // Debug: visualize AoE impact area
         if (
           window.gameManager &&
@@ -174,6 +169,23 @@ export class Particle {
         }
       }
     }
+  }
+
+  /**
+   * Попадання снаряда: ефект, шкода цілі (подвійний постріл - двічі) і шкода по площі.
+   * Один шлях для всіх перевірок зіткнення, щоб хмара/вибух не губилися.
+   */
+  impact(unit) {
+    if (this.hasReachedTarget && this._impacted) return;
+    this.hasReachedTarget = true;
+    this._impacted = true;
+    this.spawnHitEffect();
+    const shots = this.objectManager?.perks?.strikes(this.source, true) || 1;
+    for (let i = 0; i < shots; i++) {
+      if (!unit || unit.isDead || unit.health === undefined) break;
+      this.applyDamageToUnit(unit, this.damage);
+    }
+    if (this.aoeRadius > 0 && this.objectManager) this.applyAoeDamage(unit);
   }
 
   // Apply damage to a single unit
@@ -201,12 +213,14 @@ export class Particle {
       unit.moveTarget = null;
       unit.currentPath = null;
 
-      unit.animator.setAnimation("death", false);
+      if (unit.animator?.activeSpritesheet?.animations?.death) {
+        unit.animator.setAnimation("death", false);
+      }
     }
   }
 
   // Apply AoE damage to all enemies in radius (grid-based circle)
-  applyAoeDamage() {
+  applyAoeDamage(primary = this.target) {
     if (!this.objectManager || !this.gridManager) return;
 
     // Get the grid cell where the projectile landed
@@ -232,8 +246,10 @@ export class Particle {
       if (
         obj.isDead ||
         !obj.team ||
-        obj.team === this.sourceTeam ||
-        obj === this.target
+        (!this.aoeHitsAllies && obj.team === this.sourceTeam) ||
+        obj === primary ||
+        obj === this.source ||
+        (this.aoeSkipUndead && PerkSystem.hasTag(obj, "undead"))
       ) {
         continue;
       }
@@ -398,6 +414,7 @@ export class Particle {
   }
 
   draw() {
+    if (this.invisible) return;
     this.renderer.draw(this.x, this.y, this.moveVector);
     if (false) {
       // Set to true to enable debug visualization
@@ -433,46 +450,7 @@ export class Particle {
 
       // Check if within collision radius of the target
       if (distance < 20) {
-        this.hasReachedTarget = true;
-
-        // Spawn hit effect at impact location
-        this.spawnHitEffect();
-
-        // Apply damage to the specific target
-        if (this.target.health !== undefined) {
-          const dealt = this.damageTo(this.target, this.damage);
-          this.target.health -= dealt;
-          if (this.target.health > 0 && this.target.onDamaged) {
-            this.target.onDamaged();
-          }
-          this.afterPerkHit(this.target, dealt);
-
-          // Check if target is defeated
-          if (this.target.health <= 0 && !this.target.isDead) {
-            this.target.isDead = true;
-            this.target.canAct = false;
-
-            // Reset all active states on the dying target
-            this.target.isAttacking = false;
-            this.target.isRangedAttack = false;
-            this.target.attackTarget = null;
-            this.target.attackDamageDealt = false;
-            this.target.isMoving = false;
-            this.target.isTeleporting = false;
-            this.target.teleportState = null;
-            this.target.teleportTarget = null;
-            this.target.moveTarget = null;
-            this.target.currentPath = null;
-
-            // Play death animation if available
-            if (
-              this.target.animator &&
-              this.target.animator.activeSpritesheet.animations.death
-            ) {
-              this.target.animator.setAnimation("death", false);
-            }
-          }
-        }
+        this.impact(this.target);
         return;
       }
     }
@@ -493,44 +471,7 @@ export class Particle {
 
         // Check if within collision radius
         if (distance < (obj.collisionRadius || 20)) {
-          this.hasReachedTarget = true;
-
-          // Spawn hit effect at impact location
-          this.spawnHitEffect();
-
-          // Apply damage or effects
-          if (obj.health !== undefined && !obj.isDead) {
-            const dealt = this.damageTo(obj, this.damage);
-            obj.health -= dealt;
-            if (obj.health > 0 && obj.onDamaged) obj.onDamaged();
-            this.afterPerkHit(obj, dealt);
-
-            // Check if target is defeated
-            if (obj.health <= 0) {
-              obj.isDead = true;
-              obj.canAct = false;
-
-              // Reset all active states on the dying target
-              obj.isAttacking = false;
-              obj.isRangedAttack = false;
-              obj.attackTarget = null;
-              obj.attackDamageDealt = false;
-              obj.isMoving = false;
-              obj.isTeleporting = false;
-              obj.teleportState = null;
-              obj.teleportTarget = null;
-              obj.moveTarget = null;
-              obj.currentPath = null;
-
-              // Play death animation if available
-              if (
-                obj.animator &&
-                obj.animator.activeSpritesheet.animations.death
-              ) {
-                obj.animator.setAnimation("death", false);
-              }
-            }
-          }
+          this.impact(obj);
           break;
         }
       }

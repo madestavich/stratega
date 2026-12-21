@@ -738,5 +738,573 @@
       "Атака, захист і швидкість усіх своїх юнітів +4 на {duration} с."
     ],
     "effect": "spell_prayer"
+  },
+  "death_ripple": {
+    "name": "Хвиля смерті",
+    "nameEn": "Death Ripple",
+    "school": "earth",
+    "level": 2,
+    "mana": [
+      10,
+      8
+    ],
+    "type": "damage",
+    "target": "allNonUndead",
+    "friendlyFire": true,
+    "base": [
+      10,
+      20,
+      30
+    ],
+    "perPower": 5,
+    "effect": "spell_death_ripple",
+    "effectFallback": "death_cloud",
+    "visual": {
+      "kind": "effect",
+      "color": "#9a8cb0"
+    },
+    "description": "Хвиля смерті б'є всіх живих на полі, своїх і чужих, крім нежиті: {value} шкоди кожному."
+  },
+  "armageddon": {
+    "name": "Армагедон",
+    "nameEn": "Armageddon",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      24,
+      20
+    ],
+    "type": "damage",
+    "target": "allUnits",
+    "friendlyFire": true,
+    "base": [
+      30,
+      60,
+      120
+    ],
+    "perPower": 50,
+    "effect": "spell_armageddon",
+    "effectFallback": "spell_fireball",
+    "visual": {
+      "kind": "effect",
+      "color": "#ff4a1f"
+    },
+    "description": "Вогонь з неба б'є всіх юнітів на полі, своїх і чужих: {value} шкоди кожному. Імунітет до вогню рятує."
+  },
+  "fire_shield": {
+    "name": "Вогняний щит",
+    "nameEn": "Fire Shield",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "ally"
+    ],
+    "stats": [
+      {
+        "fireShield": 20
+      },
+      {
+        "fireShield": 25
+      },
+      {
+        "fireShield": 30
+      }
+    ],
+    "effect": "spell_fire_shield",
+    "effectFallback": "spell_bloodlust",
+    "visual": {
+      "kind": "effect",
+      "color": "#ff8a3b"
+    },
+    "description": [
+      "Найсильніший свій юніт повертає 20% шкоди ближнього бою нападникам {duration} с.",
+      "Найсильніший свій юніт повертає 25% шкоди ближнього бою нападникам {duration} с.",
+      "Найсильніший свій юніт повертає 30% шкоди ближнього бою нападникам {duration} с."
+    ]
+  },
+  "frenzy": {
+    "name": "Шаленство",
+    "nameEn": "Frenzy",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "buff",
+    "meleeOnly": true,
+    "durationRounds": 1,
+    "target": [
+      "ally",
+      "ally",
+      "ally"
+    ],
+    "stats": [
+      {
+        "frenzy": 1
+      },
+      {
+        "frenzy": 1.5
+      },
+      {
+        "frenzy": 2
+      }
+    ],
+    "effect": "spell_frenzy",
+    "effectFallback": "spell_bloodlust",
+    "visual": {
+      "kind": "effect",
+      "color": "#ff3b3b"
+    },
+    "description": [
+      "Найсильніший свій юніт ближнього бою додає до атаки 100% свого захисту, а захист падає до нуля, на {duration} с.",
+      "Найсильніший свій юніт ближнього бою додає до атаки 150% свого захисту, а захист падає до нуля, на {duration} с.",
+      "Найсильніший свій юніт ближнього бою додає до атаки 200% свого захисту, а захист падає до нуля, на {duration} с."
+    ]
+  },
+  "slayer": {
+    "name": "Вбивця",
+    "nameEn": "Slayer",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      16,
+      12
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "ally"
+    ],
+    "stats": [
+      {
+        "slayer": 1
+      },
+      {
+        "slayer": 2
+      },
+      {
+        "slayer": 3
+      }
+    ],
+    "effect": "spell_slayer",
+    "effectFallback": "spell_precision",
+    "visual": {
+      "kind": "effect",
+      "color": "#ffd27f"
+    },
+    "description": [
+      "Атака найсильнішого свого юніта +8 проти бегемотів, драконів, гідр і жар-птиць на {duration} с.",
+      "Атака найсильнішого свого юніта +8 проти бегемотів, драконів, гідр, жар-птиць, ангелів і дияволів на {duration} с.",
+      "Атака найсильнішого свого юніта +8 проти бегемотів, драконів, гідр, жар-птиць, ангелів, дияволів, гігантів і титанів на {duration} с."
+    ]
+  },
+  "anti_magic": {
+    "name": "Антимагія",
+    "nameEn": "Anti-Magic",
+    "school": "earth",
+    "level": 3,
+    "mana": [
+      15,
+      12
+    ],
+    "type": "buff",
+    "dispelHostile": true,
+    "target": [
+      "ally",
+      "ally",
+      "ally"
+    ],
+    "stats": [
+      {
+        "antiMagic": 3
+      },
+      {
+        "antiMagic": 4
+      },
+      {
+        "antiMagic": 5
+      }
+    ],
+    "effect": "spell_anti_magic",
+    "effectFallback": "spell_air_shield",
+    "visual": {
+      "kind": "effect",
+      "color": "#c0c0ff"
+    },
+    "description": [
+      "Найсильніший свій юніт втрачає ворожі чари й не піддається закляттям 1-3 рівня {duration} с.",
+      "Найсильніший свій юніт втрачає ворожі чари й не піддається закляттям 1-4 рівня {duration} с.",
+      "Найсильніший свій юніт втрачає ворожі чари й не піддається жодним закляттям {duration} с."
+    ]
+  },
+  "magic_mirror": {
+    "name": "Магічне дзеркало",
+    "nameEn": "Magic Mirror",
+    "school": "air",
+    "level": 5,
+    "mana": [
+      25,
+      20
+    ],
+    "type": "buff",
+    "target": [
+      "ally",
+      "ally",
+      "ally"
+    ],
+    "stats": [
+      {
+        "mirror": 1
+      },
+      {
+        "mirror": 2
+      },
+      {
+        "mirror": 3
+      }
+    ],
+    "effect": "spell_magic_mirror",
+    "effectFallback": "spell_air_shield",
+    "visual": {
+      "kind": "effect",
+      "color": "#e8f4ff"
+    },
+    "description": [
+      "Наступне вороже закляття на найсильнішого свого юніта відбивається у ворожу армію ({duration} с).",
+      "Два наступні ворожі закляття на найсильнішого свого юніта відбиваються у ворожу армію ({duration} с).",
+      "Три наступні ворожі закляття на найсильнішого свого юніта відбиваються у ворожу армію ({duration} с)."
+    ]
+  },
+  "blind": {
+    "name": "Сліпота",
+    "nameEn": "Blind",
+    "school": "fire",
+    "level": 2,
+    "mana": [
+      10,
+      8
+    ],
+    "type": "debuff",
+    "mind": true,
+    "target": [
+      "enemy",
+      "enemy",
+      "enemy"
+    ],
+    "stats": [
+      {
+        "blind": 1
+      },
+      {
+        "blind": 1
+      },
+      {
+        "blind": 1
+      }
+    ],
+    "effect": "spell_blind",
+    "effectFallback": "spell_curse",
+    "visual": {
+      "kind": "effect",
+      "color": "#4a4a6b"
+    },
+    "description": "Найсильніший ворог стоїть {duration} с або поки його не вдарять. Нежить, елементалі й неживі не піддаються."
+  },
+  "berserk": {
+    "name": "Берсерк",
+    "nameEn": "Berserk",
+    "school": "fire",
+    "level": 4,
+    "mana": [
+      20,
+      16
+    ],
+    "type": "debuff",
+    "mind": true,
+    "durationRounds": 1,
+    "target": [
+      "enemy",
+      "densestEnemyArea",
+      "densestEnemyArea"
+    ],
+    "radius": 4,
+    "minTargets": 1,
+    "stats": [
+      {
+        "berserk": 1
+      },
+      {
+        "berserk": 1
+      },
+      {
+        "berserk": 1
+      }
+    ],
+    "effect": "spell_berserk",
+    "effectFallback": "spell_disrupting_ray",
+    "visual": {
+      "kind": "effect",
+      "color": "#ff2a2a"
+    },
+    "description": [
+      "Найсильніший ворог один раз б'є найближчого юніта, свого чи чужого (до {duration} с).",
+      "Вороги в групі один раз б'ють найближчих юнітів, своїх чи чужих (до {duration} с).",
+      "Вороги у великій групі один раз б'ють найближчих юнітів, своїх чи чужих (до {duration} с)."
+    ]
+  },
+  "forgetfulness": {
+    "name": "Забудькуватість",
+    "nameEn": "Forgetfulness",
+    "school": "water",
+    "level": 3,
+    "mana": [
+      12,
+      9
+    ],
+    "type": "debuff",
+    "mind": true,
+    "rangedOnly": true,
+    "target": [
+      "enemy",
+      "allEnemies",
+      "allEnemies"
+    ],
+    "stats": [
+      {
+        "noShoot": 1
+      },
+      {
+        "noShoot": 1
+      },
+      {
+        "noShoot": 1
+      }
+    ],
+    "effect": "spell_forgetfulness",
+    "effectFallback": "spell_weakness",
+    "visual": {
+      "kind": "effect",
+      "color": "#8aa0ff"
+    },
+    "description": [
+      "Найсильніший ворожий стрілець забуває, як стріляти, на {duration} с і йде врукопаш.",
+      "Усі ворожі стрільці забувають, як стріляти, на {duration} с.",
+      "Усі ворожі стрільці забувають, як стріляти, на {duration} с."
+    ]
+  },
+  "dispel": {
+    "name": "Розвіювання",
+    "nameEn": "Dispel",
+    "school": "water",
+    "level": 1,
+    "mana": [
+      5,
+      4
+    ],
+    "type": "dispel",
+    "target": [
+      "dispelAlly",
+      "dispelAny",
+      "dispelAll"
+    ],
+    "effect": "spell_dispel",
+    "effectFallback": "spell_cure",
+    "visual": {
+      "kind": "effect",
+      "color": "#bfefff"
+    },
+    "description": [
+      "Знімає всі чари з свого юніта, на якому висять ворожі.",
+      "Знімає всі чари з одного юніта: ворожі зі свого або корисні з ворожого.",
+      "Знімає всі чари з усіх юнітів на полі."
+    ]
+  },
+  "resurrection": {
+    "name": "Воскресіння",
+    "nameEn": "Resurrection",
+    "school": "earth",
+    "level": 4,
+    "mana": [
+      20,
+      16
+    ],
+    "type": "resurrect",
+    "target": "deadAlly",
+    "base": [
+      40,
+      80,
+      160
+    ],
+    "perPower": 50,
+    "effect": "spell_resurrection",
+    "effectFallback": "healing",
+    "visual": {
+      "kind": "effect",
+      "color": "#fff2a8"
+    },
+    "description": "Повертає в бій найсильнішого полеглого живого союзника з {value} здоров'я."
+  },
+  "animate_dead": {
+    "name": "Підняття мертвих",
+    "nameEn": "Animate Dead",
+    "school": "earth",
+    "level": 3,
+    "mana": [
+      15,
+      12
+    ],
+    "type": "resurrect",
+    "undeadOnly": true,
+    "target": "deadAlly",
+    "base": [
+      30,
+      60,
+      160
+    ],
+    "perPower": 50,
+    "effect": "spell_animate_dead",
+    "effectFallback": "death_cloud",
+    "visual": {
+      "kind": "effect",
+      "color": "#a0ffa0"
+    },
+    "description": "Піднімає найсильнішого полеглого союзника-нежить з {value} здоров'я."
+  },
+  "clone": {
+    "name": "Клон",
+    "nameEn": "Clone",
+    "school": "water",
+    "level": 4,
+    "mana": [
+      24,
+      20
+    ],
+    "type": "clone",
+    "target": "cloneAlly",
+    "maxTier": [
+      3,
+      3,
+      4
+    ],
+    "effect": "spell_clone",
+    "effectFallback": "spell_haste",
+    "visual": {
+      "kind": "effect",
+      "color": "#9fe7ff"
+    },
+    "description": [
+      "Двійник найсильнішого свого юніта 1-3 рангу на {duration} с: б'є як оригінал, зникає від будь-якої шкоди.",
+      "Двійник найсильнішого свого юніта 1-3 рангу на {duration} с: б'є як оригінал, зникає від будь-якої шкоди.",
+      "Двійник найсильнішого свого юніта будь-якого рангу на {duration} с: б'є як оригінал, зникає від будь-якої шкоди."
+    ]
+  },
+  "summon_fire_elemental": {
+    "name": "Виклик вогняних елементалів",
+    "nameEn": "Summon Fire Elemental",
+    "school": "fire",
+    "level": 5,
+    "mana": [
+      25,
+      20
+    ],
+    "type": "summon",
+    "target": "summon",
+    "unit": "fire_elemental",
+    "perPower": [
+      2,
+      3,
+      4
+    ],
+    "effect": "spell_summon_fire",
+    "effectFallback": "spell_inferno",
+    "visual": {
+      "kind": "effect",
+      "color": "#ffffff"
+    },
+    "description": "Закликає {value} вогняних елементалів до кінця бою (одна стихія за бій)."
+  },
+  "summon_earth_elemental": {
+    "name": "Виклик земляних елементалів",
+    "nameEn": "Summon Earth Elemental",
+    "school": "earth",
+    "level": 5,
+    "mana": [
+      25,
+      20
+    ],
+    "type": "summon",
+    "target": "summon",
+    "unit": "earth_elemental",
+    "perPower": [
+      2,
+      3,
+      4
+    ],
+    "effect": "spell_summon_earth",
+    "effectFallback": "spell_meteor_shower",
+    "visual": {
+      "kind": "effect",
+      "color": "#ffffff"
+    },
+    "description": "Закликає {value} земляних елементалів до кінця бою (одна стихія за бій)."
+  },
+  "summon_water_elemental": {
+    "name": "Виклик водяних елементалів",
+    "nameEn": "Summon Water Elemental",
+    "school": "water",
+    "level": 5,
+    "mana": [
+      25,
+      20
+    ],
+    "type": "summon",
+    "target": "summon",
+    "unit": "water_elemental",
+    "perPower": [
+      2,
+      3,
+      4
+    ],
+    "effect": "spell_summon_water",
+    "effectFallback": "spell_frost_ring",
+    "visual": {
+      "kind": "effect",
+      "color": "#ffffff"
+    },
+    "description": "Закликає {value} водяних елементалів до кінця бою (одна стихія за бій)."
+  },
+  "summon_air_elemental": {
+    "name": "Виклик повітряних елементалів",
+    "nameEn": "Summon Air Elemental",
+    "school": "air",
+    "level": 5,
+    "mana": [
+      25,
+      20
+    ],
+    "type": "summon",
+    "target": "summon",
+    "unit": "air_elemental",
+    "perPower": [
+      2,
+      3,
+      4
+    ],
+    "effect": "spell_summon_air",
+    "effectFallback": "spell_lightning_bolt",
+    "visual": {
+      "kind": "effect",
+      "color": "#ffffff"
+    },
+    "description": "Закликає {value} повітряних елементалів до кінця бою (одна стихія за бій)."
   }
 }

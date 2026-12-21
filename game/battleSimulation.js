@@ -60,6 +60,11 @@ export function advanceSimulation(sim, deltaTime) {
       sim.objectManager.updateParticles(sim.moveTimeStep);
       sim.objectManager.updateGridWithAllObjects();
 
+      // Нові смерті: відродження Фенікса планується до перевірки кінця бою
+      if (sim.isBattleInProgress && sim.perkSystem) {
+        sim.perkSystem.resolveDeaths();
+      }
+
       // Check battle end deterministically every tick (instead of async setInterval)
       if (sim.isBattleInProgress && !sim.battleEndProcessing) {
         sim.checkBattleEndDeterministic();
@@ -114,8 +119,10 @@ export function resetUnitsForBattle(objectManager) {
  */
 export function battleOutcome(objectManager) {
   if (objectManager.particles.length > 0) return null;
-  const playerUnits = objectManager.objects.filter((obj) => !obj.isDead);
-  const enemyUnits = objectManager.enemyObjects.filter((obj) => !obj.isDead);
+  // Фенікс, що ось-ось відродиться, ще в бою
+  const inBattle = (obj) => !obj.isDead || obj._reviveAt !== undefined;
+  const playerUnits = objectManager.objects.filter(inBattle);
+  const enemyUnits = objectManager.enemyObjects.filter(inBattle);
   if (playerUnits.length > 0 && enemyUnits.length > 0) return null;
   let winnerId = null;
   if (playerUnits.length > 0) winnerId = "current_player";
