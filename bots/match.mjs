@@ -10,6 +10,7 @@ export const MATCH_DEFAULTS = { rounds: 10, maxBattleSeconds: 120 };
 /**
  * genomeA грає зліва (творець кімнати), genomeB - справа.
  * Повертає { score: [a, b], winner: 0|1|2, rounds: [...], players: [підсумок A, підсумок B] }.
+ * opts.record - додати до кожного раунду армії перед боєм і відбиток бою (для переглядача).
  */
 export async function playMatch(engine, genomeA, genomeB, opts = {}) {
   const settings = { ...GAME_DEFAULTS, ...(opts.settings || {}) };
@@ -34,8 +35,11 @@ export async function playMatch(engine, genomeA, genomeB, opts = {}) {
       const plan = opts.expectRounds ?? rounds;
       actions.push(playRound(engine, p, { round, rounds: Math.max(plan, round), settings, view: views[i], rng }));
     }
-    const res = await engine.runBattle(armyData(players[0]), armyData(players[1]), {
+    const armies = [armyData(players[0]), armyData(players[1])];
+    const recorded = opts.record ? JSON.parse(JSON.stringify(armies)) : undefined;
+    const res = await engine.runBattle(armies[0], armies[1], {
       maxSeconds: opts.maxBattleSeconds ?? MATCH_DEFAULTS.maxBattleSeconds,
+      digest: !!opts.record,
     });
     if (res.winner) score[res.winner - 1]++;
     last = res;
@@ -47,7 +51,11 @@ export async function playMatch(engine, genomeA, genomeB, opts = {}) {
       alive: res.alive,
       gold: players.map((p) => p.gold),
       units: players.map((p) => p.units.length),
-      actions: opts.verbose ? actions : undefined,
+      actions: opts.verbose || opts.record ? actions : undefined,
+      // для переглядача боїв: армії обох гравців перед боєм (формат БД) і відбиток бою
+      armies: recorded,
+      digest: opts.record ? res.digest : undefined,
+      valueLeft: opts.record ? res.valueLeft : undefined,
     });
   }
   const winner = score[0] > score[1] ? 1 : score[1] > score[0] ? 2 : 0;

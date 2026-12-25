@@ -457,3 +457,5 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
   (ціни за силою), потім `node bots/train.mjs --state bots-data/state.json --minutes 30 --workers 4 --tune`,
   звіт `node bots/report.mjs`, перенесення в гру `node bots/apply-balance.mjs --state bots-data/state.json --write`.
 - Журнал бою (`game/battleLogger.js`) у ботах вимкнено: інакше пам'ять росте з кожною атакою.
+- Переглядач боїв ботів: `npm run viewer` (локальна сторінка з анімаціями гри, бій крутить `bots/viewer-battle.js`
+  тим самим рушієм і рендером). Після змін у бою чи рендері: `npm run check-viewer`.
