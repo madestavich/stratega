@@ -5,9 +5,17 @@
   "type": "module",
   "scripts": {
     "deploy": "node deploy.js",
-    "rollback": "node rollback.js"
+    "rollback": "node rollback.js",
+    "train": "node bots/local-train.mjs",
+    "report": "node bots/report.mjs",
+    "apply-balance": "node bots/apply-balance.mjs --state bots-data/state.json",
+    "bench": "node bots/bench.mjs",
+    "check-determinism": "node bots/check-determinism.mjs"
   },
   "author": "",
   "license": "ISC",
-  "description": ""
+  "description": "",
+  "engines": {
+    "node": ">=18"
+  }
 }

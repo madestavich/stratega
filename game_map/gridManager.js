@@ -43,12 +43,19 @@ export class GridManager {
   }
 
   updateGridObjects(objectManager) {
-    // Clear the occupancy status of all cells
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.cols; x++) {
-        this.grid[y][x].occupied = false;
+    // Знімаємо зайнятість лише з клітинок, які зайняв попередній виклик (occupyGridCells їх запам'ятовує),
+    // а не з усіх ~13 тис. клітинок поля щотіку. Інших місць, що ставлять occupied = true, немає,
+    // тож результат той самий (перевірено bots/check-determinism.mjs на тисячах боїв).
+    if (this._occupiedCells) {
+      for (const cell of this._occupiedCells) cell.occupied = false;
+    } else {
+      for (let y = 0; y < this.rows; y++) {
+        for (let x = 0; x < this.cols; x++) {
+          this.grid[y][x].occupied = false;
+        }
       }
     }
+    this._occupiedCells = [];
     for (const gameObject of objectManager.objects) {
       // Пропускаємо мертві об'єкти при оновленні сітки
       if (gameObject.isDead) continue;
@@ -89,7 +96,9 @@ export class GridManager {
     for (let row = startRow; row < startRow + gridHeight; row++) {
       for (let col = startCol; col < startCol + gridWidth; col++) {
         if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) {
-          this.grid[row][col].occupied = true;
+          const cell = this.grid[row][col];
+          cell.occupied = true;
+          if (this._occupiedCells) this._occupiedCells.push(cell);
         }
       }
     }

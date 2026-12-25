@@ -246,9 +246,10 @@ export class SimWorld {
 
 /**
  * Проганяє світ так само, як startGame: мережеві очікування (цикл крутиться на паузі), потім бій.
- * onTick повертає false, щоб зупинити прогін.
+ * onTick повертає false, щоб зупинити прогін. chunkMs - як часто віддавати керування сторінці
+ * (лише для чуйності браузера; боти в Node передають Infinity, на бій це не впливає).
  */
-export async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop) {
+export async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop, chunkMs = CHUNK_MS) {
   world.isBattleInProgress = true;
   let waited = 0;
   while (waited < preBattleMs) {
@@ -278,7 +279,7 @@ export async function runWorld(world, frameDelta, preBattleMs, onTick, shouldSto
   let sliceStart = performance.now();
   while (!stopped && !world.outcome && world.tick < MAX_BATTLE_TICKS) {
     advanceSimulation(world, frameDelta());
-    if (performance.now() - sliceStart > CHUNK_MS) {
+    if (performance.now() - sliceStart > chunkMs) {
       await new Promise((r) => setTimeout(r, 0));
       if (shouldStop()) return "stopped";
       sliceStart = performance.now();

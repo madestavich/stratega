@@ -15,7 +15,7 @@
  *
  * Параметри:
  *   --state FILE      файл стану (створюється, якщо немає)
- *   --minutes N       скільки хвилин грати в цьому запуску (за замовчуванням 4)
+ *   --minutes N       скільки хвилин грати в цьому запуску (за замовчуванням 4; 0 - без обмеження)
  *   --matches N       або скільки матчів зіграти
  *   --workers N       потоків (ядер) для матчів; 1 - без потоків (для слабкого хостингу)
  *   --tune            підбирати ціни (інакше ціни не змінюються)
@@ -309,7 +309,7 @@ export class Pool {
 export async function train(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   const file = path.resolve(args.state || path.join(HERE, "..", "bots-data", "state.json"));
-  const minutes = args.minutes !== undefined ? +args.minutes : args.matches ? Infinity : 4;
+  const minutes = args.minutes !== undefined ? (+args.minutes > 0 ? +args.minutes : Infinity) : args.matches ? Infinity : 4;
   const maxMatches = args.matches ? +args.matches : Infinity;
   const workers = Math.max(1, Math.min(+(args.workers || 1), os.cpus().length));
   const rest = Math.max(0, Math.min(0.9, +(args.rest || 0)));
@@ -317,7 +317,7 @@ export async function train(argv = process.argv.slice(2)) {
   const log = (...m) => !quiet && print(...m);
   fs.mkdirSync(path.dirname(file), { recursive: true });
 
-  const release = takeLock(file, Math.max(10, minutes * 3) * 60 * 1000);
+  const release = takeLock(file, Number.isFinite(minutes) ? Math.max(10, minutes * 3) * 60 * 1000 : 7 * 24 * 3600 * 1000);
   if (!release) {
     log("Інший запуск навчання ще працює - виходжу.");
     return null;
@@ -409,7 +409,8 @@ export async function train(argv = process.argv.slice(2)) {
     const unswap = (result, swap) =>
       swap ? { ...result, score: [result.score[1], result.score[0]], players: [result.players[1], result.players[0]] } : result;
 
-    const more = () => Date.now() < deadline && played < maxMatches;
+    // globalThis.__botsStop - м'яка зупинка (Ctrl+C у bots/local-train.mjs): дограти поточні матчі і зберегти
+    const more = () => !globalThis.__botsStop && Date.now() < deadline && played < maxMatches;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     if (!pool) {
       while (more()) {

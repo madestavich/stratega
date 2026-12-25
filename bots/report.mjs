@@ -211,20 +211,25 @@ export function buildReport(engine, state) {
   return lines.join("\n");
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { print } = silenceGameLogs();
-  const args = parseArgs(process.argv.slice(2));
-  const file = path.resolve(args.state || path.join(HERE, "..", "bots-data", "state.json"));
+/** Звіт (report.md) і накладка балансу (balance.json) поруч із файлом стану */
+export async function writeReportFiles(file, out = null) {
   const state = JSON.parse(fs.readFileSync(file, "utf8"));
   const engine = await loadEngine();
   engine.applyOverlay(state.overlay);
   const md = buildReport(engine, state);
-  const out = args.out ? path.resolve(args.out) : path.join(path.dirname(file), "report.md");
-  fs.writeFileSync(out, md + "\n");
+  fs.writeFileSync(out || path.join(path.dirname(file), "report.md"), md + "\n");
   fs.writeFileSync(
     path.join(path.dirname(file), "balance.json"),
     JSON.stringify({ updated: state.updated, matches: state.matches, ...(state.overlay || {}) }, null, 2) + "\n"
   );
+  return { md, state };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { print } = silenceGameLogs();
+  const args = parseArgs(process.argv.slice(2));
+  const file = path.resolve(args.state || path.join(HERE, "..", "bots-data", "state.json"));
+  const { md } = await writeReportFiles(file, args.out ? path.resolve(args.out) : null);
   print(md);
   process.exit(0);
 }

@@ -12,7 +12,7 @@
 import fs from "fs";
 import path from "path";
 import { ROOT } from "./engine.mjs";
-import { parseArgs } from "./train.mjs";
+import { parseArgs, takeLock } from "./train.mjs";
 
 /** Позиції числових значень у JSON-тексті з їхніми шляхами (щоб міняти число, не чіпаючи формат) */
 export function numberSpans(text) {
@@ -200,6 +200,11 @@ export async function applyOverlayToFiles(overlay) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const args = parseArgs(process.argv.slice(2));
+  const release = args.state && args.write ? takeLock(path.resolve(args.state), 7 * 24 * 3600 * 1000) : () => {};
+  if (!release) {
+    process.stdout.write("Навчання ще працює з цим станом - спершу зупиніть його (Ctrl+C), потім повторіть.\n");
+    process.exit(1);
+  }
   let overlay;
   if (args.state) overlay = JSON.parse(fs.readFileSync(args.state, "utf8")).overlay || {};
   else overlay = JSON.parse(fs.readFileSync(args.from || path.join(ROOT, "bots-data", "balance.json"), "utf8"));
@@ -224,5 +229,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   } else {
     out(`${edits.length} значень зміниться. Додайте --write, щоб записати.`);
   }
+  release();
   process.exit(0);
 }

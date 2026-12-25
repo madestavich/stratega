@@ -14,7 +14,11 @@
  * рівновага досягається насамперед ціною. Бойові машини (намет, візок, баліста, катапульта)
  * тут не оцінюємо - вони працюють лише за спинами інших; їхню ціну підбирає самогра.
  *
- *   node bots/calibrate.mjs --state bots-data/state.json [--iterations 5] [--battles 18] [--workers 4]
+ *   node bots/calibrate.mjs --state bots-data/state.json [--iterations 5] [--battles 18] [--workers 4] [--global]
+ *
+ * За замовчуванням сила юніта рахується відносно середнього по його расі: калібрування вирівнює
+ * юнітів усередині раси, а рівновагу рас тримає множник раси з самогри. --global - відносно всього
+ * поля (так відкалібровано початкові ціни).
  *
  * Результат пишеться в накладку стану (overlay.baseFactor і overlay.strength), гра не змінюється.
  */
@@ -85,6 +89,7 @@ export async function calibrate(argv) {
   const keysAll = Object.keys(engine.units).filter((k) => engine.units[k].attacks && !engine.units[k].stationary);
 
   for (let it = 0; it < iterations; it++) {
+    if (globalThis.__botsStop) break;
     Object.assign(overlay, deriveCosts(engine, overlay));
     engine.applyOverlay(overlay);
     const field = Object.keys(engine.units).filter((k) => !["neutral", "war_machines"].includes(engine.units[k].race));
@@ -118,6 +123,7 @@ export async function calibrate(argv) {
       const queue = [...jobs];
       const inflight = new Set();
       while (queue.length || inflight.size) {
+        if (globalThis.__botsStop) queue.length = 0;
         while (queue.length && inflight.size < workers) {
           const job = queue.shift();
           const p = pool
@@ -128,18 +134,39 @@ export async function calibrate(argv) {
             });
           inflight.add(p);
         }
-        await Promise.race(inflight);
+        if (inflight.size) await Promise.race(inflight);
       }
     } else {
-      for (const job of jobs) record(job, await engine.runBattle(job.p1, job.p2, { maxSeconds: 90 }));
+      for (const job of jobs) {
+        if (globalThis.__botsStop) break;
+        record(job, await engine.runBattle(job.p1, job.p2, { maxSeconds: 90 }));
+      }
     }
 
+    if (globalThis.__botsStop) break; // незавершену ітерацію не застосовуємо
+
+    // Сила відносно своєї раси: калібрування вирівнює юнітів усередині раси, а рівновагу між расами
+    // тримає множник раси (самогра). Без цього калібрування стирало б поправки рас.
+    // На першому калібруванні (--global) - відносно всього поля, як для початкових цін.
+    const raw = {};
+    for (const [key, list] of Object.entries(scores)) raw[key] = list.reduce((a, b) => a + b, 0) / list.length;
+    const raceMean = {};
+    if (!args.global) {
+      const acc = {};
+      for (const [key, v] of Object.entries(raw)) {
+        const r = engine.units[key].race;
+        if (r === "neutral" || r === "war_machines") continue;
+        (acc[r] ||= []).push(v);
+      }
+      for (const [r, list] of Object.entries(acc)) raceMean[r] = list.reduce((a, b) => a + b, 0) / list.length;
+    }
     // оновлення цін (і сили, якщо ціна вже на межі)
     let moved = 0;
     let sumDev = 0;
     const values = {};
-    for (const [key, list] of Object.entries(scores)) {
-      const v = list.reduce((a, b) => a + b, 0) / list.length;
+    for (const key of Object.keys(scores)) {
+      const m = raceMean[engine.units[key].race];
+      const v = m === undefined ? raw[key] : raw[key] - m + 0.5;
       values[key] = v;
       sumDev += Math.abs(v - 0.5);
       const l = Math.max(-0.15, Math.min(0.15, rate * (v - 0.5) * 2));

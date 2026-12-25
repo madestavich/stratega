@@ -87,6 +87,18 @@ export function mulberry32(seed) {
   };
 }
 
+/** 64-бітний відбиток рядка (два незалежні FNV-1a) */
+export function hashText(s) {
+  let a = 2166136261;
+  let b = 3735928559;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619);
+    b = Math.imul(b ^ c, 2246822507);
+  }
+  return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
+}
+
 export function hashString(s) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -314,16 +326,22 @@ const TICKS_PER_SECOND = 36;
  * Повертає { winner: 1|2|0, ticks, timeout, alive: [n1, n2], killedHp: [hp, вбите гравцем 1, вбите гравцем 2],
  *            valueLeft: [частка вартості армії 1, армії 2] }.
  */
-async function runBattle(engine, p1, p2, { maxSeconds = 120 } = {}) {
+async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = {}) {
   const w = new engine.SimWorld(engine.shared, true);
   await w.load({ p1, p2 });
   const maxTicks = maxSeconds * TICKS_PER_SECOND;
+  let trail = "";
   const res = await engine.runWorld(
     w,
     () => 1000 / 60,
     0,
-    (world) => world.tick < maxTicks,
-    () => false
+    (world) => {
+      // з digest: відбиток стану кожні 12 тіків (третина секунди), щоб порівнювати весь хід бою
+      if (digest && world.tick % 12 === 0) trail = hashText(trail + world.snapshot());
+      return world.tick < maxTicks;
+    },
+    () => false,
+    Infinity // без пауз на віддачу керування: у Node поза браузером вони лише гають час
   );
   const om = w.objectManager;
   const own = om.objects;
@@ -343,8 +361,12 @@ async function runBattle(engine, p1, p2, { maxSeconds = 120 } = {}) {
   const timeout = !w.outcome;
   // Нічия за часом: перемагає той, у кого лишилась більша частка вартості армії
   if (timeout) winner = v1 > v2 + 0.02 ? 1 : v2 > v1 + 0.02 ? 2 : 0;
+  // відбиток кінцевого стану бою (усі юніти: клітинка, координати, здоров'я, анімація, снаряди, мана) -
+  // для перевірки, що бій однаковий в одному потоці, у кількох потоках і після оптимізацій
+  const finalDigest = digest ? hashText(trail + w.snapshot()) : undefined;
   w.spellManager?.stopBattle?.();
   return {
+    digest: finalDigest,
     winner,
     ticks: w.tick,
     timeout,
