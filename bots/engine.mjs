@@ -87,6 +87,23 @@ export function mulberry32(seed) {
   };
 }
 
+/**
+ * Відбиток ходу бою: стан усіх юнітів, снарядів і мани героїв кожні 12 тіків (третина секунди)
+ * і в тік, коли бій закінчився (або на останньому тіку ліміту). Тіки, дораховані в тому ж кадрі
+ * після кінця бою, не враховуються - так само, як у грі вони вже не впливають на результат.
+ */
+export function newDigest() {
+  return { trail: "", final: null };
+}
+export function digestTick(d, world, maxTicks) {
+  if (d.final !== null) return;
+  if (world.tick % 12 === 0) d.trail = hashText(d.trail + world.snapshot());
+  if (world.outcome || world.tick >= maxTicks) d.final = hashText(d.trail + world.snapshot());
+}
+export function digestEnd(d, world) {
+  return d.final ?? hashText(d.trail + world.snapshot());
+}
+
 /** 64-бітний відбиток рядка (два незалежні FNV-1a) */
 export function hashText(s) {
   let a = 2166136261;
@@ -327,17 +344,19 @@ const TICKS_PER_SECOND = 36;
  *            valueLeft: [частка вартості армії 1, армії 2] }.
  */
 async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = {}) {
+  // дати дозавантажитись фоновим завантаженням попереднього бою (спрайт героя - лише картинка):
+  // без цього в довгому циклі без пауз вони накопичуються в пам'яті разом зі старими світами
+  await new Promise((r) => setImmediate(r));
   const w = new engine.SimWorld(engine.shared, true);
   await w.load({ p1, p2 });
   const maxTicks = maxSeconds * TICKS_PER_SECOND;
-  let trail = "";
+  const dig = digest ? newDigest() : null;
   const res = await engine.runWorld(
     w,
     () => 1000 / 60,
     0,
     (world) => {
-      // з digest: відбиток стану кожні 12 тіків (третина секунди), щоб порівнювати весь хід бою
-      if (digest && world.tick % 12 === 0) trail = hashText(trail + world.snapshot());
+      if (dig) digestTick(dig, world, maxTicks);
       return world.tick < maxTicks;
     },
     () => false,
@@ -363,7 +382,7 @@ async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = 
   if (timeout) winner = v1 > v2 + 0.02 ? 1 : v2 > v1 + 0.02 ? 2 : 0;
   // відбиток кінцевого стану бою (усі юніти: клітинка, координати, здоров'я, анімація, снаряди, мана) -
   // для перевірки, що бій однаковий в одному потоці, у кількох потоках і після оптимізацій
-  const finalDigest = digest ? hashText(trail + w.snapshot()) : undefined;
+  const finalDigest = dig ? digestEnd(dig, w) : undefined;
   w.spellManager?.stopBattle?.();
   return {
     digest: finalDigest,

@@ -10,7 +10,8 @@
     "report": "node bots/report.mjs",
     "apply-balance": "node bots/apply-balance.mjs --state bots-data/state.json",
     "bench": "node bots/bench.mjs",
-    "check-determinism": "node bots/check-determinism.mjs"
+    "check-determinism": "node bots/check-determinism.mjs",
+    "check-render": "node bots/check-render.mjs"
   },
   "author": "",
   "license": "ISC",
