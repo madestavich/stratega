@@ -8,6 +8,8 @@ require_once 'auth/config.php';
  * а в зареєстрованого гравця такого значення не буває.
  */
 const BOT_PASSWORD = '!bot';
+// Сила бота; що означає кожен рівень - game/bot/roomBot.js
+const BOT_DIFFICULTIES = ['easy', 'normal', 'hard', 'expert'];
 
 // Database connection
 try {
@@ -256,7 +258,7 @@ function requireBotRoom($data) {
     return $room;
 }
 
-// Додати бота в кімнату (enabled = true, race - раса або null = випадкова) чи прибрати його
+// Додати бота в кімнату (enabled = true, race - раса або null = випадкова, difficulty - сила) чи прибрати його
 function setBot($data) {
     global $conn;
     
@@ -270,10 +272,19 @@ function setBot($data) {
     $second_player = !empty($data['enabled']) ? $bot_id : null;
     $ready = $second_player ? 1 : 0;
     $race = $second_player ? ($data['race'] ?? null) : null;
+    $objects = null;
+    if ($second_player) {
+        $difficulty = $data['difficulty'] ?? 'hard';
+        if (!in_array($difficulty, BOT_DIFFICULTIES, true)) {
+            throw new Exception('Невідома сила бота');
+        }
+        // Сила лежить у стані бота (ключ _bot його армії), туди ж бот допише свій перший хід
+        $objects = json_encode(['_bot' => ['difficulty' => $difficulty]]);
+    }
     
     // Лише хост, до старту гри і якщо місце не зайняв інший гравець
-    $stmt = $conn->prepare("UPDATE game_rooms SET second_player_id = ?, guest_ready = ?, player2_race = ? WHERE id = ? AND creator_id = ? AND game_status = 'waiting' AND (second_player_id IS NULL OR second_player_id = ?)");
-    $stmt->bind_param("iisiii", $second_player, $ready, $race, $room_id, $user_id, $bot_id);
+    $stmt = $conn->prepare("UPDATE game_rooms SET second_player_id = ?, guest_ready = ?, player2_race = ?, player2_objects = ? WHERE id = ? AND creator_id = ? AND game_status = 'waiting' AND (second_player_id IS NULL OR second_player_id = ?)");
+    $stmt->bind_param("iissiii", $second_player, $ready, $race, $objects, $room_id, $user_id, $bot_id);
     $stmt->execute();
     
     $stmt = $conn->prepare("SELECT second_player_id FROM game_rooms WHERE id = ? AND creator_id = ? AND game_status = 'waiting'");
@@ -1520,6 +1531,8 @@ function getLobbyState($data) {
         throw new Exception('Кімната не знайдена');
     }
     
+    $guest_objects = $room['player2_objects'] ? json_decode($room['player2_objects'], true) : [];
+    
     // Build response
     $response = [
         'success' => true,
@@ -1538,7 +1551,8 @@ function getLobbyState($data) {
                 'username' => $room['guest_username'],
                 'ready' => (bool)$room['guest_ready'],
                 'race' => $room['player2_race'],
-                'is_bot' => $room['guest_password'] === BOT_PASSWORD
+                'is_bot' => $room['guest_password'] === BOT_PASSWORD,
+                'bot_difficulty' => $guest_objects['_bot']['difficulty'] ?? null
             ] : null
         ],
         'settings' => [

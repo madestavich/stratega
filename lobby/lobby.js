@@ -21,6 +21,7 @@ class LobbyManager {
       guestReady: document.getElementById("guest-ready"),
       botControls: document.getElementById("bot-controls"),
       botRace: document.getElementById("bot-race"),
+      botDifficulty: document.getElementById("bot-difficulty"),
       botButton: document.getElementById("bot-button"),
       gameMode: document.getElementById("game-mode"),
       roundTime: document.getElementById("round-time"),
@@ -277,9 +278,9 @@ class LobbyManager {
     }
   }
 
-  /** Хост може посадити бота на вільне місце, вибрати йому расу і прибрати його */
+  /** Хост може посадити бота на вільне місце, вибрати йому силу й расу і прибрати його */
   updateBotControls(guest, gameMode) {
-    const { botControls, botRace, botButton } = this.elements;
+    const { botControls, botRace, botDifficulty, botButton } = this.elements;
     this.hasBot = !!guest?.is_bot;
     botControls.style.display =
       this.isHost && (!guest || this.hasBot) ? "flex" : "none";
@@ -289,6 +290,9 @@ class LobbyManager {
       : "🤖 Грати проти бота";
     if (this.hasBot && document.activeElement !== botRace) {
       botRace.value = guest.race || "";
+    }
+    if (guest?.bot_difficulty && document.activeElement !== botDifficulty) {
+      botDifficulty.value = guest.bot_difficulty;
     }
   }
 
@@ -303,6 +307,7 @@ class LobbyManager {
           room_id: this.roomId,
           enabled,
           race: this.elements.botRace.value || null,
+          difficulty: this.elements.botDifficulty.value,
         }),
       });
 
@@ -452,9 +457,14 @@ class LobbyManager {
     this.elements.botButton.addEventListener("click", () => {
       this.setBot(!this.hasBot);
     });
-    this.elements.botRace.addEventListener("change", () => {
-      if (this.hasBot) this.setBot(true);
-    });
+    for (const select of [
+      this.elements.botRace,
+      this.elements.botDifficulty,
+    ]) {
+      select.addEventListener("change", () => {
+        if (this.hasBot) this.setBot(true);
+      });
+    }
 
     // Leave button
     this.elements.leaveButton.addEventListener("click", () => {

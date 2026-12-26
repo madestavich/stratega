@@ -280,7 +280,8 @@ function heroStats(engine, player) {
 }
 
 /**
- * Хід між раундами. ctx: { round, settings, view (enemyView), rng }.
+ * Хід між раундами. ctx: { round, settings, view (enemyView), rng, mistakes }.
+ * mistakes - частка покупок навмання (0..1), так грає слабший бот кімнати; у навчанні її немає.
  * Повертає список дій (для журналу).
  */
 export function playRound(engine, player, ctx) {
@@ -382,9 +383,11 @@ export function playRound(engine, player, ctx) {
     }
     if (!cands.length) break;
 
-    const pick = softPick(cands, g.tau, rng);
+    const mistake = ctx.mistakes > 0 && rng() < ctx.mistakes;
+    const pick = mistake ? cands[Math.floor(rng() * cands.length)] : softPick(cands, g.tau, rng);
     // накопичення: кращий юніт буде доступний за кілька раундів - чекаємо його
     if (
+      !mistake &&
       dream &&
       dream.cost > player.gold &&
       dream.cost <= player.gold + income * Math.floor(g.horizon) &&
