@@ -200,8 +200,24 @@ node bots/apply-balance.mjs --from bots-data/balance.json --write
 
 Якщо хостинг не дає Node або вбиває навіть 4-хвилинні процеси, той самий `train.mjs` можна
 ганяти на будь-якому комп'ютері чи дешевому VPS (там - цілодобово:
-`node bots/train.mjs --minutes 1440 --workers 2 --tune` у циклі або як службу), або в GitHub Actions
-за розкладом - приклад у `bots/github-actions-train.yml.example`.
+`node bots/train.mjs --minutes 1440 --workers 2 --tune` у циклі або як службу), або в GitHub Actions (нижче).
+
+## Навчання в GitHub Actions
+
+`.github/workflows/bots-train.yml` вчить ботів двічі на добу по 5 годин; запустити зараз: GitHub → Actions →
+bots-train → Run workflow (або `gh workflow run bots-train`). Вимкнути: там само, "Disable workflow".
+Звіт видно на сторінці запуску. Стан лежить у релізі `bots-state` (він публічний, як і репозиторій).
+
+```sh
+# забрати стан, звіт і ціни собі (подивитися: npm run viewer -- --state bots-data/cloud/state.json)
+gh release download bots-state --dir bots-data/cloud --clobber
+# перенести ціни в гру
+node bots/apply-balance.mjs --state bots-data/cloud/state.json --write
+# після перенесення - повернути стан з обнуленою накладкою, щоб хмара не застосувала ціни вдруге
+gh release upload bots-state bots-data/cloud/state.json --clobber
+```
+
+Не переносьте ціни, поки йде запуск: наприкінці він перезапише стан своїм.
 
 ## Файли
 

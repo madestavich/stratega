@@ -2,8 +2,8 @@
 /**
  * Калібрування цін юнітів за їхньою реальною силою в бою.
  *
- * Кожен юніт б'ється армією зі свого типу на рівне золото проти двох видів суперників: суміші
- * юнітів своєї раси (з ними він змагається за золото гравця) і суміші юнітів усіх рас. Золото
+ * Кожен юніт б'ється армією зі свого типу на рівне золото проти суміші кожного тіру своєї раси
+ * окремо (з ними він змагається за золото гравця) і проти суміші юнітів усіх рас. Золото
  * суміші ділиться між її типами порівну, інакше вона майже вся була б з найдорожчих юнітів.
  * Ліміт юнітів і бюджети (від першого раунду до останнього) - з умов матчів у стані навчання:
  * сила юніта в малій і великій армії дуже різна. Оцінка бою - не лише хто переміг, а й скільки
@@ -22,6 +22,9 @@
  * За замовчуванням сила юніта рахується відносно середнього по його расі: калібрування вирівнює
  * юнітів усередині раси, а рівновагу рас тримає множник раси з самогри. --global - відносно всього
  * поля (так відкалібровано початкові ціни).
+ *
+ * Калібрується базова ціна (baseFactor) без множника популярності (unitFactor): його підбирає
+ * самогра, і калібрування не повинно його скасовувати.
  *
  * Результат пишеться в накладку стану (overlay.baseFactor і overlay.strength), гра не змінюється.
  */
@@ -110,8 +113,9 @@ export async function calibrate(argv) {
 
   for (let it = 0; it < iterations; it++) {
     if (globalThis.__botsStop) break;
-    Object.assign(overlay, deriveCosts(engine, overlay));
-    engine.applyOverlay(overlay);
+    const priced = { ...overlay, unitFactor: {} };
+    Object.assign(priced, deriveCosts(engine, priced));
+    engine.applyOverlay(priced);
     const field = Object.keys(engine.units).filter((k) => !["neutral", "war_machines"].includes(engine.units[k].race));
     const rng = mulberry32(hashString(`calib:${it}:${state.matches}`));
     const jobs = [];
@@ -121,11 +125,12 @@ export async function calibrate(argv) {
       const usable = budgets.filter((b) => b >= info.cost);
       if (!usable.length) usable.push(Math.ceil(info.cost * 1.05));
       const mates = field.filter((k) => k !== key && engine.units[k].race === info.race);
-      const combos = [];
-      for (const b of usable) for (const side of [1, 2]) for (const foes of mates.length ? [mates, field] : [field]) combos.push({ b, side, foes });
-      shuffle(combos, rng);
+      const tiers = [1, 2, 3, 4].map((t) => mates.filter((k) => engine.units[k].tier === t)).filter((list) => list.length);
+      // з кожним видом суперників - порівну боїв, етапи й сторони поля випадкові без повторів
+      const groups = [...tiers, field].map((foes) => ({ foes, stages: shuffle(usable.flatMap((b) => [1, 2].map((side) => ({ b, side }))), rng) }));
       for (let k = 0; k < battles; k++) {
-        const { b, side, foes } = combos[k % combos.length];
+        const { foes, stages } = groups[k % groups.length];
+        const { b, side } = stages[Math.floor(k / groups.length) % stages.length];
         let mono = buildArmy(engine, [key], side, b, cap, rng);
         const types = shuffle(foes.filter((f) => engine.units[f].cost <= mono.spent), rng).slice(0, MIX_TYPES);
         if (!types.length) continue;
@@ -150,7 +155,7 @@ export async function calibrate(argv) {
         while (queue.length && inflight.size < workers) {
           const job = queue.shift();
           const p = pool
-            .run({ kind: "battle", p1: job.p1, p2: job.p2, opts: { maxSeconds: maxBattleSeconds }, overlay, overlayVersion: 1000 + it })
+            .run({ kind: "battle", p1: job.p1, p2: job.p2, opts: { maxSeconds: maxBattleSeconds }, overlay: priced, overlayVersion: 1000 + it })
             .then((msg) => {
               inflight.delete(p);
               if (!msg.error) record(job, msg.result);
@@ -198,7 +203,7 @@ export async function calibrate(argv) {
       // 2 рівень не може бути дешевшим за 1 рівень × 1,1: якщо він слабший за свою ціну,
       // ціною цього не виправити - він має стати сильнішим (покращення мусить бути покращенням)
       const info = engine.units[key];
-      const capped = info.level === 2 && l < 0 && info.cost > niceRound(engine.originalUnitCost[key] * (overlay.raceFactor?.[info.race] ?? 1) * (overlay.unitFactor?.[key] ?? 1) * bf) * 1.02;
+      const capped = info.level === 2 && l < 0 && info.cost > niceRound(engine.originalUnitCost[key] * (overlay.raceFactor?.[info.race] ?? 1) * bf) * 1.02;
       const stuck = capped || (l > 0 && bf >= PRICE_RANGE[1] * 0.99) || (l < 0 && bf <= PRICE_RANGE[0] * 1.01);
       // ціна 2 рівня впирається в 1 рівень - множник ціни не знижуємо далі, міняємо силу
       overlay.baseFactor[key] = capped ? bf : next;

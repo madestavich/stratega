@@ -26,7 +26,7 @@ export const TUNE_DEFAULTS = {
   perfRate: 0.25,
   shrink: 0.97, // уточнюючі множники юнітів щокроку тягнуться до 1
   raceRange: [0.8, 1.25],
-  unitRange: [0.85, 1.18], // поверх калібрування (baseFactor) - лише невелике уточнення
+  unitRange: [0.6, 1.6], // поверх калібрування (baseFactor): чи беруть юніта замість інших
   minRaceGames: 60,
   strengthStep: 0, // силу змінює калібрування (bots/calibrate.mjs); тут - лише ціни
   strengthRange: [0.75, 1.35],
