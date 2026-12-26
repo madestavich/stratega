@@ -2,12 +2,10 @@
  * Арена для балансу (Node, без браузера): армії однакової вартості б'ються між собою,
  * на виході - вінрейт кожного юніта ("сила за золото").
  *
- *   node debug/arena.mjs [боїв на юніт=10] [бюджет=3000] [фільтр-ключів] [--json файл] [--cap 40] [--balance файл]
+ *   node debug/arena.mjs [боїв на юніт=10] [бюджет=3000] [фільтр-ключів] [--json файл] [--cap 40]
  *
  * --cap N: не більше N юнітів в армії (у грі ліміт 40 покупок, тому за замовчуванням 40;
  *          --cap 60 - стара поведінка, коли рої дешевих юнітів не обмежені).
- * --balance файл: ціни з накладки ботів (bots-data/balance.json); сила юнітів (strength) тут не
- *                 застосовується - після перенесення балансу в races.json арена бачить усе.
  *
  * Кожен бій: армія з одного типу юніта на бюджет проти армії іншого типу на той самий бюджет.
  * Бюджет бою - не менше ціни дорожчого юніта і не більше --cap дешевших (ліміт юнітів гри);
@@ -65,8 +63,6 @@ const jsonAt = args.indexOf("--json");
 const jsonFile = jsonAt >= 0 ? args.splice(jsonAt, 2)[1] : null;
 const capAt = args.indexOf("--cap");
 const cap = capAt >= 0 ? +args.splice(capAt, 2)[1] : 40;
-const balAt = args.indexOf("--balance");
-const balanceFile = balAt >= 0 ? args.splice(balAt, 2)[1] : null;
 const perUnit = +(args[0] || 10);
 const budget = +(args[1] || 3000);
 const filter = args[2] || "";
@@ -74,20 +70,6 @@ const filter = args[2] || "";
 const shared = await loadShared();
 const cl = shared.configLoader;
 const rules = shared.rules;
-if (balanceFile) {
-  // ціни з накладки: ключ 1 рівня -> cost, ключ 2 рівня -> upgrade.cost
-  const costs = JSON.parse(fs.readFileSync(balanceFile, "utf8")).costs || {};
-  for (const [key, cost] of Object.entries(costs)) {
-    const info = cl.getUnitInfo(key);
-    if (!info) continue;
-    if (info.race === "war_machines") cl.racesConfig.war_machines[key].cost = cost;
-    else {
-      const cfg = cl.racesConfig[info.race].units[info.tier][info.baseKey || key];
-      if (info.level === 2) cfg.upgrade.cost = cost;
-      else cfg.cost = cost;
-    }
-  }
-}
 
 function baseConfig(key) {
   const info = cl.getUnitInfo(key);

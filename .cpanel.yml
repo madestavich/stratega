@@ -1,6 +1,5 @@
 ---
-# На сайт потрапляє лише перелічене тут. Тренування ботів (bots/, bots-data/) не копіюється:
-# для гри проти бота досить game/bot/ і game_configs/bots.json.
+# На сайт потрапляє лише перелічене тут.
 deployment:
   tasks:
     - export DEPLOYPATH=/home/madestav/public_html/

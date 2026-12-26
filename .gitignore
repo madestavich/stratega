@@ -5,5 +5,4 @@
 
 # Ігнорувати всі config.php у будь-якій папці
 **/config.php
-# Стан навчання ботів (bots/train.mjs)
-bots-data/
+

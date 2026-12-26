@@ -45,7 +45,7 @@ export class GridManager {
   updateGridObjects(objectManager) {
     // Знімаємо зайнятість лише з клітинок, які зайняв попередній виклик (occupyGridCells їх запам'ятовує),
     // а не з усіх ~13 тис. клітинок поля щотіку. Інших місць, що ставлять occupied = true, немає,
-    // тож результат той самий (перевірено bots/check-determinism.mjs на тисячах боїв).
+    // тож результат той самий.
     if (this._occupiedCells) {
       for (const cell of this._occupiedCells) cell.occupied = false;
     } else {

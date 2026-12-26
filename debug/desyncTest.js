@@ -247,7 +247,7 @@ export class SimWorld {
 /**
  * Проганяє світ так само, як startGame: мережеві очікування (цикл крутиться на паузі), потім бій.
  * onTick повертає false, щоб зупинити прогін. chunkMs - як часто віддавати керування сторінці
- * (лише для чуйності браузера; боти в Node передають Infinity, на бій це не впливає).
+ * (лише для чуйності браузера; на бій це не впливає).
  */
 export async function runWorld(world, frameDelta, preBattleMs, onTick, shouldStop, chunkMs = CHUNK_MS) {
   world.isBattleInProgress = true;

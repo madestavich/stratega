@@ -19,7 +19,6 @@ import {
   battleOutcome,
 } from "./battleSimulation.js";
 import { BATTLEFIELD } from "./battlefield.js";
-import { playBotTurn, rememberBotResult } from "./bot/roomBot.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -311,16 +310,6 @@ class GameManager {
     // Get round duration from server first (for sync)
     await this.getRoundDuration();
 
-    // Бот ходить на початку розстановки; після збою бою (shouldStartBattleAfterLoad) хід уже зроблено
-    this.vsBot = roomSettings.vs_bot && this.isRoomCreator;
-    if (this.vsBot && !this.shouldStartBattleAfterLoad) {
-      try {
-        await playBotTurn(this);
-      } catch (e) {
-        console.error("Помилка ходу бота", e);
-      }
-    }
-
     // Start heartbeat system
     this.startHeartbeat();
 
@@ -575,7 +564,6 @@ class GameManager {
           max_unit_limit: result.settings.max_unit_limit || 40,
           player1_race: result.players.host?.race || null,
           player2_race: result.players.guest?.race || null,
-          vs_bot: !!result.players.guest?.is_bot,
           player1_id: result.players.host?.id || null,
           player2_id: result.players.guest?.id || null,
           player1_nickname: result.players.host?.username || null,
@@ -1031,10 +1019,9 @@ class GameManager {
    */
   rememberRoundResult(winnerId) {
     if (this.spellManager) this.spellManager.stopBattle();
-    const lostHp = (units) =>
-      (units || []).filter((u) => u.isDead || u.health <= 0).reduce((sum, u) => sum + (u.maxHealth || 0), 0);
-    const killedHp = lostHp(this.objectManager.enemyObjects);
-    if (this.vsBot) rememberBotResult(this.objectManager.currentRoomId, lostHp(this.objectManager.objects));
+    const killedHp = (this.objectManager.enemyObjects || [])
+      .filter((u) => u.isDead || u.health <= 0)
+      .reduce((sum, u) => sum + (u.maxHealth || 0), 0);
     localStorage.setItem(
       `hero_round_result_${this.objectManager.currentRoomId}`,
       JSON.stringify({ win: winnerId === "current_player", killedHp: Math.round(killedHp) })

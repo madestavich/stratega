@@ -5,15 +5,7 @@
   "type": "module",
   "scripts": {
     "deploy": "node deploy.js",
-    "rollback": "node rollback.js",
-    "train": "node bots/local-train.mjs",
-    "report": "node bots/report.mjs",
-    "apply-balance": "node bots/apply-balance.mjs --state bots-data/state.json",
-    "bench": "node bots/bench.mjs",
-    "check-determinism": "node bots/check-determinism.mjs",
-    "check-render": "node bots/check-render.mjs",
-    "viewer": "node bots/viewer-server.mjs --open",
-    "check-viewer": "node bots/check-viewer.mjs"
+    "rollback": "node rollback.js"
   },
   "author": "",
   "license": "ISC",

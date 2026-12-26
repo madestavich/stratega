@@ -140,13 +140,6 @@ body {
   border-image: url("../textures/Border-blue.png") 2 repeat;
 }
 
-.bot-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
 .player-card.ready {
   background: rgba(46, 213, 115, 0.2);
   box-shadow: 0 0 10px rgba(46, 213, 115, 0.4);
