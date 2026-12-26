@@ -119,7 +119,7 @@ export function randomGenome(engine, race, rng, id = null) {
   };
 }
 
-/** Мутація: шум на частині генів, іноді інший герой */
+/** Мутація: шум на частині генів; герой лишається (кожен має своїх ботів - train.mjs) */
 export function mutate(engine, genome, rng, strength = 1, id = null) {
   const c = JSON.parse(JSON.stringify(completeGenome(genome)));
   c.id = id || `${genome.race}-${Math.floor(rng() * 1e9).toString(36)}`;
@@ -141,14 +141,10 @@ export function mutate(engine, genome, rng, strength = 1, id = null) {
   for (const key of shopFor(engine, c.race)) if (c.pref[key] === undefined) c.pref[key] = 0;
   for (const id of Object.keys(engine.rules.spells)) if (c.spell[id] === undefined) c.spell[id] = 0;
   for (const id of Object.keys(engine.rules.skills)) if (c.skill[id] === undefined) c.skill[id] = 0;
-  if (rng() < 0.08 * strength) {
-    const heroes = engine.rules.heroesForRace(c.race);
-    if (heroes.length) c.hero = heroes[Math.floor(rng() * heroes.length)][0];
-  }
   return c;
 }
 
-/** Схрещування двох геномів однієї раси (кожен ген від одного з батьків) */
+/** Схрещування двох геномів однієї раси (кожен ген від одного з батьків, герой - від першого) */
 export function crossover(a, b, rng, id) {
   a = completeGenome(a);
   b = completeGenome(b);
@@ -164,7 +160,6 @@ export function crossover(a, b, rng, id) {
   c.W = c.W.map((v, i) => pick(v, b.W[i] ?? v));
   for (const k of Object.keys(c.ctx.g)) c.ctx.g[k] = [...pick(a.ctx.g[k], b.ctx.g[k])];
   c.ctx.tier = c.ctx.tier.map((row, i) => [...pick(row, b.ctx.tier[i])]);
-  c.hero = pick(a.hero, b.hero);
   return c;
 }
 

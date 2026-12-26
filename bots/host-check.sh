@@ -29,7 +29,7 @@ echo
 echo "Пробний сеанс навчання на 1 хвилину (найнижчий пріоритет)..."
 rm -rf /tmp/stratega-host-check && mkdir -p /tmp/stratega-host-check
 START=$(date +%s)
-cd "$REPO" && nice -n 19 "$NODE" bots/train.mjs --state /tmp/stratega-host-check/state.json --minutes 1 --pop 4 --workers 1
+cd "$REPO" && nice -n 19 "$NODE" bots/train.mjs --state /tmp/stratega-host-check/state.json --minutes 1 --per-hero 1 --workers 1
 CODE=$?
 END=$(date +%s)
 echo "Код виходу: $CODE, тривав $((END - START)) с (очікується ~60-70 с)."

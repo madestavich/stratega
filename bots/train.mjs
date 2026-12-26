@@ -4,8 +4,8 @@
  *
  * Кожна раса має свою популяцію ботів (геноми, bots/bot.mjs). Боти грають повні матчі одне
  * з одним (bots/match.mjs), рейтинг Ело рахується за часткою виграних раундів. Коли кожен бот
- * зіграв досить, слабша частина популяції замінюється мутованими нащадками сильніших
- * (еволюційне навчання). Найкращі потрапляють у "зал слави" і лишаються суперниками, щоб
+ * зіграв досить, слабші боти замінюються мутованими нащадками сильніших (еволюційне навчання).
+ * Відбір іде між ботами з тим самим героєм, тож кожен герой раси має своїх ботів. Найкращі потрапляють у "зал слави" і лишаються суперниками, щоб
  * боти не забували старі стратегії. За статистикою матчів (bots/balance.mjs) підбираються ціни.
  *
  * Увесь стан - один JSON-файл, тому навчання можна запускати короткими сесіями (cron):
@@ -22,7 +22,7 @@
  *   --tune-every N    крок підбору цін кожні N матчів (600)
  *   --tune-step X     найбільший крок зміни за раз (0.06); менший - плавніше, для доведення
  *   --tune-race-rate X  чутливість цін раси до її вінрейту (0.5)
- *   --pop N           ботів у популяції раси (10)
+ *   --per-hero N      ботів на кожного героя раси (2)
  *   --rounds N|A-B    раундів у матчі: число або діапазон, напр. 8-16 (8-16)
  *   --battle-time N   ліміт бою в секундах; 0 - до кінця бою (120)
  *   --gold N          стартове золото (1000)
@@ -67,20 +67,25 @@ export function parseArgs(argv) {
 const DECAY = 0.998; // вага старих матчів у статистиці (період напіврозпаду ~350 матчів)
 const ELO_K = 24;
 const STATS_GOLD = 3200; // витрати гравця за звичайний матч (1000 + 11 × 200): вага одного матчу в статистиці цін
-const HALL_PER_RACE = 4;
+const HALL_PER_HERO = 2;
+const HALL_PER_RACE = 12;
+const ALL_MODE_HEROES = 6; // у режимі "Всі раси" героїв понад 50 - одночасно вчаться лише стільки
+const NEW_HERO_EVERY = 10; // раз на стільки поколінь найслабший з них поступається іншому герою
 
 export function newState(engine, opts, rng) {
   // "all" - режим кімнати "Всі раси": обидва гравці купують будь-яких юнітів (і нейтральних)
   const races = opts.races || [...engine.races, "all"];
   const pops = {};
   for (const race of races) {
-    pops[race] = Array.from({ length: opts.pop }, () => member(randomGenome(engine, race, rng), 1000));
+    pops[race] = nicheHeroes(engine, race, [], rng).flatMap((hero) =>
+      Array.from({ length: opts.perHero }, () => member({ ...randomGenome(engine, race, rng), hero }, 1000))
+    );
   }
   return {
     version: 1,
     created: new Date().toISOString(),
     updated: null,
-    settings: { pop: opts.pop, races, ...fullSettings(opts.settings) },
+    settings: { perHero: opts.perHero, races, ...fullSettings(opts.settings) },
     overlay: { costs: {} },
     overlayVersion: 0,
     pops,
@@ -98,12 +103,20 @@ function member(genome, rating) {
   return { genome, rating, games: 0, since: 0, score: 0 };
 }
 
-/** Боти, навчені до генів пристосування: краща половина грає як досі, решта пробує випадкові */
-function completePops(state) {
+/**
+ * Стан, збережений до генів пристосування або до ніш героїв: краща половина ботів грає як досі,
+ * решта пробує випадкові гени пристосування; кожен герой отримує своїх ботів.
+ */
+function upgradePops(engine, state) {
   const rng = mulberry32(hashString(`ctx:${state.seed}`));
-  for (const pop of Object.values(state.pops)) {
+  const perHero = (state.settings.perHero ??= 2);
+  delete state.settings.pop;
+  for (const [race, pop] of Object.entries(state.pops)) {
     const byRating = [...pop].sort((a, b) => b.rating - a.rating);
     byRating.forEach((m, i) => (m.genome = completeGenome(m.genome, i < pop.length / 2 ? null : rng)));
+    const heroes = nicheHeroes(engine, race, pop, rng);
+    const full = heroes.length * perHero === pop.length && heroes.every((h) => pop.filter((m) => m.genome.hero === h).length === perHero);
+    if (!full) state.pops[race] = fillNiches(engine, race, byRating, heroes, perHero, perHero, state.gen[race], rng);
   }
 }
 
@@ -216,46 +229,90 @@ function pickPair(state, rng) {
   return { a, b, fromHall };
 }
 
+/**
+ * Герої, за яких у популяції є свої місця: усі герої раси, а в режимі "Всі раси" - кілька різних
+ * (ті, що вже в популяції, від найсильнішого, і випадкові на вільні місця).
+ */
+function nicheHeroes(engine, race, pop, rng) {
+  const ids = engine.rules.heroesForRace(race).map(([id]) => id);
+  if (race !== "all") return ids;
+  const heroes = [...new Set([...pop].sort((a, b) => b.rating - a.rating).map((m) => m.genome.hero))].slice(0, ALL_MODE_HEROES);
+  while (heroes.length < Math.min(ALL_MODE_HEROES, ids.length)) heroes.push(newHero(ids, heroes, rng));
+  return heroes;
+}
+
+function newHero(ids, taken, rng) {
+  const free = ids.filter((id) => !taken.includes(id));
+  return free[Math.floor(rng() * free.length)];
+}
+
+/**
+ * Нова популяція: у кожного героя лишаються keep його найкращих ботів, решта з perHero місць -
+ * нащадки. pop відсортована за рейтингом.
+ */
+function fillNiches(engine, race, pop, heroes, perHero, keep, gen, rng) {
+  const elite = new Map(heroes.map((hero) => [hero, pop.filter((m) => m.genome.hero === hero).slice(0, keep)]));
+  const best = pop[0];
+  const next = [];
+  for (const hero of heroes) {
+    const own = elite.get(hero);
+    next.push(...own);
+    for (let i = own.length; i < perHero; i++) {
+      const id = `${race}-g${gen}-${Math.floor(rng() * 1e9).toString(36)}`;
+      // герой без своїх ботів починає з найкращого бота раси
+      const parent = own.length ? own[Math.floor(rng() * own.length)] : best;
+      let g;
+      const roll = rng();
+      if (roll < 0.05) {
+        // зрідка - зовсім новий бот, щоб не застрягати в одній стратегії
+        g = randomGenome(engine, race, rng, id);
+      } else if (roll < 0.35) {
+        // вдалі гени можна перейняти і в бота з іншим героєм
+        const others = pop.filter((m) => m !== parent);
+        const other = others[Math.floor(Math.pow(rng(), 2) * others.length)] || parent;
+        g = mutate(engine, crossover(parent.genome, other.genome, rng, id), rng, 0.5, id);
+      } else {
+        g = mutate(engine, parent.genome, rng, 1, id);
+      }
+      g.hero = hero;
+      g.born = gen;
+      next.push(member(g, parent.rating - 30));
+    }
+  }
+  return next;
+}
+
+/** Найкращий бот кожного героя - у зал слави; зайві найслабші вибувають */
+function updateHall(state, race, pop, heroes, gen, gamesPerGen) {
+  const weakest = (list) => list.reduce((a, b) => (b.rating < a.rating ? b : a));
+  const drop = (h) => state.hall.splice(state.hall.indexOf(h), 1);
+  for (const hero of heroes) {
+    const best = pop.find((m) => m.genome.hero === hero);
+    if (!best || best.games < gamesPerGen * 2 || state.hall.some((h) => h.genome.id === best.genome.id)) continue;
+    state.hall.push({ genome: JSON.parse(JSON.stringify(best.genome)), rating: best.rating, games: 0, gen });
+  }
+  const ofRace = () => state.hall.filter((h) => h.genome.race === race);
+  for (const hero of new Set(ofRace().map((h) => h.genome.hero))) {
+    for (let l; (l = ofRace().filter((h) => h.genome.hero === hero)).length > HALL_PER_HERO; ) drop(weakest(l));
+  }
+  for (let l; (l = ofRace()).length > HALL_PER_RACE; ) drop(weakest(l));
+}
+
 /** Еволюція популяції раси, коли кожен бот зіграв досить */
 function evolve(engine, state, race, rng, gamesPerGen) {
   const pop = state.pops[race];
   if (pop.some((m) => m.since < gamesPerGen)) return false;
   pop.sort((x, y) => y.rating - x.rating);
-  const keep = Math.max(2, Math.ceil(pop.length / 2));
-  const elite = pop.slice(0, keep);
+  const { perHero } = state.settings;
   const gen = ++state.gen[race];
-  // кращий у зал слави
-  const best = elite[0];
-  if (best.games >= gamesPerGen * 2 && !state.hall.some((h) => h.genome.id === best.genome.id)) {
-    state.hall.push({ genome: JSON.parse(JSON.stringify(best.genome)), rating: best.rating, games: 0, gen });
-    const ofRace = state.hall.filter((h) => h.genome.race === race);
-    if (ofRace.length > HALL_PER_RACE) {
-      const worst = ofRace.sort((x, y) => x.rating - y.rating)[0];
-      state.hall.splice(state.hall.indexOf(worst), 1);
-    }
+  const heroes = nicheHeroes(engine, race, pop, rng);
+  updateHall(state, race, pop, heroes, gen, gamesPerGen);
+  if (race === "all" && gen % NEW_HERO_EVERY === 0) {
+    const ids = engine.rules.heroesForRace(race).map(([id]) => id);
+    heroes[heroes.length - 1] = newHero(ids, heroes, rng);
   }
-  const children = [];
-  const tournament = () => {
-    const x = elite[Math.floor(rng() * elite.length)];
-    const y = elite[Math.floor(rng() * elite.length)];
-    return x.rating >= y.rating ? x : y;
-  };
-  while (elite.length + children.length < pop.length) {
-    let g;
-    const id = `${race}-g${gen}-${Math.floor(rng() * 1e9).toString(36)}`;
-    if (rng() < 0.3 && elite.length >= 2) {
-      g = mutate(engine, crossover(tournament().genome, tournament().genome, rng, id), rng, 0.5, id);
-    } else {
-      g = mutate(engine, tournament().genome, rng, 1, id);
-    }
-    // зрідка - зовсім новий бот, щоб не застрягати в одній стратегії
-    if (rng() < 0.05) g = randomGenome(engine, race, rng, id);
-    g.born = gen;
-    const avg = elite.reduce((s, m) => s + m.rating, 0) / elite.length;
-    children.push(member(g, avg - 30));
-  }
-  for (const m of elite) m.since = 0;
-  state.pops[race] = [...elite, ...children];
+  state.pops[race] = fillNiches(engine, race, pop, heroes, perHero, Math.ceil(perHero / 2), gen, rng);
+  for (const m of state.pops[race]) m.since = 0;
   return true;
 }
 
@@ -350,11 +407,11 @@ export async function train(argv = process.argv.slice(2)) {
       state = JSON.parse(fs.readFileSync(file, "utf8"));
     } else {
       const races = args.races ? String(args.races).split(",") : null;
-      state = newState(engine, { pop: +(args.pop || 10), settings: matchSettings, races }, mulberry32(Date.now() & 0x7fffffff));
-      log(`Новий стан: ${state.settings.races.length} рас по ${state.settings.pop} ботів.`);
+      state = newState(engine, { perHero: Math.max(1, Math.floor(+args["per-hero"] || 2)), settings: matchSettings, races }, mulberry32(Date.now() & 0x7fffffff));
+      log(`Новий стан: ${state.settings.races.length} рас, по ${state.settings.perHero} боти на героя.`);
     }
     Object.assign(state.settings, matchSettings);
-    completePops(state);
+    upgradePops(engine, state);
     engine.applyOverlay(state.overlay);
     const rng = mulberry32((state.seed + state.matches * 7919) >>> 0);
     const gamesPerGen = +(args["games-per-gen"] || 6);
