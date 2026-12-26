@@ -474,7 +474,8 @@ gnoll_marauder: "/game_configs/units/gnoll_marauder.json"
 
 - Боти грають повні матчі за правилами кімнати без браузера (той самий бій `game/battleSimulation.js`),
   вчаться еволюцією і підбирають баланс. Докладно: `bots/README.md`.
-- Ціни і сила юнітів у `races.json`, ціни заклять у `spells.json` і плата за відкриття 2 рівня
+- Ціни і характеристики юнітів у `races.json` - оригінальні з Heroes 3 (масштаб вище), без поправок ботів;
+  `apply-balance.mjs --write` їх перезапише. Ціни заклять у `spells.json` і плата за відкриття 2 рівня
   (`unlockCostMultiplier` у `progression.json`) підібрані ботами; результати й порівняння "до/після" - `bots/results/`.
 - Після зміни юнітів або правил: `node bots/calibrate.mjs --state bots-data/state.json --workers 4`
   (ціни за силою), потім `node bots/train.mjs --state bots-data/state.json --minutes 30 --workers 4 --tune`,
