@@ -1,7 +1,8 @@
 /**
  * Панелі прокачки за концепцією Heroes 3.
  *  - Юніти 2 рівня: окрема іконка в списку, відкривається один раз за плату;
- *    юніт 1 рівня на полі покращується окремо за різницю в ціні (клік по ньому).
+ *    юніти 1 рівня на полі покращуються за різницю в ціні: вибрані, усі одного типу
+ *    (панель вибору під полем) або всі одного типу кнопкою на іконці 2 рівня.
  *  - Герой: найм героя свого міста, клас, первинні й вторинні навички, вибір навички на новому рівні.
  *  - Магія: книга заклять за школами, Мудрість, мана, автокаст у бою.
  * Усе зберігається разом з юнітами гравця (див. game/progression.js).
@@ -49,6 +50,7 @@ export class ProgressionPanels {
     this.ui = interfaceManager;
     this.heroPanel = document.getElementById("hero-panel");
     this.magicPanel = document.getElementById("magic-panel");
+    this.selectionPanel = document.getElementById("selection-panel");
     this.busy = false;
   }
 
@@ -76,7 +78,13 @@ export class ProgressionPanels {
     if (!this.rules) return;
     this.renderHero();
     this.renderMagic();
+    this.refreshUpgrades();
+  }
+
+  /** Кнопки покращення: залежать від юнітів на полі, вибору й золота */
+  refreshUpgrades() {
     this.refreshUpgradeBadges();
+    this.renderSelection();
   }
 
   // ---------- Збереження ----------
@@ -102,13 +110,18 @@ export class ProgressionPanels {
   /** Зберігає прокачку і перезавантажує юнітів, щоб нові характеристики діяли одразу */
   async saveAndReload() {
     const om = this.gm.objectManager;
+    const input = this.gm.inputManager;
+    // Юніти створюються заново: вибір відновлюємо за клітинками
+    const cell = (u) => `${u.gridCol},${u.gridRow}`;
+    const selected = new Set(input.selectedUnits.map(cell));
     await om.saveObjects();
     await om.loadObjects();
+    input.selectedUnits = om.objects.filter((u) => selected.has(cell(u)));
     for (const unit of [...om.objects, ...om.enemyObjects]) {
       unit.setLookDirectionByTeam?.();
     }
     om.updateGridWithAllObjects?.();
-    this.gm.inputManager?.restoreGroupsFromObjects?.();
+    input.restoreGroupsFromObjects();
     this.render();
     if (this.ui.selectedUnitKey) this.ui.showUnitInfo(this.ui.selectedUnitKey);
   }
@@ -142,16 +155,24 @@ export class ProgressionPanels {
       const baseKey = icon.dataset.baseKey;
       icon.querySelector(".unit-lock")?.remove();
       icon.querySelector(".unit-level-badge")?.remove();
+      icon.querySelector(".unit-upgrade-btn")?.remove();
       const cfg = this.baseConfigOf(baseKey);
       if (!cfg) return;
       icon.appendChild(el("div", "unit-level-badge", "II"));
       const name = this.displayName(baseKey, 2);
       if (this.progress.isUnlocked(baseKey)) {
         icon.classList.remove("locked");
-        const diff = this.rules.upgradeDiff(cfg);
-        icon.title =
-          `${name} (2 рівень): ${this.rules.unitCost(cfg, 2)} золота. ` +
-          `Юніта 1 рівня на полі можна покращити кліком по ньому за ${diff} золота.`;
+        icon.title = `${name} (2 рівень): ${this.rules.unitCost(cfg, 2)} золота.`;
+        const placed = this.placedLevel1(baseKey);
+        if (placed.length) {
+          const btn = el("div", "unit-upgrade-btn", `↑${placed.length}`);
+          btn.title = this.upgradeLabel(baseKey, placed);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (confirm(`${btn.title}?`)) this.upgradeUnits(placed);
+          });
+          icon.appendChild(btn);
+        }
         return;
       }
       icon.classList.add("locked");
@@ -179,7 +200,7 @@ export class ProgressionPanels {
         line("Швидкість", lvl1.moveSpeed, lvl2.moveSpeed) +
         line("Ціна юніта", lvl1.cost, lvl2.cost) +
         "\n\nПісля відкриття можна ставити і 1, і 2 рівень. " +
-        `Юніти 1 рівня, що вже стоять на полі, лишаються 1 рівня: кожного можна покращити окремо за ${this.rules.upgradeDiff(cfg)} золота (клік по юніту).`;
+        `Юніти 1 рівня, що вже стоять на полі, лишаються 1 рівня: їх можна покращити за ${this.rules.upgradeDiff(cfg)} золота кожного.`;
       if (!confirm(text)) return;
       if (!(await this.spendGold(cost))) return;
       this.progress.unlocked.add(baseKey);
@@ -188,41 +209,87 @@ export class ProgressionPanels {
     });
   }
 
-  /** Покращення одного юніта 1 рівня на полі за різницю в ціні */
-  async upgradePlacedUnit(unit) {
-    await this.run(async () => {
-      const om = this.gm.objectManager;
-      if (!unit || !om.objects.includes(unit)) return;
-      const info = this.gm.configLoader.getUnitInfo(unit.unitType);
-      if (!info || info.level !== 1 || !info.level2Key) return;
-      const baseKey = info.baseKey;
-      const cfg = this.baseConfigOf(baseKey);
-      if (!cfg) return;
-      if (!this.progress.isUnlocked(baseKey)) {
-        alert(
-          `Спершу відкрийте «${this.displayName(baseKey, 2)}» у списку юнітів (${this.rules.unlockCost(cfg)} золота).`
-        );
-        return;
-      }
-      const diff = this.rules.upgradeDiff(cfg);
-      if (
-        !confirm(
-          `Покращити цього «${this.displayName(baseKey, 1)}» до «${this.displayName(baseKey, 2)}» за ${diff} золота?`
-        )
-      ) {
-        return;
-      }
-      if (!(await this.spendGold(diff))) return;
+  /** Юніти гравця на полі, яких можна покращити до 2 рівня */
+  placedLevel1(baseKey) {
+    return this.gm.objectManager.objects.filter((u) => this.upgradeKeyOf(u) === baseKey);
+  }
 
-      // Замінюємо юніта на юніта 2 рівня на тій самій клітинці і в тій самій групі
-      const col = unit.startingGridCol ?? unit.gridCol;
-      const row = unit.startingGridRow ?? unit.gridRow;
-      const groupId = unit.groupId;
-      om.objects.splice(om.objects.indexOf(unit), 1);
-      const created = await om.createObject(info.level2Key, null, unit.team, col, row);
-      if (created && groupId !== undefined && groupId !== null) created.groupId = groupId;
+  /** Базовий ключ юніта 1 рівня, що має покращену істоту, інакше null */
+  upgradeKeyOf(unit) {
+    const info = this.gm.configLoader.getUnitInfo(unit.unitType);
+    return info?.level === 1 && info.level2Key ? info.baseKey : null;
+  }
+
+  /** Скільки з цих юнітів вистачає золота покращити і скільки це коштує */
+  upgradePlan(baseKey, units) {
+    const diff = this.rules.upgradeDiff(this.baseConfigOf(baseKey));
+    const count = diff > 0 ? Math.min(units.length, Math.floor(this.player.money / diff)) : units.length;
+    return { diff, count, cost: count * diff };
+  }
+
+  upgradeLabel(baseKey, units) {
+    const { diff, count, cost } = this.upgradePlan(baseKey, units);
+    const name = this.displayName(baseKey, 2);
+    if (!count) return `До «${name}»: бракує золота (${diff} за юніта)`;
+    const amount = count < units.length ? `${count} з ${units.length}` : `${count}`;
+    return `Покращити до «${name}»: ${amount} за ${cost} золота`;
+  }
+
+  /** Покращення юнітів одного типу за різницю в ціні: усіх, на кого вистачає золота */
+  async upgradeUnits(units) {
+    await this.run(async () => {
+      const placed = units.filter((u) => this.gm.objectManager.objects.includes(u));
+      const baseKey = placed.length ? this.upgradeKeyOf(placed[0]) : null;
+      if (!baseKey || !this.progress.isUnlocked(baseKey)) return;
+      const { count, cost } = this.upgradePlan(baseKey, placed);
+      if (!count || !(await this.spendGold(cost))) return;
+      // Рівень юніта - це його ключ: клітинка й група лишаються, решту дає перезавантаження
+      const level2Key = this.gm.configLoader.getLevel2Key(baseKey);
+      for (const unit of placed.slice(0, count)) unit.unitType = level2Key;
       await this.saveAndReload();
     });
+  }
+
+  /** Панель вибраних на полі юнітів: склад і кнопки покращення за типами */
+  renderSelection() {
+    const panel = this.selectionPanel;
+    if (!panel || !this.rules) return;
+    panel.innerHTML = "";
+    const selected = this.gm.inputManager.selectedUnits;
+    panel.classList.toggle("active", selected.length > 0 && !this.gm.isBattleInProgress);
+    if (!selected.length) return;
+
+    const byType = new Map();
+    for (const u of selected) byType.set(u.unitType, [...(byType.get(u.unitType) || []), u]);
+    for (const [unitType, units] of byType) {
+      const info = this.gm.configLoader.getUnitInfo(unitType);
+      const row = el("div", "selection-row");
+      row.appendChild(el("span", "selection-name", `${this.displayName(info.baseKey || unitType, info.level)} ×${units.length}`));
+      const baseKey = this.upgradeKeyOf(units[0]);
+      if (baseKey) this.addUpgradeButtons(row, baseKey, units);
+      panel.appendChild(row);
+    }
+  }
+
+  addUpgradeButtons(row, baseKey, units) {
+    const add = (text, action, enabled = true) => {
+      const btn = el("button", "prog-btn", text);
+      btn.disabled = !enabled;
+      btn.addEventListener("click", action);
+      row.appendChild(btn);
+    };
+    if (!this.progress.isUnlocked(baseKey)) {
+      const cost = this.rules.unlockCost(this.baseConfigOf(baseKey));
+      add(`Відкрити «${this.displayName(baseKey, 2)}»: ${cost} золота`, () => this.unlockLevel2(baseKey));
+      return;
+    }
+    const canPay = this.upgradePlan(baseKey, units).count > 0;
+    add(this.upgradeLabel(baseKey, units), () => this.upgradeUnits(units), canPay);
+    const all = this.placedLevel1(baseKey);
+    if (canPay && all.length > units.length) {
+      const { count, cost } = this.upgradePlan(baseKey, all);
+      add(`Усіх на полі: ${count} за ${cost}`, () => this.upgradeUnits(all));
+    }
   }
 
   // ---------- Герой ----------
@@ -393,7 +460,8 @@ export class ProgressionPanels {
         "div",
         "prog-note",
         `Мана ${stats.mana} на бій. Доступні закляття до ${stats.maxSpellLevel} рівня ` +
-          "(3, 4 і 5 рівень - з Мудрістю Basic, Advanced, Expert). Герой сам кастує вибрані закляття по черзі."
+          "(3, 4 і 5 рівень - з Мудрістю Basic, Advanced, Expert). " +
+          `Герой кастує сам, раз на ${this.rules.heroRules.castIntervalSeconds} с: обирає закляття й ціль, де користь найбільша.`
       )
     );
 
@@ -418,9 +486,11 @@ export class ProgressionPanels {
       card.appendChild(el("div", "prog-card-title", `${spell.name} (${spell.level} рів.)`));
       card.appendChild(el("div", "prog-note", this.rules.spellDescription(id, stats)));
       const tier = this.rules.spellTier(stats, spell);
-      card.appendChild(
-        el("div", "prog-stats", `Мана: ${this.rules.spellCost(stats, spell)} · ефект ${SKILL_LEVEL_NAMES[tier + 1]}`)
-      );
+      const mana = this.rules.spellCost(stats, spell);
+      card.appendChild(el("div", "prog-stats", `Мана: ${mana} · ефект ${SKILL_LEVEL_NAMES[tier + 1]}`));
+      if (!locked && mana > stats.mana) {
+        card.appendChild(el("div", "prog-warning", `Герой не зможе його кастувати: має лише ${stats.mana} мани`));
+      }
 
       if (learned) {
         const label = el("label", "prog-toggle");

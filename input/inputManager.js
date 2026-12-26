@@ -10,8 +10,6 @@ export class InputManager {
     };
     this.hoverCell = null;
 
-    // Додаємо стан для вибраного юніта
-    this.selectedUnitKey = null;
     this.gameManager = gameManager;
     this.canvas = canvas;
 
@@ -27,9 +25,6 @@ export class InputManager {
     // Ready button
     this.readyButton = document.getElementById("ready-button");
 
-    // Ініціалізуємо обробники для вибору юнітів
-    this.initUnitSelectionHandlers();
-
     // Ініціалізуємо обробники для розміщення юнітів на карті
     this.initCanvasHandlers();
 
@@ -43,15 +38,28 @@ export class InputManager {
     this.createGroupsUI();
   }
 
-  // Ініціалізація обробників для вибору юнітів
-  initUnitSelectionHandlers() {
-    // Додаємо делегування подій для всіх юніт-іконок
-    document.addEventListener("click", (event) => {
-      const unitIcon = event.target.closest(".unit-icon");
-      if (unitIcon && unitIcon.hasAttribute("data-unit-key")) {
-        this.selectUnit(unitIcon.getAttribute("data-unit-key"));
-      }
-    });
+  /** Юніт з меню, якого зараз розставляють (null - режиму розстановки немає) */
+  get selectedUnitKey() {
+    return this.gameManager.interfaceManager?.selectedUnitKey ?? null;
+  }
+
+  /** Змінює вибір юнітів на полі й оновлює панель покращення */
+  setSelectedUnits(units) {
+    this.selectedUnits = units;
+    this.gameManager.interfaceManager?.progressionPanels?.renderSelection();
+  }
+
+  /** Додає юніта до вибору або прибирає з нього */
+  toggleSelectedUnit(unit) {
+    this.setSelectedUnits(
+      this.selectedUnits.includes(unit) ? this.selectedUnits.filter((u) => u !== unit) : [...this.selectedUnits, unit]
+    );
+  }
+
+  /** Свій юніт під курсором */
+  ownUnitAtCursor() {
+    const unit = this.getUnitAtPosition(this.mouse.x, this.mouse.y);
+    return this.gameManager.objectManager.objects.includes(unit) ? unit : null;
   }
 
   initCanvasHandlers() {
@@ -88,8 +96,9 @@ export class InputManager {
 
       // Початок box selection (mousedown)
       this.canvas.addEventListener("mousedown", (event) => {
-        if (event.button === 0 && this.ctrlPressed) {
-          // Ліва кнопка + Ctrl
+        // Виділення юнітів рамкою; поки вибрано юніта для розстановки - лише з Ctrl
+        const canSelect = this.ctrlPressed || !this.selectedUnitKey;
+        if (event.button === 0 && canSelect && !this.gameManager.isBattleInProgress) {
           this.isSelecting = true;
           this.selectionStart = { x: this.mouse.x, y: this.mouse.y };
           this.selectionEnd = { x: this.mouse.x, y: this.mouse.y };
@@ -111,25 +120,25 @@ export class InputManager {
         }
 
         // Звичайне розміщення юнітів
-        if (this.selectedUnitKey && this.gameManager) {
-          this.placeUnitAtCursor();
-          return;
-        }
-
-        // Клік по своєму юніту 1 рівня між раундами - покращення до 2 рівня за доплату
-        if (this.gameManager?.isPaused && !this.gameManager.isBattleInProgress) {
-          const unit = this.getUnitAtPosition(this.mouse.x, this.mouse.y);
-          const panels = this.gameManager.interfaceManager?.progressionPanels;
-          if (unit && panels && this.gameManager.objectManager.objects.includes(unit)) {
-            const info = this.gameManager.configLoader.getUnitInfo(unit.unitType);
-            if (info?.level === 1 && info.level2Key) panels.upgradePlacedUnit(unit);
-          }
-        }
+        if (this.selectedUnitKey) this.placeUnitAtCursor();
       });
 
-      // Правий клік - встановити moveTarget для активної групи
+      // Подвійний клік по своєму юніту - вибрати всіх юнітів цього типу
+      this.canvas.addEventListener("dblclick", () => {
+        if (this.selectedUnitKey || this.gameManager.isBattleInProgress) return;
+        const unit = this.ownUnitAtCursor();
+        if (!unit) return;
+        this.setSelectedUnits(this.gameManager.objectManager.objects.filter((u) => u.unitType === unit.unitType));
+      });
+
+      // Правий клік - вийти з режиму розстановки або встановити moveTarget для активної групи
       this.canvas.addEventListener("contextmenu", (event) => {
         event.preventDefault();
+
+        if (this.selectedUnitKey) {
+          this.gameManager.interfaceManager.deselectUnit();
+          return;
+        }
 
         // Якщо є активна група - встановлюємо moveTarget
         if (this.activeGroupId && this.unitGroups[this.activeGroupId]) {
@@ -157,6 +166,7 @@ export class InputManager {
 
       // Escape - скасувати вибір
       if (event.key === "Escape") {
+        this.gameManager.interfaceManager?.deselectUnit();
         this.clearUnitSelection();
         this.activeGroupId = null;
         this.updateGroupsUI();
@@ -189,36 +199,6 @@ export class InputManager {
     });
   }
 
-  // Обробка кліку для вибору юніта в групу
-  handleUnitSelectionClick() {
-    // Заборонити вибір юнітів під час бою
-    if (this.gameManager.isBattleInProgress) {
-      return;
-    }
-
-    const clickedUnit = this.getUnitAtPosition(this.mouse.x, this.mouse.y);
-
-    if (clickedUnit) {
-      // Перевіряємо чи юніт належить гравцю
-      const playerObjects = this.gameManager.objectManager.objects;
-      if (!playerObjects.includes(clickedUnit)) {
-        console.log("Cannot select enemy units");
-        return;
-      }
-
-      const index = this.selectedUnits.indexOf(clickedUnit);
-      if (index !== -1) {
-        // Юніт вже вибраний - видаляємо з вибору
-        this.selectedUnits.splice(index, 1);
-        console.log(`Removed unit ${clickedUnit.id} from selection`);
-      } else {
-        // Додаємо юніта до вибору
-        this.selectedUnits.push(clickedUnit);
-        console.log(`Added unit ${clickedUnit.id} to selection`);
-      }
-    }
-  }
-
   // Завершення box selection
   finishBoxSelection() {
     if (!this.selectionStart || !this.selectionEnd) {
@@ -237,44 +217,19 @@ export class InputManager {
       this.selectionStart = null;
       this.selectionEnd = null;
 
-      // Пробуємо знайти юніта під курсором
-      const clickedUnit = this.getUnitAtPosition(this.mouse.x, this.mouse.y);
-      if (clickedUnit) {
-        const playerObjects = this.gameManager.objectManager.objects;
-        if (playerObjects.includes(clickedUnit)) {
-          const index = this.selectedUnits.indexOf(clickedUnit);
-          if (index !== -1) {
-            // Юніт вже вибраний - видаляємо з вибору
-            this.selectedUnits.splice(index, 1);
-            console.log(`Removed unit ${clickedUnit.id} from selection`);
-          } else {
-            // Додаємо юніта до вибору
-            this.selectedUnits.push(clickedUnit);
-            console.log(`Added unit ${clickedUnit.id} to selection`);
-          }
-        }
-      }
+      // Клік вибирає одного юніта (порожнє місце знімає вибір), Ctrl + клік додає або прибирає
+      const unit = this.ownUnitAtCursor();
+      if (!this.ctrlPressed) this.setSelectedUnits(unit ? [unit] : []);
+      else if (unit) this.toggleSelectedUnit(unit);
       return;
     }
 
     // Box selection - скидаємо попередній вибір і вибираємо нових
-    this.selectedUnits = [];
-
-    // Знаходимо всіх юнітів гравця в межах selection box
-    const playerObjects = this.gameManager.objectManager.objects;
-
-    for (const unit of playerObjects) {
-      if (
-        unit.x >= minX &&
-        unit.x <= maxX &&
-        unit.y >= minY &&
-        unit.y <= maxY
-      ) {
-        if (!this.selectedUnits.includes(unit)) {
-          this.selectedUnits.push(unit);
-        }
-      }
-    }
+    this.setSelectedUnits(
+      this.gameManager.objectManager.objects.filter(
+        (unit) => unit.x >= minX && unit.x <= maxX && unit.y >= minY && unit.y <= maxY
+      )
+    );
 
     console.log(`Box selection: ${this.selectedUnits.length} units selected`);
 
@@ -454,7 +409,7 @@ export class InputManager {
       );
 
       if (group.units.length > 0) {
-        this.selectedUnits = [...group.units];
+        this.setSelectedUnits([...group.units]);
         this.activeGroupId = groupId;
         console.log(
           `Selected group ${groupId} with ${this.selectedUnits.length} units`
@@ -462,13 +417,13 @@ export class InputManager {
       } else {
         // Група пуста - видаляємо
         delete this.unitGroups[groupId];
-        this.selectedUnits = [];
+        this.setSelectedUnits([]);
         this.activeGroupId = null;
         console.log(`Group ${groupId} is empty, removed`);
       }
     } else {
       // Групи немає - очищаємо вибір
-      this.selectedUnits = [];
+      this.setSelectedUnits([]);
       this.activeGroupId = groupId;
       console.log(`Group ${groupId} is empty, ready to create`);
     }
@@ -478,7 +433,7 @@ export class InputManager {
 
   // Очистити вибір юнітів
   clearUnitSelection() {
-    this.selectedUnits = [];
+    this.setSelectedUnits([]);
     console.log("Unit selection cleared");
   }
 
@@ -752,23 +707,6 @@ export class InputManager {
     ctx.restore();
   }
 
-  // Метод для вибору юніта
-  selectUnit(unitKey) {
-    this.selectedUnitKey = unitKey;
-    console.log(`Selected unit: ${unitKey}`);
-
-    // Візуально виділяємо вибраний юніт
-    document.querySelectorAll(".unit-icon").forEach((icon) => {
-      if (icon.getAttribute("data-unit-key") === unitKey) {
-        icon.style.borderColor = "#ffcc00";
-        icon.style.boxShadow = "0 0 10px #ffcc00";
-      } else {
-        icon.style.borderColor = "#666";
-        icon.style.boxShadow = "none";
-      }
-    });
-  }
-
   // Метод для автоматичного визначення тіеру та конфігурації юніта
   getUnitConfigAndTier(unitKey) {
     if (!this.gameManager || !unitKey) {
@@ -917,22 +855,24 @@ export class InputManager {
       this.mouse.x,
       this.mouse.y
     );
+    // Вибір може змінитись, поки покупка зберігається на сервері
+    const unitKey = this.selectedUnitKey;
 
     try {
       // Використовуємо новий метод для отримання конфігурації юніта
       const { unitConfig: baseUnitConfig } = this.getUnitConfigAndTier(
-        this.selectedUnitKey
+        unitKey
       );
 
       if (!baseUnitConfig) {
         console.error(
-          `Unit configuration not found for ${this.selectedUnitKey}`
+          `Unit configuration not found for ${unitKey}`
         );
         return;
       }
 
       // Юніт 2 рівня можна ставити тільки після відкриття за плату
-      const info = this.gameManager.configLoader.getUnitInfo?.(this.selectedUnitKey);
+      const info = this.gameManager.configLoader.getUnitInfo?.(unitKey);
       if (
         info?.level === 2 &&
         !this.gameManager.objectManager.playerProgress?.isUnlocked(info.baseKey)
@@ -944,7 +884,7 @@ export class InputManager {
       // Ціна і характеристики з урахуванням рівня юніта і героя
       const unitConfig =
         this.gameManager.objectManager.resolveUnitConfig?.(
-          this.selectedUnitKey,
+          unitKey,
           baseUnitConfig,
           true
         ) || baseUnitConfig;
@@ -1007,7 +947,7 @@ export class InputManager {
 
       // Create the unit
       const newUnit = await this.gameManager.objectManager.createObject(
-        this.selectedUnitKey,
+        unitKey,
         { ...unitConfig }, // Create a copy to avoid modifying the original
         this.gameManager.isRoomCreator ? 1 : 2, // команда гравця
         gridCoords.col,
@@ -1025,8 +965,9 @@ export class InputManager {
       // Save units to database immediately after creating new unit
       await this.gameManager.objectManager.saveObjects();
       console.log("New unit saved to database for synchronization");
+      this.gameManager.interfaceManager.progressionPanels?.refreshUpgrades();
     } catch (error) {
-      console.error(`Error creating unit ${this.selectedUnitKey}:`, error);
+      console.error(`Error creating unit ${unitKey}:`, error);
     }
   }
 

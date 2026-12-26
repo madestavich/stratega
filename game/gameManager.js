@@ -765,6 +765,9 @@ class GameManager {
 
     // Mark that battle is in progress
     this.isBattleInProgress = true;
+    // Розстановку закінчено: знімаємо вибір юніта в меню і юнітів на полі
+    this.interfaceManager.deselectUnit();
+    this.inputManager.clearUnitSelection();
 
     // Mark current player as in battle
     await this.setBattleState(true);

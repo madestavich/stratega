@@ -4,7 +4,7 @@ export class InterfaceManager {
   constructor(spriteLoader, configLoader) {
     this.spriteLoader = spriteLoader;
     this.configLoader = configLoader;
-    this.selectedUnitKey = null; // Додаємо змінну для збереження вибраного юніта
+    this.selectedUnitKey = null; // Юніт, якого розставляють: єдине джерело, його читає й InputManager
     this.unitContainers = {
       level1: document.getElementById("level1-units"),
       level2: document.getElementById("level2-units"),
@@ -297,6 +297,8 @@ export class InterfaceManager {
     if (goldElement) {
       goldElement.textContent = player.money || 0;
     }
+    // Скільки юнітів вистачає золота покращити
+    this.progressionPanels?.refreshUpgrades();
 
     // Update unit limit
     const unitLimitElement = document.getElementById("unit-limit");
@@ -409,15 +411,6 @@ export class InterfaceManager {
             this.deselectUnit();
           }
         });
-      }
-    });
-
-    // Додаємо можливість скасування вибору при кліку поза меню юнітів
-    document.addEventListener("click", (e) => {
-      // Перевіряємо чи клік був поза меню юнітів
-      const isInsideUnitMenu = e.target.closest("#unitMenu");
-      if (!isInsideUnitMenu && this.selectedUnitKey) {
-        this.deselectUnit();
       }
     });
   }

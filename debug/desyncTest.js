@@ -225,7 +225,7 @@ export class SimWorld {
       lines.push(`particle ${p.id} t${p.sourceTeam} xy ${p.x?.toFixed(3)},${p.y?.toFixed(3)}`);
     }
     for (const c of [...this.spellManager.casters].sort((a, b) => a.team - b.team)) {
-      lines.push(`hero t${c.team} ${c.stats.id} mana ${c.mana} next ${c.nextSpell}`);
+      lines.push(`hero t${c.team} ${c.stats.id} mana ${c.mana} next ${c.nextCastTick}`);
     }
     return lines.join("\n");
   }

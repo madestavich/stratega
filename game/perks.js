@@ -186,15 +186,23 @@ export class PerkSystem {
       attacker._joustCells = 0;
     }
     // Вбивця (закляття): атака +8 ≈ +40% шкоди проти великих істот
-    if (attacker.slayerLevel) {
-      const level = SLAYER_TARGETS.findIndex((list) => list.includes(target?.unitType));
-      if (level >= 0 && level < attacker.slayerLevel) mult *= 1.4;
-    }
+    if (this.isSlayerTarget(attacker.slayerLevel, target)) mult *= this.slayerMultiplier;
     const blow = PerkSystem.find(attacker, "deathBlow");
     if (blow && n % (blow.every || 5) === 0) mult *= 2;
     const luck = PerkSystem.find(attacker, "luck");
     if (luck && n % (luck.every || 24) === 0) mult *= 2;
     return mult;
+  }
+
+  get slayerMultiplier() {
+    return 1.4;
+  }
+
+  /** Чи діє закляття Вбивця рівня level (1-3) проти цієї істоти */
+  isSlayerTarget(level, target) {
+    if (!level) return false;
+    const index = SLAYER_TARGETS.findIndex((list) => list.includes(target?.unitType));
+    return index >= 0 && index < level;
   }
 
   /** Ефекти після удару: перки нападника на ціль і вогняний щит цілі */

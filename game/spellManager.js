@@ -1,8 +1,8 @@
 /**
  * SpellManager - магія героїв у бою.
  *
- * Герой кожного гравця сам кастує вивчені закляття (автокаст), по черзі,
- * поки вистачає мани. Усе, що впливає на бій, рахується детерміновано:
+ * Герой кожного гравця сам кастує вивчені закляття (автокаст), поки вистачає мани:
+ * щоразу те закляття й на ту ціль, де користь найбільша (SpellAdvisor). Усе, що впливає на бій, рахується детерміновано:
  *  - update() викликається тільки на анімаційних тіках (12 разів на секунду)
  *    з ігрового циклу, тому каст відбувається на тому самому тіку в обох гравців;
  *  - герої обробляються у фіксованому порядку (команда 1, потім команда 2);
@@ -13,6 +13,7 @@
 
 import { scaleStat } from "./progression.js";
 import { Animator, Renderer } from "../import.js";
+import { SpellAdvisor, byTier, pickBest } from "./spellAdvisor.js";
 
 const TICKS_PER_SECOND = 12;
 // Висота руки героя над ногами (кадри каста Heroes 3): звідти летять закляття
@@ -29,10 +30,6 @@ const TAKEN_STATS = ["damageTaken", "meleeDamageTaken", "rangedDamageTaken"];
 // Стани від чар, що не множать характеристики (див. recalculateUnit)
 const SPECIAL_STATS = new Set(["defense", "fireShield", "frenzy", "slayer", "antiMagic", "mirror", "blind", "berserk", "noShoot"]);
 
-function byTier(value, tier) {
-  return Array.isArray(value) ? value[Math.min(tier, value.length - 1)] : value;
-}
-
 export class SpellManager {
   constructor(gameManager) {
     this.gameManager = gameManager;
@@ -42,6 +39,7 @@ export class SpellManager {
     this.projectiles = [];
     this.chains = [];
     this.tick = 0;
+    this.ticksPerSecond = TICKS_PER_SECOND;
     this.active = false;
   }
 
@@ -90,7 +88,7 @@ export class SpellManager {
         mana: stats.mana,
         maxMana: stats.mana,
         spells,
-        nextSpell: 0,
+        castCounts: {}, // скільки разів кастував кожне закляття за бій
         nextCastTick: firstCast,
         interval,
         summonType: null, // одна стихія елементалів за бій
@@ -148,29 +146,54 @@ export class SpellManager {
       if (this.tick < caster.nextCastTick || caster.spells.length === 0) continue;
       // Нема цілі для жодного закляття - герой пробує знову за 1 с, а не чекає весь раунд
       caster.nextCastTick = this.tick + Math.min(caster.interval, TICKS_PER_SECOND);
-      for (let i = 0; i < caster.spells.length; i++) {
-        const index = (caster.nextSpell + i) % caster.spells.length;
-        const spellId = caster.spells[index];
-        const spell = this.rules.spells[spellId];
-        if (!spell) continue;
-        const cost = this.rules.spellCost(caster.stats, spell);
-        if (cost > caster.mana) continue;
-        if (this.cast(caster, spellId, spell)) {
-          caster.nextCastTick = this.tick + caster.interval;
-          caster.mana -= cost;
-          this.perks?.onManaSpent(caster, cost);
-          caster.animator?.setAnimation("cast", false);
-          caster.nextSpell = (index + 1) % caster.spells.length;
-          break;
-        }
-      }
+      const spellId = this.castBest(caster, caster.spells);
+      if (!spellId) continue;
+      const cost = this.rules.spellCost(caster.stats, this.rules.spells[spellId]);
+      caster.nextCastTick = this.tick + caster.interval;
+      caster.mana -= cost;
+      this.perks?.onManaSpent(caster, cost);
+      caster.animator?.setAnimation("cast", false);
     }
+  }
+
+  advisorFor(team) {
+    return new SpellAdvisor(this, team);
+  }
+
+  /**
+   * Кастує найкорисніше закляття зі списку і повертає його id (null - нема що кастувати).
+   * Мана ділиться на касти, які герой ще встигне зробити: поки закляття вкладається в цю частку,
+   * рахується лише користь, а дорожче мусить бути настільки ж кориснішим. Кожен повтор закляття
+   * за бій важить менше (1/2, 1/3...), щоб черга дійшла й до решти вивчених.
+   */
+  castBest(caster, spellIds) {
+    const advisor = this.advisorFor(caster.team);
+    const free = caster.mana === undefined; // істоти-чаклуни мани не витрачають
+    const castsLeft = Math.max(1, (advisor.timeLeft * TICKS_PER_SECOND) / (caster.interval || TICKS_PER_SECOND));
+    const share = free ? 1 : caster.mana / castsLeft;
+    const casts = (caster.unit || caster).castCounts;
+    const options = [];
+    for (const spellId of spellIds) {
+      const spell = this.rules.spells[spellId];
+      if (!spell) continue;
+      const cost = free ? 0 : this.rules.spellCost(caster.stats, spell);
+      if (!free && cost > caster.mana) continue;
+      const tier = this.rules.spellTier(caster.stats, spell);
+      const best = advisor.best(caster, spellId, spell, tier);
+      if (best) options.push({ spellId, spell, targets: best.targets, score: best.worth / Math.max(cost, share, 1) / (1 + (casts[spellId] || 0)) });
+    }
+    // sort стабільний: за однакової користі - раніше вивчене
+    options.sort((a, b) => b.score - a.score);
+    const done = options.find((o) => this.cast(caster, o.spellId, o.spell, o.targets));
+    if (!done) return null;
+    casts[done.spellId] = (casts[done.spellId] || 0) + 1;
+    return done.spellId;
   }
 
   /**
    * Істоти-чаклуни (Огр-маг, Майстер-джин, Чарівник, Феєричний дракон): перк caster
-   * {spells, mastery, power, casts, firstRounds}. Каст від імені юніта без мани героя,
-   * по черзі зі списку (замість випадкового вибору Heroes 3), раз на раунд, обмежено разів за бій.
+   * {spells, mastery, power, casts, firstSeconds}. Каст від імені юніта без мани героя,
+   * найкорисніше зі списку (замість випадкового вибору Heroes 3), раз на раунд, обмежено разів за бій.
    */
   updateUnitCasters() {
     const perks = this.perks;
@@ -180,23 +203,11 @@ export class SpellManager {
       if (!p || !u.canAct) continue;
       if (u._castsLeft === undefined) {
         u._castsLeft = p.casts ?? 3;
-        u._castIndex = 0;
+        u.castCounts = {};
         u._nextCast = Math.round((p.firstSeconds ?? 2) * TICKS_PER_SECOND);
       }
       if (u._castsLeft <= 0 || this.tick < u._nextCast) continue;
-      const caster = this.unitCaster(u, p);
-      const list = p.spells || [];
-      let done = false;
-      for (let i = 0; i < list.length && !done; i++) {
-        const index = (u._castIndex + i) % list.length;
-        const spellId = list[index];
-        const spell = this.rules.spells[spellId];
-        if (spell && this.cast(caster, spellId, spell)) {
-          done = true;
-          u._castIndex = (index + 1) % list.length;
-        }
-      }
-      if (done) {
+      if (this.castBest(this.unitCaster(u, p), p.spells || [])) {
         u._castsLeft--;
         u._nextCast = this.tick + perks.roundTicks();
       } else {
@@ -254,21 +265,16 @@ export class SpellManager {
     return dc * dc + dr * dr;
   }
 
-  static pickBy(units, score) {
-    // Найбільший score, при рівності - менший id (units уже відсортовані)
-    let best = null;
-    let bestScore = -Infinity;
-    for (const u of units) {
-      const sc = score(u);
-      if (sc > bestScore) {
-        best = u;
-        bestScore = sc;
-      }
-    }
-    return best;
+  /** Чи дістає площа радіусом radius клітинок навколо центру юніта center до тіла юніта u */
+  static touches(center, u, radius) {
+    const c = SpellManager.center(center);
+    const b = SpellManager.center(u);
+    const dc = Math.max(0, Math.abs(c.col - b.col) - (u.gridWidth || 1) / 2);
+    const dr = Math.max(0, Math.abs(c.row - b.row) - (u.gridHeight || 1) / 2);
+    return dc * dc + dr * dr <= radius * radius;
   }
 
-  /** "Сила" юніта для вибору цілі: здоров'я і шкода */
+  /** "Сила" юніта: здоров'я і шкода */
   static threat(u) {
     const dmg = u.isRanged ? u.bulletConfig?.bulletDamage || u.attackDamage || 0 : u.attackDamage || 0;
     return (u.maxHealth || 0) + dmg * 10;
@@ -286,152 +292,37 @@ export class SpellManager {
     return this.gameManager.perkSystem || this.objectManager?.perks || null;
   }
 
-  /** Хто може отримати цю чару (Жага крові - тільки ближній бій, Влучність - тільки стрільці) */
-  eligible(spell, units, spellId = null) {
-    let list = units;
-    if (spell.meleeOnly) list = list.filter((u) => !u.isRanged);
-    if (spell.rangedOnly) list = list.filter((u) => u.isRanged);
-    // Імунітет істоти до закляття (дракони, елементалі...)
-    const perks = this.perks;
-    if (perks && spellId) list = list.filter((u) => perks.spellAffects(spellId, spell, u));
-    return list;
+  /** Чи може юніт отримати закляття: Жага крові - ближній бій, Влучність - стрільці, імунітети істот */
+  canReceive(spell, spellId, u) {
+    if (spell.meleeOnly && u.isRanged) return false;
+    if (spell.rangedOnly && !u.isRanged) return false;
+    return !this.perks || this.perks.spellAffects(spellId, spell, u);
   }
 
-  findTargets(caster, spellId, spell, tier) {
-    const team = caster.team;
-    const target = byTier(spell.target, tier);
-    switch (target) {
-      case "weakestEnemy": {
-        const t = SpellManager.pickBy(this.enemies(team), (u) => -u.health);
-        return t ? [t] : [];
-      }
-      case "strongestEnemy": {
-        const t = SpellManager.pickBy(this.enemies(team), (u) => u.health);
-        return t ? [t] : [];
-      }
-      case "densestEnemyArea": {
-        const enemies = this.enemies(team);
-        const r2 = (spell.radius ?? 4) ** 2;
-        const center = SpellManager.pickBy(
-          enemies,
-          (c) => enemies.filter((u) => SpellManager.distSq(u, c) <= r2).length
-        );
-        if (!center) return [];
-        let hit = enemies.filter((u) => SpellManager.distSq(u, center) <= r2);
-        if (spell.excludeCenter) hit = hit.filter((u) => u !== center);
-        return hit.length >= (spell.minTargets ?? 1) ? hit : [];
-      }
-      case "ally": {
-        const pool = this.eligible(spell, this.allies(team), spellId).filter((u) => !this.hasBuff(u, spellId));
-        const t = SpellManager.pickBy(pool, SpellManager.threat);
-        return t ? [t] : [];
-      }
-      case "allAllies": {
-        // Та сама чара на всіх не накладається вдруге, поки діє
-        if (this.buffs.some((b) => b.team === team && b.spellId === spellId)) return [];
-        return this.eligible(spell, this.allies(team), spellId);
-      }
-      case "enemy": {
-        let pool = this.eligible(spell, this.enemies(team), spellId);
-        if (!spell.stacks) pool = pool.filter((u) => !this.hasBuff(u, spellId));
-        else pool = pool.filter((u) => this.buffCount(u, spellId) < (spell.maxStacks ?? 3));
-        const t = SpellManager.pickBy(pool, SpellManager.threat);
-        return t ? [t] : [];
-      }
-      case "allEnemies": {
-        if (this.buffs.some((b) => b.team === team && b.spellId === spellId)) return [];
-        return this.eligible(spell, this.enemies(team), spellId);
-      }
-      case "woundedAlly": {
-        const pool = this.allies(team).filter(
-          (u) => u.health < u.maxHealth * 0.75 || this.hostileOn(u, team)
-        );
-        const t = SpellManager.pickBy(pool, (u) => (u.maxHealth - u.health) / (u.maxHealth || 1));
-        return t ? [t] : [];
-      }
-      case "allWoundedAllies": {
-        const allies = this.allies(team);
-        const needs = allies.some((u) => u.health < u.maxHealth * 0.75 || this.hostileOn(u, team));
-        return needs ? allies : [];
-      }
-      // старі назви цілей
-      case "mostWoundedAllyArea": {
-        const allies = this.allies(team);
-        const center = SpellManager.pickBy(
-          allies.filter((u) => u.health < u.maxHealth * 0.75),
-          (u) => -(u.health / u.maxHealth)
-        );
-        if (!center) return [];
-        const r2 = (spell.radius ?? 5) ** 2;
-        return allies.filter((u) => u.health < u.maxHealth && SpellManager.distSq(u, center) <= r2);
-      }
-      // ---- обидві сторони ----
-      case "allNonUndead":
-        return this.aliveUnits().filter((u) => !this.perks?.constructor.hasTag?.(u, "undead") && this.affects(spellId, spell, u));
-      case "allUnits":
-        return this.aliveUnits().filter((u) => this.affects(spellId, spell, u));
-      // ---- воскресіння, двійник, виклик ----
-      case "deadAlly": {
-        const perks = this.perks;
-        if (!perks) return [];
-        const delay = perks.secondsToTicks(1);
-        const undead = (u) => perks.constructor.hasTag(u, "undead");
-        const pool = this.objectManagerUnits().filter(
-          (d) =>
-            d.team === team &&
-            d.isDead &&
-            !d._consumed &&
-            !d.isSummoned &&
-            d._reviveAt === undefined &&
-            d._deathTick !== undefined &&
-            perks.tick - d._deathTick >= delay &&
-            (spell.undeadOnly ? undead(d) : !undead(d) && !perks.constructor.hasTag(d, "elemental") && !perks.constructor.hasTag(d, "unliving"))
-        );
-        const t = perks.constructor.strongest(pool);
-        return t ? [t] : [];
-      }
-      case "cloneAlly": {
-        if (caster.activeClone && !caster.activeClone.isDead) return [];
-        const maxTier = byTier(spell.maxTier, tier) ?? 4;
-        const pool = this.allies(team).filter((u) => !u.isSummoned && SpellManager.tierNumber(u) <= maxTier);
-        const t = SpellManager.pickBy(pool, SpellManager.threat);
-        return t ? [t] : [];
-      }
-      case "summon": {
-        if (caster.summonType && caster.summonType !== spell.unit) return [];
-        if (caster.summonType) return []; // раз за бій
-        const allies = this.allies(team);
-        const enemies = this.enemies(team);
-        if (!allies.length || !enemies.length) return [];
-        // біля свого юніта, найближчого до ворогів
-        const front = SpellManager.pickBy(allies, (u) => -Math.min(...enemies.map((e) => SpellManager.distSq(u, e))));
-        return front ? [front] : [];
-      }
-      // ---- розвіювання ----
-      case "dispelAlly": {
-        const pool = this.allies(team).filter((u) => this.hostileOn(u, team));
-        const t = SpellManager.pickBy(pool, SpellManager.threat);
-        return t ? [t] : [];
-      }
-      case "dispelAny": {
-        const pool = [
-          ...this.allies(team).filter((u) => this.hostileOn(u, team)),
-          ...this.enemies(team).filter((u) => this.beneficialOn(u)),
-        ].sort((a, b) => a.id - b.id);
-        const t = SpellManager.pickBy(pool, SpellManager.threat);
-        return t ? [t] : [];
-      }
-      case "dispelAll": {
-        const units = this.aliveUnits();
-        const score = (pred) => units.filter(pred).reduce((sum, u) => sum + SpellManager.threat(u), 0);
-        const gain = score((u) => (u.team === team ? this.hostileOn(u, team) : this.beneficialOn(u)));
-        const loss = score((u) => (u.team === team ? this.beneficialOn(u) : this.hostileOn(u, u.team)));
-        if (gain <= loss) return [];
-        return units.filter((u) => this.buffs.some((b) => b.units.includes(u) && b.endTick !== Infinity));
-      }
-      default:
-        return [];
-    }
+  /** Полеглі союзники, яких може повернути Воскресіння (живі істоти) або Підняття мертвих (нежить) */
+  raisableAllies(team, spell) {
+    const perks = this.perks;
+    if (!perks) return [];
+    const tag = (u, name) => perks.constructor.hasTag(u, name);
+    const delay = perks.secondsToTicks(1);
+    return this.objectManagerUnits().filter(
+      (d) =>
+        d.team === team &&
+        d.isDead &&
+        !d._consumed &&
+        !d.isSummoned &&
+        d._reviveAt === undefined &&
+        d._deathTick !== undefined &&
+        perks.tick - d._deathTick >= delay &&
+        (spell.undeadOnly ? tag(d, "undead") : !tag(d, "undead") && !tag(d, "elemental") && !tag(d, "unliving"))
+    );
+  }
+
+  /** Характеристики істоти, яку закличе герой команди team */
+  summonConfig(unitType, team) {
+    const om = this.objectManager;
+    const base = om.baseConfigFor(unitType);
+    return base && om.resolveUnitConfig(unitType, base, team === (om.isCreator === true ? 1 : 2));
   }
 
   objectManagerUnits() {
@@ -443,16 +334,6 @@ export class SpellManager {
   static tierNumber(u) {
     const t = u.unitInfo?.unitTier || "";
     return { tier_one: 1, tier_two: 2, tier_three: 3, tier_four: 4 }[t] || 1;
-  }
-
-  affects(spellId, spell, u) {
-    const perks = this.perks;
-    return !perks || perks.spellAffects(spellId, spell, u);
-  }
-
-  /** Чи висить на юніті корисна чара його власного героя (не до кінця бою) */
-  beneficialOn(unit) {
-    return this.buffs.some((b) => b.team === unit.team && !b.hostile && b.units.includes(unit) && b.endTick !== Infinity);
   }
 
   /** Знімає з юніта всі чари і стани (Розвіювання) */
@@ -513,8 +394,7 @@ export class SpellManager {
       if (!nat) return target;
       target._mirrorCount = (target._mirrorCount || 0) + 1;
       if (target._mirrorCount % (nat.every || 5) !== 0) return target;
-      const pool = this.eligible(spell, this.allies(caster.team), spellId);
-      return SpellManager.pickBy(pool, SpellManager.threat) || target;
+      return this.reflected(caster, spellId, spell) || target;
     }
     b.charges = (b.charges ?? 1) - 1;
     if (b.charges <= 0) {
@@ -522,21 +402,13 @@ export class SpellManager {
       this.buffs = this.buffs.filter((x) => x.units.length > 0);
       this.recalculateUnit(target);
     }
-    const pool = this.eligible(spell, this.allies(caster.team), spellId);
-    return SpellManager.pickBy(pool, SpellManager.threat) || target;
+    return this.reflected(caster, spellId, spell) || target;
   }
 
-  /** Закляття по всіх: каст лише коли ворогам болить помітно більше, ніж своїм */
-  massWorthIt(caster, spellId, spell, targets, value) {
-    let enemyLoss = 0;
-    let allyLoss = 0;
-    for (const t of targets) {
-      const f = this.perks ? this.perks.spellDamageFactor(spellId, spell, t, this.allies(t.team)) : 1;
-      const loss = Math.min(t.health, value * (t.spellDamageTaken ?? 1) * f) + (value * f >= t.health ? SpellManager.threat(t) * 0.2 : 0);
-      if (t.team === caster.team) allyLoss += loss;
-      else enemyLoss += loss;
-    }
-    return enemyLoss > 0 && enemyLoss >= allyLoss * 1.5;
+  /** На кого падає відбите закляття: найсильніший в армії заклинача, кого воно зачіпає */
+  reflected(caster, spellId, spell) {
+    const pool = this.allies(caster.team).filter((u) => this.canReceive(spell, spellId, u));
+    return pickBest(pool, SpellManager.threat);
   }
 
   /** Чи висить на юніті ворожа чара (від героя іншої команди) */
@@ -546,16 +418,14 @@ export class SpellManager {
 
   // ---------- Каст ----------
 
-  cast(caster, spellId, spell) {
+  /** Застосовує закляття до цілей, які вибрав SpellAdvisor. false - не вийшло (нема місця) */
+  cast(caster, spellId, spell, targets) {
     const tier = this.rules.spellTier(caster.stats, spell);
-    let targets = this.findTargets(caster, spellId, spell, tier);
-    if (targets.length === 0) return false;
     const value = this.rules.spellValue(spell, caster.stats, spellId);
     // Магічне дзеркало ворога: одиночне шкідливе закляття летить назад
-    if (targets.length === 1 && (spell.type === "damage" || spell.type === "debuff")) {
+    if (byTier(spell.target, tier) === "enemy") {
       targets = [this.reflect(caster, spellId, spell, targets[0])];
     }
-    if (spell.friendlyFire && !this.massWorthIt(caster, spellId, spell, targets, value)) return false;
     let shown = targets;
 
     if (spell.type === "dispel") {
@@ -596,7 +466,7 @@ export class SpellManager {
       if (summoned.length === 0) return false;
       caster.summonType = spell.unit;
       shown = summoned;
-    } else if (spell.type === "damage" || spell.type === "chain") {
+    } else if (spell.type === "damage") {
       if (spell.jumps) shown = this.castChain(caster, spell, targets[0], value, tier, spellId);
       else targets.forEach((t) => this.damage(caster, spell, t, value, spellId));
       if (spell.friendlyFire) shown = [];
@@ -607,8 +477,7 @@ export class SpellManager {
         this.effect(t, spell.effect);
       }
     } else if (spell.type === "buff" || spell.type === "debuff") {
-      const units = this.eligible(spell, targets, spellId);
-      if (units.length === 0) return false;
+      const units = targets;
       // Антимагія спершу знімає ворожі чари
       if (spell.dispelHostile) units.forEach((u) => this.dispel(u, caster.team));
       const seconds = this.rules.spellDuration(caster.stats, spell);
@@ -635,34 +504,39 @@ export class SpellManager {
     return true;
   }
 
-  castChain(caster, spell, first, value, tier, spellId = null) {
-    const hit = [first];
-    let current = first;
-    let amount = value;
-    this.damage(caster, spell, current, amount, spellId);
-    const jumps = byTier(spell.jumps, tier) ?? 3;
-    for (let i = 0; i < jumps; i++) {
-      const rest = this.enemies(caster.team).filter((u) => !hit.includes(u));
-      const next = SpellManager.pickBy(rest, (u) => -SpellManager.distSq(u, current));
-      if (!next) break;
-      amount = amount * (spell.falloff ?? 0.5);
-      hit.push(next);
-      this.damage(caster, spell, next, Math.round(amount), spellId);
-      current = next;
+  /** Шлях ланцюгової блискавки: ціль і частка шкоди, щоразу найближчий ще не вражений ворог */
+  chainPath(first, spell, tier) {
+    const path = [{ target: first, share: 1 }];
+    const rest = this.allies(first.team).filter((u) => u !== first);
+    const jumps = byTier(spell.jumps, tier);
+    while (path.length <= jumps && rest.length) {
+      const last = path[path.length - 1];
+      const next = pickBest(rest, (u) => -SpellManager.distSq(u, last.target));
+      rest.splice(rest.indexOf(next), 1);
+      path.push({ target: next, share: last.share * spell.falloff });
     }
-    return hit;
+    return path;
+  }
+
+  castChain(caster, spell, first, value, tier, spellId) {
+    const path = this.chainPath(first, spell, tier);
+    for (const { target, share } of path) this.damage(caster, spell, target, Math.round(value * share), spellId);
+    return path.map((p) => p.target);
+  }
+
+  /**
+   * Скільки шкоди закляття завдасть юніту. Опір героя цілі зменшує шкоду, захист юніта не діє.
+   * Перки цілі: імунітет, опір магії, вразливість, аура опору союзного єдинорога.
+   */
+  spellDamageOn(spellId, spell, target, value) {
+    const factor = this.perks ? this.perks.spellDamageFactor(spellId, spell, target, this.allies(target.team)) : 1;
+    return value * (target.spellDamageTaken ?? 1) * factor;
   }
 
   damage(caster, spell, target, value, spellId = null) {
     const attackAction = this.gameManager.actionManager?.actions?.attack;
-    // Опір героя цілі зменшує шкоду заклять; захист юніта на закляття не діє.
-    // Перки цілі: імунітет, опір магії, вразливість, аура опору союзного єдинорога.
-    const perks = this.perks;
-    const factor = perks
-      ? perks.spellDamageFactor(spellId, spell, target, this.allies(target.team))
-      : 1;
-    if (factor <= 0) return;
-    const amount = value * (target.spellDamageTaken ?? 1) * factor;
+    const amount = this.spellDamageOn(spellId, spell, target, value);
+    if (amount <= 0) return;
     const fakeAttacker = {
       id: `spell_${caster.team}`,
       name: spell.name,

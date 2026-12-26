@@ -301,6 +301,11 @@ canvas {
   box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
 }
 
+.unit-icon.selected {
+  box-shadow: 0 0 10px #ffcc00;
+  outline: 2px solid #ffcc00;
+}
+
 .unit-info {
   display: flex;
   justify-content: start;
@@ -1030,7 +1035,6 @@ canvas {
 }
 
 /* ---------- Прокачка: покращення юнітів, герой, магія ---------- */
-.unit-upgrade-btn,
 .unit-level-badge {
   position: absolute;
   top: -4px;
@@ -1044,12 +1048,23 @@ canvas {
   align-items: center;
   justify-content: center;
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  background: #d4af37;
+  border: 2px solid #fff3c4;
+  color: #3b2a12;
 }
 
+/* Покращити всіх юнітів цього типу, що стоять на полі */
 .unit-upgrade-btn {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background: #3b2a12;
   border: 2px solid #d4af37;
   color: #ffd700;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -1057,10 +1072,56 @@ canvas {
   background: #6b4c1c;
 }
 
-.unit-level-badge {
-  background: #d4af37;
-  border: 2px solid #fff3c4;
-  color: #3b2a12;
+/* Вибрані на полі юніти: висить над футером */
+.selection-panel {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 4px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: rgba(27, 20, 16, 0.92);
+  border: 2px solid #d4af37;
+  border-radius: 6px;
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  z-index: 20;
+}
+
+.selection-panel.active {
+  display: flex;
+}
+
+.selection-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.selection-name {
+  color: #f3e2b3;
+  font-weight: bold;
+  margin-right: auto;
+}
+
+.selection-panel .prog-btn {
+  align-self: center;
+}
+
+.prog-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.prog-warning {
+  color: #ff9b7a;
+  font-size: 12px;
 }
 
 .unit-icon.upgraded {
