@@ -2,9 +2,12 @@
 /**
  * Калібрування цін юнітів за їхньою реальною силою в бою.
  *
- * Кожен юніт б'ється армією зі свого типу проти випадкових армій з юнітів усіх рас на рівне
- * золото, з лімітом 40 юнітів, на трьох етапах гри (бюджет раннього, середнього і пізнього
- * раунду). Оцінка бою - не лише хто переміг, а й скільки вартості армії лишилось, тож шум менший.
+ * Кожен юніт б'ється армією зі свого типу на рівне золото проти двох видів суперників: суміші
+ * юнітів своєї раси (з ними він змагається за золото гравця) і суміші юнітів усіх рас. Золото
+ * суміші ділиться між її типами порівну, інакше вона майже вся була б з найдорожчих юнітів.
+ * Ліміт юнітів і бюджети (від першого раунду до останнього) - з умов матчів у стані навчання:
+ * сила юніта в малій і великій армії дуже різна. Оцінка бою - не лише хто переміг, а й скільки
+ * вартості армії лишилось, тож шум менший.
  * Юніт, що в середньому сильніший за "поле", дорожчає; слабший - дешевшає. Після кожного
  * кроку поле перераховується з новими цінами, і так кілька ітерацій, поки ціни не стануть
  * відповідати силі.
@@ -14,7 +17,7 @@
  * рівновага досягається насамперед ціною. Бойові машини (намет, візок, баліста, катапульта)
  * тут не оцінюємо - вони працюють лише за спинами інших; їхню ціну підбирає самогра.
  *
- *   node bots/calibrate.mjs --state bots-data/state.json [--iterations 5] [--battles 18] [--workers 4] [--global]
+ *   node bots/calibrate.mjs --state bots-data/state.json [--iterations 5] [--battles 20] [--workers 4] [--budgets 1000,5000,30000] [--global]
  *
  * За замовчуванням сила юніта рахується відносно середнього по його расі: калібрування вирівнює
  * юнітів усередині раси, а рівновагу рас тримає множник раси з самогри. --global - відносно всього
@@ -27,12 +30,14 @@ import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { loadEngine, silenceGameLogs, mulberry32, hashString } from "./engine.mjs";
-import { randomGenome, newPlayer, armyData, placeUnit } from "./bot.mjs";
+import { randomGenome, newPlayer, armyData, placeUnit } from "../game/bot/bot.js";
 import { deriveCosts, niceRound } from "./balance.mjs";
+import { matchOpts, roundsOf } from "./settings.mjs";
 import { parseArgs, Pool, takeLock } from "./train.mjs";
 
 const { print } = silenceGameLogs();
-const CAP = 40;
+const STAGES = 5; // скільки етапів матчу (бюджетів) перевіряти
+const MIX_TYPES = 8; // скільки типів юнітів в армії-суміші
 const PRICE_RANGE = [0.45, 2.0];
 const STRENGTH_RANGE = [0.8, 1.3];
 
@@ -42,24 +47,37 @@ function formationGenome(engine, race) {
   return g;
 }
 
-/** Армія з юнітів за списком ключів (по черзі, поки є золото й ліміт) */
-function buildArmy(engine, keys, side, gold, rng) {
-  const player = newPlayer(engine, formationGenome(engine, "castle"), side, { startingMoney: gold, maxUnitLimit: CAP, roundIncome: 0 });
+/** Бюджети від стартового золота до всього золота матчу, рівномірно за порядком величини */
+function stageBudgets(state) {
+  const { startingMoney, roundIncome } = matchOpts(state.settings).settings;
+  const total = startingMoney + roundIncome * (roundsOf(state.settings).hi - 1);
+  const budgets = Array.from({ length: STAGES }, (_, i) => Math.round(startingMoney * Math.pow(total / startingMoney, i / (STAGES - 1))));
+  return [...new Set(budgets)];
+}
+
+function shuffle(list, rng) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+
+/** Армія з типів keys: золото ділиться між ними порівну, поки є золото, ліміт і місце */
+function buildArmy(engine, keys, side, gold, cap, rng) {
+  const player = newPlayer(engine, formationGenome(engine, "castle"), side, { startingMoney: gold, maxUnitLimit: cap, roundIncome: 0 });
+  const spentOn = Object.fromEntries(keys.map((k) => [k, 0]));
   let spent = 0;
-  let i = 0;
-  let guard = 0;
-  while (player.units.length < CAP && guard++ < 400) {
-    const key = keys[i % keys.length];
-    i++;
+  while (player.units.length < cap) {
+    let key = null;
+    for (const k of keys) if (spent + engine.units[k].cost <= gold && (key === null || spentOn[k] < spentOn[key])) key = k;
+    if (key === null) break;
     const info = engine.units[key];
-    if (!info || spent + info.cost > gold) {
-      if (keys.length === 1 || guard > 200) break;
-      continue;
-    }
     const spot = placeUnit(engine, player, info, rng, null);
     if (!spot) break;
     player.units.push({ key, col: spot[0], row: spot[1] });
     spent += info.cost;
+    spentOn[key] += info.cost;
   }
   return { data: armyData(player), spent, count: player.units.length };
 }
@@ -70,8 +88,10 @@ export async function calibrate(argv) {
   const state = JSON.parse(fs.readFileSync(file, "utf8"));
   const engine = await loadEngine();
   const iterations = +(args.iterations || 5);
-  const battles = +(args.battles || 18);
-  const budgets = String(args.budgets || "900,2200,4000").split(",").map(Number);
+  const battles = +(args.battles || 20);
+  const budgets = args.budgets ? String(args.budgets).split(",").map(Number) : stageBudgets(state);
+  const { settings, maxBattleSeconds } = matchOpts(state.settings);
+  const cap = settings.maxUnitLimit;
   const workers = Math.max(1, Math.min(+(args.workers || 1), os.cpus().length));
   const rate = +(args.rate || 0.6);
   const overlay = JSON.parse(JSON.stringify(state.overlay || {}));
@@ -100,16 +120,19 @@ export async function calibrate(argv) {
       // етапи гри, де юніта взагалі можна купити (бюджет не менший за його ціну)
       const usable = budgets.filter((b) => b >= info.cost);
       if (!usable.length) usable.push(Math.ceil(info.cost * 1.05));
+      const mates = field.filter((k) => k !== key && engine.units[k].race === info.race);
+      const combos = [];
+      for (const b of usable) for (const side of [1, 2]) for (const foes of mates.length ? [mates, field] : [field]) combos.push({ b, side, foes });
+      shuffle(combos, rng);
       for (let k = 0; k < battles; k++) {
-        const b = usable[k % usable.length];
-        const side = k % 2 === 0 ? 1 : 2;
-        const mono = buildArmy(engine, [key], side, b, rng);
-        if (!mono.count) continue;
-        // поле - випадкова мішанина юнітів усіх рас на те саме золото
-        const mix = [];
-        for (let j = 0; j < 60; j++) mix.push(field[Math.floor(rng() * field.length)]);
-        const other = buildArmy(engine, mix, 3 - side, mono.spent, rng);
-        jobs.push({ key, side, p1: side === 1 ? mono.data : other.data, p2: side === 1 ? other.data : mono.data, ratio: other.spent / mono.spent });
+        const { b, side, foes } = combos[k % combos.length];
+        let mono = buildArmy(engine, [key], side, b, cap, rng);
+        const types = shuffle(foes.filter((f) => engine.units[f].cost <= mono.spent), rng).slice(0, MIX_TYPES);
+        if (!types.length) continue;
+        const other = buildArmy(engine, types, 3 - side, mono.spent, cap, rng);
+        // суміші завадив ліміт або місце - юніт теж б'ється на менше золото
+        if (other.spent < mono.spent * 0.95 && other.spent >= info.cost) mono = buildArmy(engine, [key], side, other.spent, cap, rng);
+        jobs.push({ key, side, p1: side === 1 ? mono.data : other.data, p2: side === 1 ? other.data : mono.data });
       }
     }
     const scores = {};
@@ -127,7 +150,7 @@ export async function calibrate(argv) {
         while (queue.length && inflight.size < workers) {
           const job = queue.shift();
           const p = pool
-            .run({ kind: "battle", p1: job.p1, p2: job.p2, opts: { maxSeconds: 90 }, overlay, overlayVersion: 1000 + it })
+            .run({ kind: "battle", p1: job.p1, p2: job.p2, opts: { maxSeconds: maxBattleSeconds }, overlay, overlayVersion: 1000 + it })
             .then((msg) => {
               inflight.delete(p);
               if (!msg.error) record(job, msg.result);
@@ -139,7 +162,7 @@ export async function calibrate(argv) {
     } else {
       for (const job of jobs) {
         if (globalThis.__botsStop) break;
-        record(job, await engine.runBattle(job.p1, job.p2, { maxSeconds: 90 }));
+        record(job, await engine.runBattle(job.p1, job.p2, { maxSeconds: maxBattleSeconds }));
       }
     }
 
@@ -201,6 +224,7 @@ export async function calibrate(argv) {
   state.calibration = {
     at: new Date().toISOString(),
     budgets,
+    cap,
     history: hist,
     values: history[history.length - 1]?.values,
     firstValues: prevCal?.firstValues || history[0]?.values,

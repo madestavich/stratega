@@ -17,7 +17,7 @@ import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { loadEngine, silenceGameLogs, mulberry32, hashString } from "./engine.mjs";
-import { randomGenome } from "./bot.mjs";
+import { randomGenome } from "../game/bot/bot.js";
 import { playMatch } from "./match.mjs";
 import { settingsFromArgs, roundsOf, matchOpts } from "./settings.mjs";
 import { parseArgs, Pool } from "./train.mjs";

@@ -542,6 +542,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 ${
                   room.game_status === "waiting" &&
+                  !room.second_player_name &&
                   (!window.currentUser ||
                     window.currentUser.id !== room.creator_id)
                     ? `<button class="join-room-btn" onclick="joinRoom(${room.id}, '${room.room_type}')">Приєднатися</button>`

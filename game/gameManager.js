@@ -19,6 +19,7 @@ import {
   battleOutcome,
 } from "./battleSimulation.js";
 import { BATTLEFIELD } from "./battlefield.js";
+import { playBotTurn, rememberBotResult } from "./bot/roomBot.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -99,6 +100,11 @@ class GameManager {
       this.spriteLoader,
       this.configLoader
     );
+
+    // Кнопка "Завершити гру" є в нижній панелі і у вікнах очікування суперника
+    document.addEventListener("click", (e) => {
+      if (e.target.closest?.("[data-end-game]")) this.endGame();
+    });
 
     // Initialize debug manager
     this.debugManager = new DebugManager(this);
@@ -182,6 +188,10 @@ class GameManager {
     this.objectManager.perks = this.perkSystem;
     await this.objectManager.effectManager.loadEffectsConfig();
     await this.objectManager.initializeGame();
+    if (this.objectManager.noActiveRoom) {
+      this.leaveClosedRoom();
+      return;
+    }
 
     // Determine if current player is room creator
     const roomInfo = await this.objectManager.getCurrentRoomId();
@@ -300,6 +310,16 @@ class GameManager {
 
     // Get round duration from server first (for sync)
     await this.getRoundDuration();
+
+    // Бот ходить на початку розстановки; після збою бою (shouldStartBattleAfterLoad) хід уже зроблено
+    this.vsBot = roomSettings.vs_bot && this.isRoomCreator;
+    if (this.vsBot && !this.shouldStartBattleAfterLoad) {
+      try {
+        await playBotTurn(this);
+      } catch (e) {
+        console.error("Помилка ходу бота", e);
+      }
+    }
 
     // Start heartbeat system
     this.startHeartbeat();
@@ -555,6 +575,7 @@ class GameManager {
           max_unit_limit: result.settings.max_unit_limit || 40,
           player1_race: result.players.host?.race || null,
           player2_race: result.players.guest?.race || null,
+          vs_bot: !!result.players.guest?.is_bot,
           player1_id: result.players.host?.id || null,
           player2_id: result.players.guest?.id || null,
           player1_nickname: result.players.host?.username || null,
@@ -1007,9 +1028,10 @@ class GameManager {
    */
   rememberRoundResult(winnerId) {
     if (this.spellManager) this.spellManager.stopBattle();
-    const killedHp = (this.objectManager.enemyObjects || [])
-      .filter((u) => u.isDead || u.health <= 0)
-      .reduce((sum, u) => sum + (u.maxHealth || 0), 0);
+    const lostHp = (units) =>
+      (units || []).filter((u) => u.isDead || u.health <= 0).reduce((sum, u) => sum + (u.maxHealth || 0), 0);
+    const killedHp = lostHp(this.objectManager.enemyObjects);
+    if (this.vsBot) rememberBotResult(this.objectManager.currentRoomId, lostHp(this.objectManager.objects));
     localStorage.setItem(
       `hero_round_result_${this.objectManager.currentRoomId}`,
       JSON.stringify({ win: winnerId === "current_player", killedHp: Math.round(killedHp) })
@@ -1445,6 +1467,9 @@ class GameManager {
       }, 300);
     }
 
+    // Дізнатися, якщо суперник тим часом завершить гру
+    this.startHeartbeat();
+
     // Mark current player as not in battle
     console.log("Setting current player as NOT in battle...");
     await this.setBattleState(false);
@@ -1537,6 +1562,7 @@ class GameManager {
           <div class="battle-waiting-title">Очікування завершення бою</div>
           <div class="battle-waiting-text">Будь ласка, зачекайте поки інший гравець завершить бій...</div>
           <div class="battle-waiting-spinner"></div>
+          <button class="ready-button" data-end-game>Завершити гру</button>
         </div>
       `;
       document.body.appendChild(overlay);
@@ -1552,6 +1578,46 @@ class GameManager {
     }
     this.battleDisconnected = false;
     this.waitingForBattleEnd = false;
+  }
+
+  // ========== ЗАВЕРШЕННЯ ГРИ ==========
+
+  /** Гравець завершує гру: кімната закривається для обох */
+  async endGame() {
+    if (!confirm("Завершити гру? Кімнату буде закрито для обох гравців.")) return;
+
+    try {
+      const response = await fetch("../server/room.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          action: "close_room",
+          room_id: this.objectManager.currentRoomId,
+        }),
+      });
+      const result = await response.json();
+      if (!result.success) throw new Error(result.error);
+      this.goToRoomList();
+    } catch (error) {
+      console.error("Error closing room:", error);
+      alert("Не вдалося завершити гру: " + error.message);
+    }
+  }
+
+  /** Кімнати вже немає: гру завершив суперник */
+  leaveClosedRoom() {
+    if (this.leaving) return;
+    this.leaving = true;
+    alert("Гру завершено: кімнату закрито.");
+    this.goToRoomList();
+  }
+
+  goToRoomList() {
+    this.leaving = true;
+    this.allowReload = true; // без попередження про активний бій
+    this.stopHeartbeat();
+    window.location.href = "../index.html";
   }
 
   // ========== HEARTBEAT SYSTEM ==========
@@ -1600,7 +1666,7 @@ class GameManager {
       });
 
       const result = await response.json();
-      // Heartbeat успішний - не логуємо щоб не засмічувати консоль
+      if (result.room_closed) this.leaveClosedRoom();
     } catch (error) {
       console.error("Error sending heartbeat:", error);
     }
@@ -1720,6 +1786,7 @@ class GameManager {
           <div class="battle-waiting-spinner"></div>
           <h2 class="battle-waiting-title">Опонент відключився</h2>
           <p class="battle-waiting-subtitle">Очікування повернення гравця...</p>
+          <button class="ready-button" data-end-game>Завершити гру</button>
         </div>
       `;
       document.body.appendChild(overlay);

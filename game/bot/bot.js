@@ -10,13 +10,13 @@
  *  - збирає швидких юнітів у групу "мисливців" з наказом іти на стрільців ворога.
  *
  * Як саме він це робить, задає геном - набір чисел, який навчання підбирає самогрою
- * (bots/train.mjs). Рішення детерміновані від сіда, тож матч можна відтворити.
+ * (bots/train.mjs), а грати проти нього можна в кімнаті (roomBot.js). Рішення детерміновані від сіда, тож матч можна відтворити.
  *
  * Бот універсальний: гени задають гру на звичайних умовах кімнати, а гени пристосування
  * (genome.ctx) зсувають їх залежно від стартового золота, доходу, ліміту юнітів і стадії гри.
  * Скільки буде раундів, бот не знає (у грі кінця немає) - дивиться вперед на ген plan.
  */
-import { shopFor, mulberry32, GAME_DEFAULTS } from "./engine.mjs";
+import { shopFor, mulberry32, GAME_DEFAULTS } from "./catalog.js";
 
 const FEATS = 4;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -183,6 +183,29 @@ export function newPlayer(engine, genome, side, settings) {
     spent: {}, // золото за статтями: ключ юніта / "spell:id"
     log: [],
   };
+}
+
+/** Юніти армії з формату БД */
+export function unitsFromData(data) {
+  return Object.entries(data || {})
+    .filter(([key]) => !key.startsWith("_"))
+    .flatMap(([key, list]) => list.map(([col, row, group]) => ({ key, col, row, group })));
+}
+
+/** Гравець, відновлений зі збереженої армії (у грі сторінка перезавантажується щораунду) */
+export function restorePlayer(engine, genome, side, settings, { data, hero, gold, bought }) {
+  const player = newPlayer(engine, genome, side, settings);
+  player.gold = gold;
+  player.bought = bought;
+  player.units = unitsFromData(data);
+  player.unlocked = new Set(data?._unlocked || []);
+  player.groups = data?._groups || {};
+  player.hero = hero;
+  for (const u of player.units) {
+    const info = engine.units[u.key];
+    if (info) occupy(player.grid, info, u.col, u.row);
+  }
+  return player;
 }
 
 /** Армія у форматі БД (player1_objects / player2_objects) */
@@ -410,6 +433,10 @@ function zone(engine) {
   return { mid: Math.floor(B.cols / 2), top: B.skyRows, bottom: B.rows - 1, cols: B.cols };
 }
 
+function occupy(grid, info, col, row) {
+  for (let r = row; r < row + info.h; r++) for (let c = col; c < col + info.w; c++) grid.grid[r][c].occupied = true;
+}
+
 /** Клітинка для юніта: бажане місце за генами + найближча вільна в межах своєї половини */
 export function placeUnit(engine, player, info, rng, view) {
   const g = player.tuned.g;
@@ -453,7 +480,7 @@ export function placeUnit(engine, player, info, rng, view) {
     const realCol = player.side === 1 ? c : z.cols - 1 - c - (w - 1);
     if (!grid.canPlaceAt(shape, realCol, r)) return null;
     // займаємо клітинки, щоб наступний юніт не став на це місце
-    for (let rr = r; rr < r + h; rr++) for (let cc = realCol; cc < realCol + w; cc++) grid.grid[rr][cc].occupied = true;
+    occupy(grid, info, realCol, r);
     return [realCol, r];
   }
 }

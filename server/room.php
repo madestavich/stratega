@@ -2,6 +2,13 @@
 session_start();
 require_once 'auth/config.php';
 
+/**
+ * Бот - звичайний рядок у users, щоб працювали зв'язки game_rooms (другий гравець, переможець, імена).
+ * Упізнаємо його за паролем: '!bot' не є хешем, тож увійти під ботом неможливо,
+ * а в зареєстрованого гравця такого значення не буває.
+ */
+const BOT_PASSWORD = '!bot';
+
 // Database connection
 try {
     $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
@@ -163,12 +170,160 @@ try {
         case 'leave_room':
             leaveRoom($input);
             break;
+        case 'close_room':
+            closeRoom($input);
+            break;
+        // Гра проти бота
+        case 'set_bot':
+            setBot($input);
+            break;
+        case 'get_bot_turn':
+            getBotTurn($input);
+            break;
+        case 'save_bot_turn':
+            saveBotTurn($input);
+            break;
         default:
             throw new Exception('Невідома дія');
     }
 } catch (Exception $e) {
     http_response_code(400);
     echo json_encode(['error' => $e->getMessage()]);
+}
+
+/** id бота (якщо його ще немає - створює) */
+function botUserId() {
+    global $conn;
+    
+    $password = BOT_PASSWORD;
+    $stmt = $conn->prepare("SELECT id FROM users WHERE password = ? ORDER BY id LIMIT 1");
+    $stmt->bind_param("s", $password);
+    $stmt->execute();
+    $bot = $stmt->get_result()->fetch_assoc();
+    if ($bot) {
+        return (int)$bot['id'];
+    }
+    
+    // Нікнейм міг зайняти гравець
+    $username = 'Бот';
+    $stmt = $conn->prepare("SELECT id FROM users WHERE username = ?");
+    $stmt->bind_param("s", $username);
+    $stmt->execute();
+    if ($stmt->get_result()->fetch_assoc()) {
+        $username = 'Бот ' . bin2hex(random_bytes(3));
+    }
+    
+    $email = 'bot-' . bin2hex(random_bytes(8)) . '@localhost';
+    $stmt = $conn->prepare("INSERT INTO users (email, username, password, created_at) VALUES (?, ?, ?, NOW())");
+    $stmt->bind_param("sss", $email, $username, $password);
+    if (!$stmt->execute()) {
+        throw new Exception('Не вдалося створити бота');
+    }
+    return (int)$conn->insert_id;
+}
+
+function isBot($user_id) {
+    global $conn;
+    
+    if (!$user_id) {
+        return false;
+    }
+    $password = BOT_PASSWORD;
+    $stmt = $conn->prepare("SELECT id FROM users WHERE id = ? AND password = ?");
+    $stmt->bind_param("is", $user_id, $password);
+    $stmt->execute();
+    return (bool)$stmt->get_result()->fetch_assoc();
+}
+
+/** Кімната, де поточний користувач - хост, а другий гравець - бот */
+function requireBotRoom($data) {
+    global $conn;
+    
+    if (!isset($_SESSION['user_id'])) {
+        throw new Exception('Користувач не авторизований');
+    }
+    
+    $user_id = $_SESSION['user_id'];
+    $room_id = $data['room_id'] ?? 0;
+    $stmt = $conn->prepare("SELECT * FROM game_rooms WHERE id = ? AND creator_id = ?");
+    $stmt->bind_param("ii", $room_id, $user_id);
+    $stmt->execute();
+    $room = $stmt->get_result()->fetch_assoc();
+    
+    if (!$room || !isBot($room['second_player_id'])) {
+        throw new Exception('Кімната з ботом не знайдена');
+    }
+    return $room;
+}
+
+// Додати бота в кімнату (enabled = true, race - раса або null = випадкова) чи прибрати його
+function setBot($data) {
+    global $conn;
+    
+    if (!isset($_SESSION['user_id'])) {
+        throw new Exception('Користувач не авторизований');
+    }
+    
+    $user_id = $_SESSION['user_id'];
+    $room_id = $data['room_id'] ?? 0;
+    $bot_id = botUserId();
+    $second_player = !empty($data['enabled']) ? $bot_id : null;
+    $ready = $second_player ? 1 : 0;
+    $race = $second_player ? ($data['race'] ?? null) : null;
+    
+    // Лише хост, до старту гри і якщо місце не зайняв інший гравець
+    $stmt = $conn->prepare("UPDATE game_rooms SET second_player_id = ?, guest_ready = ?, player2_race = ? WHERE id = ? AND creator_id = ? AND game_status = 'waiting' AND (second_player_id IS NULL OR second_player_id = ?)");
+    $stmt->bind_param("iisiii", $second_player, $ready, $race, $room_id, $user_id, $bot_id);
+    $stmt->execute();
+    
+    $stmt = $conn->prepare("SELECT second_player_id FROM game_rooms WHERE id = ? AND creator_id = ? AND game_status = 'waiting'");
+    $stmt->bind_param("ii", $room_id, $user_id);
+    $stmt->execute();
+    $room = $stmt->get_result()->fetch_assoc();
+    if (!$room) {
+        throw new Exception('Бота може додати лише хост до запуску гри');
+    }
+    if ($room['second_player_id'] != $second_player) {
+        throw new Exception('Місце вже зайняв інший гравець');
+    }
+    
+    echo json_encode(['success' => true]);
+}
+
+// Усе, що бот знає перед своїм ходом (хід рахує браузер хоста, game/bot/roomBot.js)
+function getBotTurn($data) {
+    $room = requireBotRoom($data);
+    
+    echo json_encode([
+        'success' => true,
+        'current_round' => (int)$room['current_round'],
+        'game_mode' => $room['game_mode'],
+        'race' => $room['player2_race'],
+        'objects' => $room['player2_objects'] ? json_decode($room['player2_objects'], true) : null,
+        'enemy_objects' => $room['player1_objects'] ? json_decode($room['player1_objects'], true) : null,
+        'money' => (int)$room['player2_money'],
+        'unit_limit' => (int)$room['player2_unit_limit'],
+        'round_income' => (int)$room['round_income'],
+        'max_unit_limit' => (int)$room['max_unit_limit']
+    ]);
+}
+
+// Зберегти хід бота; після ходу він готовий до бою
+function saveBotTurn($data) {
+    global $conn;
+    
+    $room = requireBotRoom($data);
+    $objects = json_encode($data['objects'] ?? []);
+    $money = (int)($data['money'] ?? 0);
+    $unit_limit = (int)($data['unit_limit'] ?? 0);
+    
+    $stmt = $conn->prepare("UPDATE game_rooms SET player2_objects = ?, player2_money = ?, player2_unit_limit = ?, player2_ready = 1 WHERE id = ?");
+    $stmt->bind_param("siii", $objects, $money, $unit_limit, $room['id']);
+    if (!$stmt->execute()) {
+        throw new Exception('Помилка збереження ходу бота');
+    }
+    
+    echo json_encode(['success' => true]);
 }
 
 function createRoom($data) {
@@ -263,6 +418,10 @@ function joinRoom($data) {
     
     if ($room['creator_id'] == $user_id) {
         throw new Exception('Ви не можете приєднатися до власної кімнати');
+    }
+    
+    if ($room['second_player_id']) {
+        throw new Exception('Кімната вже зайнята');
     }
     
     // Перевіряємо пароль якщо кімната приватна
@@ -1345,7 +1504,8 @@ function getLobbyState($data) {
         SELECT 
             gr.*,
             u1.username as host_username,
-            u2.username as guest_username
+            u2.username as guest_username,
+            u2.password as guest_password
         FROM game_rooms gr
         LEFT JOIN users u1 ON gr.creator_id = u1.id
         LEFT JOIN users u2 ON gr.second_player_id = u2.id
@@ -1377,7 +1537,8 @@ function getLobbyState($data) {
                 'id' => $room['second_player_id'],
                 'username' => $room['guest_username'],
                 'ready' => (bool)$room['guest_ready'],
-                'race' => $room['player2_race']
+                'race' => $room['player2_race'],
+                'is_bot' => $room['guest_password'] === BOT_PASSWORD
             ] : null
         ],
         'settings' => [
@@ -1438,6 +1599,28 @@ function leaveRoom($data) {
     }
 }
 
+// Завершити гру: кімната закривається для обох гравців
+function closeRoom($data) {
+    global $conn;
+    
+    if (!isset($_SESSION['user_id'])) {
+        throw new Exception('Користувач не авторизований');
+    }
+    
+    $user_id = $_SESSION['user_id'];
+    $room_id = $data['room_id'] ?? 0;
+    
+    $stmt = $conn->prepare("DELETE FROM game_rooms WHERE id = ? AND (creator_id = ? OR second_player_id = ?)");
+    $stmt->bind_param("iii", $room_id, $user_id, $user_id);
+    $stmt->execute();
+    
+    // Кімнати вже може не бути (її щойно закрив суперник) - результат той самий
+    echo json_encode([
+        'success' => true,
+        'message' => 'Гру завершено'
+    ]);
+}
+
 // Battle state management functions
 
 // Set battle state (mark player as in battle)
@@ -1474,9 +1657,10 @@ function setBattleState($data) {
         throw new Exception('Ви не є учасником цієї кімнати');
     }
     
-    // Update this player's battle state
+    // Update this player's battle state (бот б'ється в браузері хоста, тож він у бою разом з ним)
     $in_battle_int = $in_battle ? 1 : 0;
-    $stmt = $conn->prepare("UPDATE game_rooms SET $field = ? WHERE id = ?");
+    $bot_field = isBot($room['second_player_id']) ? ', player2_in_battle = player1_in_battle' : '';
+    $stmt = $conn->prepare("UPDATE game_rooms SET $field = ?$bot_field WHERE id = ?");
     $stmt->bind_param("ii", $in_battle_int, $room_id);
     $stmt->execute();
     
@@ -1637,7 +1821,9 @@ function heartbeat($data) {
     $room = $result->fetch_assoc();
     
     if (!$room) {
-        throw new Exception('Кімната не знайдена');
+        // Суперник завершив гру (close_room)
+        echo json_encode(['success' => false, 'room_closed' => true]);
+        return;
     }
     
     // Determine which player field to update
@@ -1694,7 +1880,7 @@ function checkPlayersOnline($data) {
     $timeout_seconds = 15;
     
     $player1_online = ($room['player1_last_active'] !== null && $room['player1_seconds_ago'] !== null && $room['player1_seconds_ago'] < $timeout_seconds);
-    $player2_online = ($room['player2_last_active'] !== null && $room['player2_seconds_ago'] !== null && $room['player2_seconds_ago'] < $timeout_seconds);
+    $player2_online = isBot($room['second_player_id']) || ($room['player2_last_active'] !== null && $room['player2_seconds_ago'] !== null && $room['player2_seconds_ago'] < $timeout_seconds);
     
     echo json_encode([
         'success' => true,

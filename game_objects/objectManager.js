@@ -286,6 +286,8 @@ export class ObjectManager {
         };
       } else {
         console.error("Failed to get current room:", result.message);
+        // сервер відповів, що кімнати немає (а не збій мережі чи сесії)
+        this.noActiveRoom = result.success === false;
         return null;
       }
     } catch (error) {

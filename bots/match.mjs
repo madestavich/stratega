@@ -3,7 +3,7 @@
  * досвід і золото героя між раундами. Перемагає той, хто виграв більше раундів.
  */
 import { GAME_DEFAULTS, mulberry32 } from "./engine.mjs";
-import { newPlayer, playRound, armyData, enemyView, afterBattle, heroIncome } from "./bot.mjs";
+import { newPlayer, playRound, armyData, enemyView, afterBattle, heroIncome } from "../game/bot/bot.js";
 
 export const MATCH_DEFAULTS = { rounds: 10, maxBattleSeconds: 120 };
 

@@ -19,6 +19,9 @@ class LobbyManager {
       guestUsername: document.getElementById("guest-username"),
       guestRace: document.getElementById("guest-race"),
       guestReady: document.getElementById("guest-ready"),
+      botControls: document.getElementById("bot-controls"),
+      botRace: document.getElementById("bot-race"),
+      botButton: document.getElementById("bot-button"),
       gameMode: document.getElementById("game-mode"),
       roundTime: document.getElementById("round-time"),
       startingMoney: document.getElementById("starting-money"),
@@ -171,6 +174,8 @@ class LobbyManager {
     // Update players
     this.updatePlayers(players);
 
+    this.updateBotControls(players.guest, settings.game_mode);
+
     // Update settings
     this.updateSettings(settings);
 
@@ -243,7 +248,7 @@ class LobbyManager {
     if (players.guest) {
       this.elements.guestUsername.textContent = players.guest.username;
       this.elements.guestRace.textContent = `Раса: ${
-        players.guest.race || "Не обрано"
+        players.guest.race || (players.guest.is_bot ? "Випадкова" : "Не обрано")
       }`;
       this.elements.guestReady.textContent = players.guest.ready ? "✅" : "⏳";
 
@@ -269,6 +274,44 @@ class LobbyManager {
       this.elements.startButton.disabled = false;
     } else {
       this.elements.startButton.disabled = true;
+    }
+  }
+
+  /** Хост може посадити бота на вільне місце, вибрати йому расу і прибрати його */
+  updateBotControls(guest, gameMode) {
+    const { botControls, botRace, botButton } = this.elements;
+    this.hasBot = !!guest?.is_bot;
+    botControls.style.display =
+      this.isHost && (!guest || this.hasBot) ? "flex" : "none";
+    botRace.style.display = gameMode === "classic" ? "" : "none";
+    botButton.textContent = this.hasBot
+      ? "❌ Прибрати бота"
+      : "🤖 Грати проти бота";
+    if (this.hasBot && document.activeElement !== botRace) {
+      botRace.value = guest.race || "";
+    }
+  }
+
+  async setBot(enabled) {
+    try {
+      const response = await fetch("../server/room.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          action: "set_bot",
+          room_id: this.roomId,
+          enabled,
+          race: this.elements.botRace.value || null,
+        }),
+      });
+
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error);
+      await this.loadLobbyState();
+    } catch (error) {
+      console.error("Error setting bot:", error);
+      alert("Помилка: " + error.message);
     }
   }
 
@@ -403,6 +446,14 @@ class LobbyManager {
     // Start button (only for host)
     this.elements.startButton.addEventListener("click", () => {
       this.startGame();
+    });
+
+    // Гра проти бота
+    this.elements.botButton.addEventListener("click", () => {
+      this.setBot(!this.hasBot);
+    });
+    this.elements.botRace.addEventListener("change", () => {
+      if (this.hasBot) this.setBot(true);
     });
 
     // Leave button

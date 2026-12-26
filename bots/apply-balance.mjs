@@ -11,6 +11,7 @@
  */
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import { ROOT } from "./engine.mjs";
 import { parseArgs, takeLock } from "./train.mjs";
 
@@ -198,7 +199,7 @@ export async function applyOverlayToFiles(overlay) {
   return { racesText, spellsText, progressionText, edits, missing, racesFile, spellsFile, progressionFile };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2));
   const release = args.state && args.write ? takeLock(path.resolve(args.state), 7 * 24 * 3600 * 1000) : () => {};
   if (!release) {

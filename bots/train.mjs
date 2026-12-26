@@ -40,7 +40,7 @@ import path from "path";
 import { Worker } from "worker_threads";
 import { fileURLToPath } from "url";
 import { loadEngine, mulberry32, silenceGameLogs, hashString } from "./engine.mjs";
-import { randomGenome, completeGenome, mutate, crossover } from "./bot.mjs";
+import { randomGenome, completeGenome, mutate, crossover } from "../game/bot/bot.js";
 import { playMatch } from "./match.mjs";
 import { tuneStep } from "./balance.mjs";
 import { settingsFromArgs, fullSettings, roundsOf, matchOpts, nextMatchSettings } from "./settings.mjs";
