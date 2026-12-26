@@ -19,6 +19,7 @@ import { fileURLToPath } from "url";
 import { loadEngine, silenceGameLogs, mulberry32, hashString } from "./engine.mjs";
 import { randomGenome } from "./bot.mjs";
 import { playMatch } from "./match.mjs";
+import { settingsFromArgs, roundsOf, matchOpts } from "./settings.mjs";
 import { parseArgs, Pool } from "./train.mjs";
 
 const { print } = silenceGameLogs();
@@ -34,7 +35,9 @@ export async function evaluate(argv) {
   const top = +(args.top || 3);
   const pairs = +(args.pairs || 24);
   const workers = Math.max(1, Math.min(+(args.workers || 1), os.cpus().length));
-  const [lo, hi] = String(args.rounds || state.settings.rounds || "8-16").split("-").map(Number);
+  const settings = { ...state.settings, ...settingsFromArgs(args) };
+  const { lo, hi } = roundsOf(settings);
+  const opts = matchOpts(settings);
   const races = state.settings.races.filter((r) => r !== "all");
   const best = Object.fromEntries(
     races.map((r) => [r, [...state.pops[r]].sort((a, b) => b.rating - a.rating).slice(0, top).map((m) => m.genome)])
@@ -46,9 +49,9 @@ export async function evaluate(argv) {
       for (let k = 0; k < pairs; k++) {
         const a = best[races[i]][k % top];
         const b = best[races[j]][Math.floor(k / top) % top];
-        const rounds = hi ? lo + Math.floor(rng() * (hi - lo + 1)) : lo;
+        const rounds = hi > lo ? lo + Math.floor(rng() * (hi - lo + 1)) : lo;
         const swap = k % 2 === 1;
-        jobs.push({ ra: races[i], rb: races[j], swap, a: swap ? b : a, b: swap ? a : b, opts: { seed: Math.floor(rng() * 2 ** 31), rounds, expectRounds: hi ? Math.round((lo + hi) / 2) : lo } });
+        jobs.push({ ra: races[i], rb: races[j], swap, a: swap ? b : a, b: swap ? a : b, opts: { ...opts, seed: Math.floor(rng() * 2 ** 31), rounds } });
       }
     }
   }
@@ -58,7 +61,7 @@ export async function evaluate(argv) {
       const rand = randomGenome(engine, r, rng);
       const swap = k % 2 === 1;
       const a = best[r][0];
-      jobs.push({ learn: r, swap, a: swap ? rand : a, b: swap ? a : rand, opts: { seed: Math.floor(rng() * 2 ** 31), rounds: lo, expectRounds: lo } });
+      jobs.push({ learn: r, swap, a: swap ? rand : a, b: swap ? a : rand, opts: { ...opts, seed: Math.floor(rng() * 2 ** 31), rounds: lo } });
     }
   }
 

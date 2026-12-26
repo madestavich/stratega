@@ -24,6 +24,12 @@
  *   --tune-race-rate X  чутливість цін раси до її вінрейту (0.5)
  *   --pop N           ботів у популяції раси (10)
  *   --rounds N|A-B    раундів у матчі: число або діапазон, напр. 8-16 (8-16)
+ *   --battle-time N   ліміт бою в секундах; 0 - до кінця бою (120)
+ *   --gold N          стартове золото (1000)
+ *   --income N        дохід за раунд (200)
+ *   --unit-limit N    ліміт юнітів на гравця (40)
+ *   --mix P           % матчів на випадкових умовах, щоб боти були універсальними (50)
+ *                     умови матчу запам'ятовуються у стані (bots/settings.mjs)
  *   --rest P          частка часу на відпочинок між матчами, 0..0.9 (0) - менше навантаження на сервер
  *   --races a,b       тільки ці раси
  *   --quiet           без виводу
@@ -34,9 +40,10 @@ import path from "path";
 import { Worker } from "worker_threads";
 import { fileURLToPath } from "url";
 import { loadEngine, mulberry32, silenceGameLogs, hashString } from "./engine.mjs";
-import { randomGenome, mutate, crossover } from "./bot.mjs";
+import { randomGenome, completeGenome, mutate, crossover } from "./bot.mjs";
 import { playMatch } from "./match.mjs";
 import { tuneStep } from "./balance.mjs";
+import { settingsFromArgs, fullSettings, roundsOf, matchOpts, nextMatchSettings } from "./settings.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { print } = silenceGameLogs();
@@ -59,6 +66,7 @@ export function parseArgs(argv) {
 
 const DECAY = 0.998; // вага старих матчів у статистиці (період напіврозпаду ~350 матчів)
 const ELO_K = 24;
+const STATS_GOLD = 3200; // витрати гравця за звичайний матч (1000 + 11 × 200): вага одного матчу в статистиці цін
 const HALL_PER_RACE = 4;
 
 export function newState(engine, opts, rng) {
@@ -72,7 +80,7 @@ export function newState(engine, opts, rng) {
     version: 1,
     created: new Date().toISOString(),
     updated: null,
-    settings: { pop: opts.pop, rounds: opts.rounds, races },
+    settings: { pop: opts.pop, races, ...fullSettings(opts.settings) },
     overlay: { costs: {} },
     overlayVersion: 0,
     pops,
@@ -88,6 +96,15 @@ export function newState(engine, opts, rng) {
 
 function member(genome, rating) {
   return { genome, rating, games: 0, since: 0, score: 0 };
+}
+
+/** Боти, навчені до генів пристосування: краща половина грає як досі, решта пробує випадкові */
+function completePops(state) {
+  const rng = mulberry32(hashString(`ctx:${state.seed}`));
+  for (const pop of Object.values(state.pops)) {
+    const byRating = [...pop].sort((a, b) => b.rating - a.rating);
+    byRating.forEach((m, i) => (m.genome = completeGenome(m.genome, i < pop.length / 2 ? null : rng)));
+  }
 }
 
 export function emptyStats() {
@@ -132,7 +149,10 @@ export function recordStats(st, result, s, countRaces = true) {
     [pa, s],
     [pb, 1 - s],
   ]) {
-    for (const [key, gold] of Object.entries(p.spent)) {
+    // умови матчів різні: без цього багаті матчі переважили б решту в підборі цін
+    const weight = STATS_GOLD / Math.max(1, Object.values(p.spent).reduce((a, b) => a + b, 0));
+    for (const [key, spent] of Object.entries(p.spent)) {
+      const gold = spent * weight;
       if (key.startsWith("spell:")) {
         add(st.spells, key.slice(6), "win", gold * v);
         add(st.spells, key.slice(6), "lose", gold * (1 - v));
@@ -308,6 +328,7 @@ export class Pool {
 
 export async function train(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
+  const matchSettings = settingsFromArgs(args);
   const file = path.resolve(args.state || path.join(HERE, "..", "bots-data", "state.json"));
   const minutes = args.minutes !== undefined ? (+args.minutes > 0 ? +args.minutes : Infinity) : args.matches ? Infinity : 4;
   const maxMatches = args.matches ? +args.matches : Infinity;
@@ -329,10 +350,11 @@ export async function train(argv = process.argv.slice(2)) {
       state = JSON.parse(fs.readFileSync(file, "utf8"));
     } else {
       const races = args.races ? String(args.races).split(",") : null;
-      state = newState(engine, { pop: +(args.pop || 10), rounds: String(args.rounds || "8-16"), races }, mulberry32(Date.now() & 0x7fffffff));
+      state = newState(engine, { pop: +(args.pop || 10), settings: matchSettings, races }, mulberry32(Date.now() & 0x7fffffff));
       log(`Новий стан: ${state.settings.races.length} рас по ${state.settings.pop} ботів.`);
     }
-    if (args.rounds && fs.existsSync(file)) state.settings.rounds = String(args.rounds);
+    Object.assign(state.settings, matchSettings);
+    completePops(state);
     engine.applyOverlay(state.overlay);
     const rng = mulberry32((state.seed + state.matches * 7919) >>> 0);
     const gamesPerGen = +(args["games-per-gen"] || 6);
@@ -401,10 +423,10 @@ export async function train(argv = process.argv.slice(2)) {
       const swap = rng() < 0.5;
       const seed = hashString(`${state.seed}:${state.matches}:${played}:${pair.a.genome.id}:${pair.b.genome.id}`) ^ Math.floor(rng() * 2 ** 31);
       // сторона поля випадкова: A не завжди зліва
-      const [lo, hi] = String(state.settings.rounds).split("-").map(Number);
-      const rounds = hi ? lo + Math.floor(rng() * (hi - lo + 1)) : lo;
-      const expectRounds = hi ? Math.round((lo + hi) / 2) : lo;
-      return { pair, swap, job: { a: swap ? pair.b.genome : pair.a.genome, b: swap ? pair.a.genome : pair.b.genome, opts: { seed, rounds, expectRounds } } };
+      const settings = nextMatchSettings(state.settings, rng);
+      const { lo, hi } = roundsOf(settings);
+      const rounds = hi > lo ? lo + Math.floor(rng() * (hi - lo + 1)) : lo;
+      return { pair, swap, job: { a: swap ? pair.b.genome : pair.a.genome, b: swap ? pair.a.genome : pair.b.genome, opts: { ...matchOpts(settings), seed, rounds } } };
     };
     const unswap = (result, swap) =>
       swap ? { ...result, score: [result.score[1], result.score[0]], players: [result.players[1], result.players[0]] } : result;

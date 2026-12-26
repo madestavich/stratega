@@ -27,7 +27,7 @@ const best = (r) => [...seed.pops[r]].sort((a, b) => b.rating - a.rating)[Math.f
 const jobs = Array.from({ length: nMatches }, (_, i) => ({
   a: best(races[i % races.length]),
   b: best(races[(i + 4) % races.length]),
-  opts: { seed: 900 + i, rounds, expectRounds: rounds },
+  opts: { seed: 900 + i, rounds },
 }));
 
 // 1 ядро

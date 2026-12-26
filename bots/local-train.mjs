@@ -17,16 +17,21 @@
  *
  * Параметри: --workers N (усі ядра), --state файл (bots-data/state.json), --hours N (без обмеження),
  * --cycle N хвилин (20), --calibrate-hours N (6; 0 - не калібрувати), --no-tune (лише вчити ботів),
- * --rounds N або A-B (раундів у матчі; за замовчуванням 8-16, як у стартових ботів).
+ * --ask - запитати параметри на старті (так робить bots/train.cmd без параметрів).
+ * Умови матчу (запам'ятовуються у стані, наступний запуск бере ті самі): --rounds N або A-B (8-16),
+ * --battle-time N секунд (120; 0 - до кінця бою), --gold N (1000), --income N (200), --unit-limit N (40),
+ * --mix P (50) - % матчів на випадкових умовах, щоб боти вміли грати на будь-яких.
  */
 import fs from "fs";
 import os from "os";
 import path from "path";
+import readline from "readline/promises";
 import { fileURLToPath } from "url";
 import { ROOT, silenceGameLogs } from "./engine.mjs";
 import { parseArgs, train } from "./train.mjs";
 import { calibrate } from "./calibrate.mjs";
 import { writeReportFiles } from "./report.mjs";
+import { MATCH_PARAMS, settingsFromArgs, fullSettings, describeSettings } from "./settings.mjs";
 
 const { print } = silenceGameLogs();
 const args = parseArgs(process.argv.slice(2));
@@ -36,11 +41,38 @@ const cycle = Math.max(1, +(args.cycle || 20));
 const calibrateHours = args["calibrate-hours"] !== undefined ? +args["calibrate-hours"] : 6;
 const hours = args.hours ? +args.hours : Infinity;
 const tune = !args["no-tune"];
-const rounds = args.rounds ? String(args.rounds) : null; // напр. 40 або 30-50; інакше як у стані (8-16)
 
 const [major] = process.versions.node.split(".").map(Number);
 if (major < 18) {
   print(`Потрібен Node.js 18 або новіший, зараз ${process.versions.node}.`);
+  process.exit(1);
+}
+
+/** Питання на старті: Enter лишає значення в дужках, неправильна відповідь - питаємо ще раз */
+async function askSettings(current) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  rl.on("SIGINT", () => process.exit(0));
+  print("Умови матчів (Enter - лишити значення в дужках):");
+  const out = {};
+  for (const p of MATCH_PARAMS) {
+    while (out[p.key] === undefined) {
+      const text = (await rl.question(`  ${p.label} [${current[p.key]}]: `)).trim();
+      try {
+        out[p.key] = text ? p.parse(text) : current[p.key];
+      } catch (e) {
+        print(`    ${e.message}`);
+      }
+    }
+  }
+  rl.close();
+  return out;
+}
+
+let chosen;
+try {
+  chosen = settingsFromArgs(args);
+} catch (e) {
+  print(e.message);
   process.exit(1);
 }
 
@@ -49,6 +81,10 @@ if (!fs.existsSync(file)) {
   fs.copyFileSync(path.join(ROOT, "bots", "seed-state.json"), file);
   print(`Новий стан з навчених ботів: ${path.relative(ROOT, file)}`);
 }
+
+const settings = { ...fullSettings(JSON.parse(fs.readFileSync(file, "utf8")).settings), ...chosen };
+if (args.ask) Object.assign(settings, await askSettings(settings));
+const settingArgs = MATCH_PARAMS.flatMap((p) => [`--${p.flag}`, String(settings[p.key])]);
 
 let stops = 0;
 process.on("SIGINT", () => {
@@ -66,6 +102,7 @@ process.on("SIGTERM", () => (globalThis.__botsStop = true));
 const started = Date.now();
 const calMark = path.join(path.dirname(file), ".calibrated");
 print(`Навчання: ${workers} ${workers === 1 ? "ядро" : "ядер"}, стан ${path.relative(ROOT, file) || file}${tune ? ", з підбором балансу" : ""}. Ctrl+C - зупинити.`);
+print(`Умови: ${describeSettings(settings)}.`);
 
 while (!globalThis.__botsStop && Date.now() - started < hours * 3600 * 1000) {
   const before = JSON.parse(fs.readFileSync(file, "utf8")).matches;
@@ -74,7 +111,7 @@ while (!globalThis.__botsStop && Date.now() - started < hours * 3600 * 1000) {
   const state = await train([
     "--state", file, "--minutes", String(minutesLeft), "--workers", String(workers), "--quiet",
     ...(tune ? ["--tune", "--tune-every", "800"] : []),
-    ...(rounds ? ["--rounds", rounds] : []),
+    ...settingArgs,
   ]);
   if (!state) {
     print("Інше навчання вже працює з цим файлом стану (bots-data/state.json.lock). Зупиніть його або вкажіть --state інший файл.");

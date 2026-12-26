@@ -23,6 +23,7 @@ import { fileURLToPath } from "url";
 import { ROOT, loadEngine, silenceGameLogs, hashString } from "./engine.mjs";
 import { playMatch } from "./match.mjs";
 import { parseArgs } from "./train.mjs";
+import { fullSettings, settingsFromArgs, roundsOf, matchOpts, describeSettings } from "./settings.mjs";
 import { applyOverlayToFiles } from "./apply-balance.mjs";
 
 const { print } = silenceGameLogs();
@@ -47,6 +48,12 @@ const MIME = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
+
+/** Довжина матчу для перегляду: середина діапазону навчання */
+function typicalRounds(settings) {
+  const { lo, hi } = roundsOf(settings);
+  return Math.round((lo + hi) / 2);
+}
 
 const prettyKey = (k) => k.replace(/_/g, " ");
 
@@ -132,13 +139,12 @@ export async function createViewer({ statePath } = {}) {
       else races[r].hall.push(botInfo(h, "hall"));
     }
     for (const r of Object.values(races)) r.hall.sort((a, b) => b.rating - a.rating);
-    const [lo, hi] = String(state.settings?.rounds || "8-16").split("-").map(Number);
     return {
       balanceId: hashString(overlayKey),
       source: path.relative(ROOT, file).replace(/\\/g, "/"),
       updated: state.updated || null,
       matches: state.matches || 0,
-      settings: { rounds: state.settings?.rounds || "8-16", expectRounds: hi ? Math.round((lo + hi) / 2) : lo },
+      settings: { ...fullSettings(state.settings), typicalRounds: typicalRounds(state.settings), text: describeSettings(state.settings) },
       races,
     };
   }
@@ -149,16 +155,22 @@ export async function createViewer({ statePath } = {}) {
     const a = findGenome(state, q.get("a"));
     const b = findGenome(state, q.get("b"));
     if (!a || !b) throw Object.assign(new Error("Бота не знайдено (можливо, його вже замінила еволюція - оновіть список)"), { status: 404 });
-    const [lo, hi] = String(state.settings?.rounds || "8-16").split("-").map(Number);
-    const expectRounds = hi ? Math.round((lo + hi) / 2) : lo;
-    const rounds = Math.max(1, Math.min(40, +(q.get("rounds") || expectRounds)));
+    // умови з форми сторінки; порожні поля - як у навчанні
+    let asked;
+    try {
+      asked = settingsFromArgs(Object.fromEntries([...q].filter(([, v]) => v !== "")));
+    } catch (e) {
+      throw Object.assign(e, { status: 400 });
+    }
+    const settings = { ...state.settings, ...asked };
+    const opts = matchOpts(settings);
+    const rounds = typicalRounds(settings);
     const seed = (+(q.get("seed") || 1) >>> 0) || 1;
     const t0 = Date.now();
-    const result = await playMatch(engine, a, b, { seed, rounds, expectRounds, record: true });
+    const result = await playMatch(engine, a, b, { ...opts, seed, rounds, record: true });
     return {
       seed,
       rounds,
-      expectRounds,
       ms: Date.now() - t0,
       balanceId: hashString(overlayKey),
       bots: [a.id, b.id],

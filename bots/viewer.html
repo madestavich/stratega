@@ -111,9 +111,17 @@
       </div>
 
       <div class="row">
-        <label>Раундів <input type="number" id="roundCount" min="1" max="40" style="width: 56px" /></label>
+        <label>Раундів <input type="number" id="roundCount" min="1" max="200" style="width: 56px" /></label>
         <label>Сід <input type="number" id="seed" min="1" style="width: 90px" /></label>
         <button id="dice" title="Інший сід - інший перебіг матчу">🎲</button>
+      </div>
+      <div class="row">
+        <label>Старт, золота <input type="number" id="gold" min="0" style="width: 72px" /></label>
+        <label>Дохід <input type="number" id="income" min="0" style="width: 64px" /></label>
+      </div>
+      <div class="row">
+        <label>Ліміт юнітів <input type="number" id="unitLimit" min="1" max="1000" style="width: 56px" /></label>
+        <label title="0 - до кінця бою">Бій до, с <input type="number" id="battleTime" min="0" max="1800" style="width: 56px" /></label>
       </div>
       <div class="row">
         <button id="play">Зіграти матч</button>

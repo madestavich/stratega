@@ -31,9 +31,8 @@ export async function playMatch(engine, genomeA, genomeB, opts = {}) {
         p.gold += settings.roundIncome + heroIncome(engine, p, settings.roundIncome);
         if (last) afterBattle(engine, p, last.killedHp[i], rng);
       }
-      // бот не знає, скільки раундів буде (у грі кінця немає) - планує на очікувану кількість
-      const plan = opts.expectRounds ?? rounds;
-      actions.push(playRound(engine, p, { round, rounds: Math.max(plan, round), settings, view: views[i], rng }));
+      // скільки раундів буде, бот не знає: у грі кінця немає
+      actions.push(playRound(engine, p, { round, settings, view: views[i], rng }));
     }
     const armies = [armyData(players[0]), armyData(players[1])];
     const recorded = opts.record ? JSON.parse(JSON.stringify(armies)) : undefined;
@@ -47,6 +46,7 @@ export async function playMatch(engine, genomeA, genomeB, opts = {}) {
       round,
       winner: res.winner,
       ticks: res.ticks,
+      maxTicks: res.maxTicks,
       timeout: res.timeout,
       alive: res.alive,
       gold: players.map((p) => p.gold),

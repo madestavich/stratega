@@ -337,11 +337,14 @@ export function shopFor(engine, race) {
 }
 
 const TICKS_PER_SECOND = 36;
+/** Запобіжник для боїв "до кінця": армії, що не можуть дістати одна одну, билися б вічно */
+const ENDLESS_BATTLE_SECONDS = 1800;
 
 /**
  * Бій двох армій. p1 - творець кімнати (ліва половина), p2 - гість (права).
  * Повертає { winner: 1|2|0, ticks, timeout, alive: [n1, n2], killedHp: [hp, вбите гравцем 1, вбите гравцем 2],
- *            valueLeft: [частка вартості армії 1, армії 2] }.
+ *            valueLeft: [частка вартості армії 1, армії 2], maxTicks }.
+ * maxSeconds: 0 - битися до кінця (зупиняє лише запобіжник ENDLESS_BATTLE_SECONDS).
  */
 async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = {}) {
   // дати дозавантажитись фоновим завантаженням попереднього бою (спрайт героя - лише картинка):
@@ -349,7 +352,7 @@ async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = 
   await new Promise((r) => setImmediate(r));
   const w = new engine.SimWorld(engine.shared, true);
   await w.load({ p1, p2 });
-  const maxTicks = maxSeconds * TICKS_PER_SECOND;
+  const maxTicks = (maxSeconds || ENDLESS_BATTLE_SECONDS) * TICKS_PER_SECOND;
   const dig = digest ? newDigest() : null;
   const res = await engine.runWorld(
     w,
@@ -388,6 +391,7 @@ async function runBattle(engine, p1, p2, { maxSeconds = 120, digest = false } = 
     digest: finalDigest,
     winner,
     ticks: w.tick,
+    maxTicks,
     timeout,
     status: res,
     alive: [own.filter((u) => !u.isDead).length, enemy.filter((u) => !u.isDead).length],

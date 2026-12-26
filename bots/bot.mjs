@@ -11,8 +11,12 @@
  *
  * Як саме він це робить, задає геном - набір чисел, який навчання підбирає самогрою
  * (bots/train.mjs). Рішення детерміновані від сіда, тож матч можна відтворити.
+ *
+ * Бот універсальний: гени задають гру на звичайних умовах кімнати, а гени пристосування
+ * (genome.ctx) зсувають їх залежно від стартового золота, доходу, ліміту юнітів і стадії гри.
+ * Скільки буде раундів, бот не знає (у грі кінця немає) - дивиться вперед на ген plan.
  */
-import { shopFor, mulberry32 } from "./engine.mjs";
+import { shopFor, mulberry32, GAME_DEFAULTS } from "./engine.mjs";
 
 const FEATS = 4;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,6 +27,7 @@ export const GENE_RANGES = {
   slot: [0, 2.5], // наскільки шкода займати слот дешевим юнітом
   slotGamma: [0.15, 1.5], // яка ціна юніта вважається "повноцінною" для слота
   tau: [0.03, 0.6], // випадковість вибору (температура)
+  plan: [1, 40], // на скільки раундів уперед рахує дохід, коли ділить золото між слотами
   horizon: [0, 4], // на скільки раундів уперед можна відкласти золото на кращого юніта
   saveMargin: [0, 1.5], // наскільки кращим має бути "омріяний" юніт, щоб на нього збирати
   up: [-1.5, 1.5], // схильність до 2 рівня (відкриття і покращення)
@@ -38,6 +43,19 @@ export const GENE_RANGES = {
   huntMove: [0, 1], // >0.5: мисливці спершу йдуть до цілі, потім б'ються
 };
 
+/** Умови, на які зважають гени пристосування: на звичайних умовах кімнати на початку гри всі - нулі */
+const CTX_FEATS = 4;
+function contextFeatures(settings, round) {
+  const ratio = (v, usual) => clamp(Math.log2(Math.max(1, v) / usual) / 3, -2, 2);
+  return [
+    ratio(settings.startingMoney, GAME_DEFAULTS.startingMoney),
+    ratio(settings.roundIncome, GAME_DEFAULTS.roundIncome),
+    ratio(settings.maxUnitLimit, GAME_DEFAULTS.maxUnitLimit),
+    (round - 1) / (round + 7), // стадія гри: 0 на старті, далі до 1
+  ];
+}
+
+const DEFAULT_PLAN = 8;
 const TIER_BIAS = [0, 0, 0, 0, 0]; // індекс = тір (0 - бойові машини)
 
 function randn(rng) {
@@ -46,6 +64,32 @@ function randn(rng) {
   while (u === 0) u = rng();
   while (v === 0) v = rng();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/** Гени пристосування: зсув кожного глобального гена (у частках його діапазону) і тірів на одиницю умови */
+function contextGenes(value) {
+  const row = () => Array.from({ length: CTX_FEATS }, value);
+  return { g: Object.fromEntries(Object.keys(GENE_RANGES).map((k) => [k, row()])), tier: TIER_BIAS.map(row) };
+}
+
+/** Геном, навчений до появи генів пристосування: додає їх нульовими, а з rng - випадковими */
+export function completeGenome(genome, rng = null) {
+  if (genome.ctx) return genome;
+  const [a, b] = GENE_RANGES.plan;
+  return {
+    ...genome,
+    g: { ...genome.g, plan: rng ? a + rng() * (b - a) : DEFAULT_PLAN },
+    ctx: contextGenes(rng ? () => randn(rng) * 0.15 : () => 0),
+  };
+}
+
+/** Геном, пристосований до умов матчу і стадії гри */
+function adaptGenome(genome, settings, round) {
+  const x = contextFeatures(settings, round);
+  const shift = (row) => row.reduce((s, w, i) => s + w * x[i], 0);
+  const g = {};
+  for (const [k, [a, b]] of Object.entries(GENE_RANGES)) g[k] = clamp(genome.g[k] + (b - a) * shift(genome.ctx.g[k]), a, b);
+  return { ...genome, g, tier: genome.tier.map((v, i) => v + shift(genome.ctx.tier[i])) };
 }
 
 /** Випадковий геном для раси */
@@ -69,6 +113,7 @@ export function randomGenome(engine, race, rng, id = null) {
     pref,
     skill,
     spell,
+    ctx: contextGenes(() => randn(rng) * 0.15),
     born: 0,
     parent: null,
   };
@@ -76,7 +121,7 @@ export function randomGenome(engine, race, rng, id = null) {
 
 /** Мутація: шум на частині генів, іноді інший герой */
 export function mutate(engine, genome, rng, strength = 1, id = null) {
-  const c = JSON.parse(JSON.stringify(genome));
+  const c = JSON.parse(JSON.stringify(completeGenome(genome)));
   c.id = id || `${genome.race}-${Math.floor(rng() * 1e9).toString(36)}`;
   c.parent = genome.id;
   const p = 0.25;
@@ -91,6 +136,7 @@ export function mutate(engine, genome, rng, strength = 1, id = null) {
   jitter(c.spell, 0.4);
   c.tier = c.tier.map((v) => (rng() < p ? v + randn(rng) * 0.2 * strength : v));
   c.W = c.W.map((v) => (rng() < p ? v + randn(rng) * 0.2 * strength : v));
+  for (const row of [...Object.values(c.ctx.g), ...c.ctx.tier]) jitter(row, 0.1);
   // нові юніти/закляття в конфігах (після оновлення гри) отримують нейтральну вагу
   for (const key of shopFor(engine, c.race)) if (c.pref[key] === undefined) c.pref[key] = 0;
   for (const id of Object.keys(engine.rules.spells)) if (c.spell[id] === undefined) c.spell[id] = 0;
@@ -104,6 +150,8 @@ export function mutate(engine, genome, rng, strength = 1, id = null) {
 
 /** Схрещування двох геномів однієї раси (кожен ген від одного з батьків) */
 export function crossover(a, b, rng, id) {
+  a = completeGenome(a);
+  b = completeGenome(b);
   const c = JSON.parse(JSON.stringify(a));
   c.id = id;
   c.parent = `${a.id}+${b.id}`;
@@ -114,6 +162,8 @@ export function crossover(a, b, rng, id) {
   }
   c.tier = c.tier.map((v, i) => pick(v, b.tier[i] ?? v));
   c.W = c.W.map((v, i) => pick(v, b.W[i] ?? v));
+  for (const k of Object.keys(c.ctx.g)) c.ctx.g[k] = [...pick(a.ctx.g[k], b.ctx.g[k])];
+  c.ctx.tier = c.ctx.tier.map((row, i) => [...pick(row, b.ctx.tier[i])]);
   c.hero = pick(a.hero, b.hero);
   return c;
 }
@@ -122,8 +172,10 @@ export function crossover(a, b, rng, id) {
 
 export function newPlayer(engine, genome, side, settings) {
   const { BATTLEFIELD, GridManager } = engine;
+  genome = completeGenome(genome);
   return {
     genome,
+    tuned: genome, // геном, пристосований до умов і раунду (playRound)
     race: genome.race,
     side, // 1 - лівий (творець кімнати), 2 - правий (гість)
     gold: settings.startingMoney,
@@ -210,12 +262,12 @@ function heroStats(engine, player) {
 }
 
 /**
- * Хід між раундами. ctx: { round, rounds, settings, view (enemyView), rng }.
+ * Хід між раундами. ctx: { round, settings, view (enemyView), rng }.
  * Повертає список дій (для журналу).
  */
 export function playRound(engine, player, ctx) {
   const { rules } = engine;
-  const genome = player.genome;
+  const genome = (player.tuned = adaptGenome(player.genome, ctx.settings, ctx.round));
   const g = genome.g;
   const rng = ctx.rng;
   const actions = [];
@@ -244,12 +296,11 @@ export function playRound(engine, player, ctx) {
   const shop = shopFor(engine, player.race).filter((k) => engine.units[k]);
   const cap = ctx.settings.maxUnitLimit;
   const income = ctx.settings.roundIncome;
-  const roundsLeft = Math.max(0, ctx.rounds - ctx.round);
   const view = ctx.view;
 
-  for (let step = 0; step < 120; step++) {
+  for (let step = 0; step < Math.max(120, cap * 3); step++) {
     const slotsLeft = cap - player.bought;
-    const futureGold = player.gold + income * roundsLeft;
+    const futureGold = player.gold + income * g.plan;
     const gps = futureGold / Math.max(1, slotsLeft);
     const slotFactor = (info) => Math.pow(Math.min(1, info.cost / (g.slotGamma * gps)), g.slot);
     const cands = [];
@@ -366,7 +417,7 @@ function zone(engine) {
 
 /** Клітинка для юніта: бажане місце за генами + найближча вільна в межах своєї половини */
 export function placeUnit(engine, player, info, rng, view) {
-  const g = player.genome.g;
+  const g = player.tuned.g;
   const z = zone(engine);
   const w = info.w;
   const h = info.h;
@@ -413,14 +464,14 @@ export function placeUnit(engine, player, info, rng, view) {
 }
 
 function maybeHunter(engine, player, info, rng) {
-  const g = player.genome.g;
+  const g = player.tuned.g;
   if (info.ranged || info.stationary || info.speed < 15) return undefined;
   return rng() < g.hunt ? 1 : undefined;
 }
 
 /** Група мисливців іде на стрільців суперника (за його армією з минулого раунду) */
 function updateHuntGroup(engine, player, view) {
-  const g = player.genome.g;
+  const g = player.tuned.g;
   const has = player.units.some((u) => u.group === 1);
   if (!has) {
     delete player.groups[1];

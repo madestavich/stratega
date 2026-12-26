@@ -7,7 +7,6 @@ import { SimWorld } from "../debug/desyncTest.js";
 import { advanceSimulation, resetBattleClock, resetUnitsForBattle } from "../game/battleSimulation.js";
 
 export const TICKS_PER_SECOND = 36;
-export const MAX_TICKS = 120 * TICKS_PER_SECOND; // як у навчанні: 2 хвилини бою, далі - за часом
 
 /** Відбиток - як у bots/engine.mjs (hashText, digestTick, digestEnd) */
 export function hashText(s) {
@@ -20,10 +19,10 @@ export function hashText(s) {
   }
   return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0");
 }
-function digestTick(d, world) {
+function digestTick(d, world, maxTicks) {
   if (d.final !== null) return;
   if (world.tick % 12 === 0) d.trail = hashText(d.trail + world.snapshot());
-  if (world.outcome || world.tick >= MAX_TICKS) d.final = hashText(d.trail + world.snapshot());
+  if (world.outcome || world.tick >= maxTicks) d.final = hashText(d.trail + world.snapshot());
 }
 
 /** Світ гри з арміями раунду (round.armies - формат БД, як їх бачить гра), до старту бою */
@@ -53,8 +52,8 @@ export function startBattle(b) {
     if (b.finished) return;
     if (w.outcome) b.finished = true;
     w.tick++;
-    digestTick(b.dig, w);
-    if (w.tick >= MAX_TICKS) {
+    digestTick(b.dig, w, b.round.maxTicks);
+    if (w.tick >= b.round.maxTicks) {
       b.stopped = true;
       w.isRunning = false;
     }

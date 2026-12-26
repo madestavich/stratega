@@ -10,6 +10,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { loadEngine, silenceGameLogs } from "./engine.mjs";
 import { parseArgs } from "./train.mjs";
+import { describeSettings } from "./settings.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const pct = (v) => `${Math.round(v * 100)}%`;
@@ -92,6 +93,7 @@ export function buildReport(engine, state) {
   L(`# Навчання ботів Stratega`);
   L();
   L(`Оновлено: ${state.updated}. Матчів: ${state.matches}, раундів: ${Math.round(st.rounds)}, час навчання: ${(secs / 3600).toFixed(1)} год.`);
+  L(`Умови матчів: ${describeSettings(state.settings)}.`);
   L(`Поколінь: ${Object.entries(state.gen).map(([r, g]) => `${r} ${g}`).join(", ")}.`);
   L(`Бій триває в середньому ${(st.ticks / Math.max(1, st.rounds) / 36).toFixed(1)} с, нічиїх за часом ${pct(st.timeouts / Math.max(1, st.rounds))}.`);
   L();

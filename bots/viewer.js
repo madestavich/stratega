@@ -6,7 +6,7 @@
  */
 import { loadShared } from "../debug/desyncTest.js";
 import { MapRenderer } from "../game_map/mapRender.js";
-import { TICKS_PER_SECOND, MAX_TICKS, createBattle, idle, startBattle as begin, step, isOver, verdict, render as drawBattle } from "./viewer-battle.js";
+import { TICKS_PER_SECOND, createBattle, idle, startBattle as begin, step, isOver, verdict, render as drawBattle } from "./viewer-battle.js";
 
 const SPEEDS = [0.5, 1, 2, 4, 8];
 
@@ -90,8 +90,10 @@ async function loadBots() {
   }
   botsData = data;
   const when = data.updated ? `, збережено ${new Date(data.updated).toLocaleString("uk-UA")}` : "";
-  $("source").textContent = `Боти з ${data.source}: ${data.matches.toLocaleString("uk-UA")} матчів навчання${when}. ★ - зала слави. Стовпці: Elo, частка виграних раундів, ігор, герой.`;
-  if (!$("roundCount").value) $("roundCount").value = data.settings.expectRounds;
+  $("source").textContent = `Боти з ${data.source}: ${data.matches.toLocaleString("uk-UA")} матчів навчання${when}. Умови: ${data.settings.text}. ★ - зала слави. Стовпці: Elo, частка виграних раундів, ігор, герой.`;
+  const s = data.settings;
+  const defaults = { roundCount: s.typicalRounds, gold: s.startingMoney, income: s.roundIncome, unitLimit: s.maxUnitLimit, battleTime: s.maxBattleSeconds };
+  for (const [id, v] of Object.entries(defaults)) if (!$(id).value) $(id).value = v;
   fillRaces();
 }
 
@@ -101,7 +103,7 @@ async function playMatchClick() {
   const b = $("botB").value;
   if (!a || !b) return setStatus("Виберіть обох ботів.", "warn");
   if (!$("seed").value) $("seed").value = 1 + Math.floor(Math.random() * 1e6);
-  const params = new URLSearchParams({ a, b, rounds: $("roundCount").value || "", seed: $("seed").value });
+  const params = new URLSearchParams({ a, b, rounds: $("roundCount").value, seed: $("seed").value, gold: $("gold").value, income: $("income").value, "unit-limit": $("unitLimit").value, "battle-time": $("battleTime").value });
   $("play").disabled = true;
   setStatus("Боти купують і розставляють армії, сервер грає матч...");
   try {
@@ -135,7 +137,7 @@ function showMatch() {
     .join("");
   for (const btn of $("rounds").querySelectorAll("button")) btn.onclick = () => loadRound(+btn.dataset.i, false);
   const fmt = (p) => `${p.race}: витрачено ${Object.values(p.spent).reduce((s, x) => s + x, 0)} золота, юнітів ${p.units}${p.hero ? `, герой ${heroName(p.hero)} рівня ${p.heroLevel}` : ""}`;
-  $("matchNote").innerHTML = `Зліва ${esc(fmt(pa))}.<br>Справа ${esc(fmt(pb))}.<br>Кнопки раундів: ◀ виграв лівий, ▶ правий, = нічия. Сід ${match.seed}, раундів ${match.rounds} (боти розраховують на ${match.expectRounds}).`;
+  $("matchNote").innerHTML = `Зліва ${esc(fmt(pa))}.<br>Справа ${esc(fmt(pb))}.<br>Кнопки раундів: ◀ виграв лівий, ▶ правий, = нічия. Сід ${match.seed}, раундів ${match.rounds}.`;
 }
 
 function heroName(id) {
@@ -219,7 +221,7 @@ function finishBattle() {
   const r = b.round;
   const { same } = verdict(b);
   const res = r.timeout
-    ? `Час вийшов (${MAX_TICKS / TICKS_PER_SECOND} с) - ${r.winner ? `переміг ${sideName(r.winner)}, у нього лишилась більша частка армії` : "нічия"}`
+    ? `Час вийшов (${r.maxTicks / TICKS_PER_SECOND} с) - ${r.winner ? `переміг ${sideName(r.winner)}, у нього лишилась більша частка армії` : "нічия"}`
     : r.winner
       ? `Переміг ${sideName(r.winner)}`
       : "Нічия - загинули обидві армії";

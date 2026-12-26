@@ -43,7 +43,7 @@ export async function check(argv) {
     const races = engine.races;
     const a = randomGenome(engine, races[i % races.length], rng);
     const b = randomGenome(engine, races[(i * 7 + 3) % races.length], rng);
-    matches.push({ id: `m${i}`, a, b, opts: { seed: 500 + i, rounds: 8 + (i % 9), expectRounds: 12 } });
+    matches.push({ id: `m${i}`, a, b, opts: { seed: 500 + i, rounds: 8 + (i % 9) } });
   }
 
   // 1 потік, по черзі
